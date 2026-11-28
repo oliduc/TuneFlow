@@ -20,7 +20,10 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+
+private const val POSITION_SAVE_INTERVAL_MS = 10_000L
 
 @Suppress("TooManyFunctions")
 class TvPlayerManager(
@@ -33,6 +36,8 @@ class TvPlayerManager(
     private var lastError: PlaybackException? = null
     private var expectedToPlay = false
     private var fallbackMonitorJob: Job? = null
+    private var positionSaveJob: Job? = null
+    private var isReleased = false
     private val listenSessionTracker = ListenSessionTracker(scope, scrobbleReporter)
 
     private val _queue = MutableStateFlow(PlaybackQueue())
@@ -69,6 +74,7 @@ class TvPlayerManager(
                     object : Player.Listener {
                         override fun onIsPlayingChanged(isPlaying: Boolean) {
                             _isPlaying.value = isPlaying
+                            if (isPlaying) startPositionSaving() else savePositionAndStop()
                             if (isPlaying) {
                                 startCurrentListen()
                                 lastError = null
@@ -179,18 +185,20 @@ class TvPlayerManager(
                 // The initial PlaybackStatus() default value is already correct.
             }
 
+    /** Brings back the saved queue, paused where it was left. */
     suspend fun restore() {
-        val restored =
-            queueStore.queueFlow
-                .mapNotNullOnce()
-                ?: return
+        val saved = queueStore.queueFlow.first() ?: return
+        // Something may have started playing while the saved queue was being read.
+        if (saved.items.isEmpty() || _queue.value.items.isNotEmpty()) return
 
-        if (restored.items.isNotEmpty()) {
-            _queue.value = restored
-            player.setMediaItems(restored.items.map { it.toMediaItem() }, restored.currentIndex, restored.currentPositionMs)
-            player.prepare()
-            updatePlaybackStatus()
-        }
+        expectedToPlay = false
+        _queue.value = saved
+        _playbackMode.value = saved.playbackMode
+        player.playWhenReady = false
+        player.repeatMode = repeatModeFor(saved.playbackMode)
+        player.setMediaItems(saved.items.map { it.toMediaItem() }, saved.currentIndex, saved.currentPositionMs)
+        player.prepare()
+        updatePlaybackStatus()
     }
 
     override fun playQueue(
@@ -212,7 +220,7 @@ class TvPlayerManager(
         player.playWhenReady = playWhenReady
         if (!playWhenReady) player.stop()
         player.setMediaItems(mediaItems, queue.currentIndex, 0L)
-        player.repeatMode = Player.REPEAT_MODE_OFF
+        player.repeatMode = repeatModeFor(_playbackMode.value)
         if (playWhenReady) {
             player.prepare()
             player.play()
@@ -377,7 +385,9 @@ class TvPlayerManager(
     fun release() {
         listenSessionTracker.reset()
         cancelFallbackMonitor()
+        positionSaveJob?.cancel()
         persist()
+        isReleased = true
         player.release()
     }
 
@@ -480,10 +490,34 @@ class TvPlayerManager(
             )
     }
 
+    /** Saves regularly while playing, in case the system closes the app without notice. */
+    private fun startPositionSaving() {
+        positionSaveJob?.cancel()
+        positionSaveJob =
+            scope.launch {
+                while (isActive) {
+                    delay(POSITION_SAVE_INTERVAL_MS)
+                    persist()
+                }
+            }
+    }
+
+    private fun savePositionAndStop() {
+        positionSaveJob?.cancel()
+        positionSaveJob = null
+        persist()
+    }
+
     private fun persist() {
+        // Neither a released player (position 0) nor a queue not restored yet may overwrite the saved one.
+        // Clearing goes through stopAndClear.
+        if (isReleased || _queue.value.items.isEmpty()) return
         scope.launch {
             queueStore.save(
-                _queue.value.copy(currentPositionMs = player.currentPosition.coerceAtLeast(0L)),
+                _queue.value.copy(
+                    currentPositionMs = player.currentPosition.coerceAtLeast(0L),
+                    playbackMode = _playbackMode.value,
+                ),
             )
         }
     }
@@ -513,9 +547,7 @@ internal fun QueueItem.resolvedStreamMimeType(): String? =
             else -> null
         }
 
-private suspend fun kotlinx.coroutines.flow.Flow<PlaybackQueue?>.mapNotNullOnce(): PlaybackQueue? {
-    return first()
-}
+internal fun repeatModeFor(mode: PlaybackMode): Int = if (mode == PlaybackMode.Loop) Player.REPEAT_MODE_ALL else Player.REPEAT_MODE_OFF
 
 internal fun shouldPersistOnPositionDiscontinuity(reason: Int): Boolean {
     return reason == Player.DISCONTINUITY_REASON_SEEK

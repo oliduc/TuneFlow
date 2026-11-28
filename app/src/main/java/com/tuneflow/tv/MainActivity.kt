@@ -463,7 +463,7 @@ class MainActivity : ComponentActivity() {
     private fun closeAppToSystem() {
         if (isAppExitInProgress) return
         isAppExitInProgress = true
-        playerManager.stopAndClear()
+        playerManager.pause()
         stopService(playbackServiceIntent)
         PlayerGraph.release()
         finishAffinity()

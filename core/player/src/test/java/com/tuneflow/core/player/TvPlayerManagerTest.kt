@@ -43,6 +43,13 @@ class TvPlayerManagerTest {
     }
 
     @Test
+    fun `only the loop mode repeats the queue`() {
+        assertEquals(Player.REPEAT_MODE_ALL, repeatModeFor(PlaybackMode.Loop))
+        assertEquals(Player.REPEAT_MODE_OFF, repeatModeFor(PlaybackMode.Shuffle))
+        assertEquals(Player.REPEAT_MODE_OFF, repeatModeFor(PlaybackMode.Default))
+    }
+
+    @Test
     fun `persists only for seek discontinuities`() {
         assertTrue(shouldPersistOnPositionDiscontinuity(Player.DISCONTINUITY_REASON_SEEK))
         assertFalse(shouldPersistOnPositionDiscontinuity(Player.DISCONTINUITY_REASON_AUTO_TRANSITION))

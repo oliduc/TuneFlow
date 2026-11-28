@@ -15,6 +15,28 @@ class PlaybackQueueTest {
         )
 
     @Test
+    fun savedQueue_keepsOrderPositionAndMode() {
+        val saved =
+            PlaybackQueue(
+                items = items.reversed(),
+                currentIndex = 1,
+                currentPositionMs = 42_000L,
+                playbackMode = PlaybackMode.Shuffle,
+            )
+
+        val encoded = Json.encodeToString(PlaybackQueue.serializer(), saved)
+
+        assertEquals(saved, Json.decodeFromString(PlaybackQueue.serializer(), encoded))
+    }
+
+    @Test
+    fun queueSavedBeforeModes_isReadAsNormalMode() {
+        val queue = Json.decodeFromString(PlaybackQueue.serializer(), """{"items":[],"currentIndex":0}""")
+
+        assertEquals(PlaybackMode.Default, queue.playbackMode)
+    }
+
+    @Test
     fun replace_clampsStartIndex() {
         val queue = PlaybackQueue().replace(items, 99)
         assertEquals(2, queue.currentIndex)

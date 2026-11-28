@@ -31,6 +31,7 @@ data class PlaybackQueue(
     val currentPositionMs: Long = 0L,
     val sourcePlaylistId: String? = null,
     val sourcePlaylistName: String? = null,
+    val playbackMode: PlaybackMode = PlaybackMode.Default,
 ) {
     val currentItem: QueueItem?
         get() = items.getOrNull(currentIndex)
