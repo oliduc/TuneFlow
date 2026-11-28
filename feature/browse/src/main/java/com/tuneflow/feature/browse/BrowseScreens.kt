@@ -503,6 +503,13 @@ fun ArtistDetailScreen(
                 SectionTitle(
                     title = tr("Albums"),
                 )
+                if (artist.albums.isEmpty()) {
+                    Text(
+                        text = tr("No album under this artist’s name."),
+                        style = MaterialTheme.typography.bodyLarge,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
                 LazyRow(
                     state = artistAlbumListState,
                     horizontalArrangement = Arrangement.spacedBy(14.dp),

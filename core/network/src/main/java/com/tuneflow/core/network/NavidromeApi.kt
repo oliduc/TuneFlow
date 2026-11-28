@@ -51,9 +51,13 @@ data class AlbumResponse(
     val album: AlbumDetailDto? = null,
 )
 
+/*
+ * A server leaves an empty list out of its answer. Gson only applies the default values of a class
+ * whose every parameter has one; otherwise the missing list is null.
+ */
 data class AlbumDetailDto(
-    val id: String,
-    val name: String,
+    val id: String = "",
+    val name: String = "",
     val artist: String? = null,
     @SerializedName("coverArt") val coverArt: String? = null,
     val song: List<SongDto> = emptyList(),
@@ -112,8 +116,8 @@ data class PlaylistResponse(
 )
 
 data class PlaylistDetailDto(
-    val id: String,
-    val name: String,
+    val id: String = "",
+    val name: String = "",
     val entry: List<SongDto> = emptyList(),
 )
 
@@ -162,8 +166,8 @@ data class ArtistResponse(
 )
 
 data class ArtistDetailDto(
-    val id: String,
-    val name: String,
+    val id: String = "",
+    val name: String = "",
     @SerializedName("coverArt") val coverArt: String? = null,
     @SerializedName("artistImageUrl") val artistImageUrl: String? = null,
     val albumCount: Int? = null,
@@ -190,7 +194,7 @@ data class OpenSubsonicExtensionsResponse(
 )
 
 data class OpenSubsonicExtensionDto(
-    val name: String,
+    val name: String = "",
     val versions: List<Int> = emptyList(),
 )
 
