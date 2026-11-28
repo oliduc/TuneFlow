@@ -39,8 +39,7 @@ open class NavidromeClient(private val session: SessionData) {
         toYear: Int,
         size: Int,
         offset: Int,
-    ): NetworkResult<List<AlbumDto>> =
-        loadAlbumList(type = "byYear", size = size, offset = offset, fromYear = fromYear, toYear = toYear)
+    ): NetworkResult<List<AlbumDto>> = loadAlbumList("byYear", size, offset, fromYear, toYear)
 
     private suspend fun loadAlbumList(
         type: String,
