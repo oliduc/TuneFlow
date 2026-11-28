@@ -91,6 +91,14 @@ internal fun AppSettingsDialog(
                     .background(MaterialTheme.colorScheme.scrim.copy(alpha = 0.78f)),
             contentAlignment = Alignment.Center,
         ) {
+            // Inside the dialog, so that the card to focus exists when focus is requested.
+            LaunchedEffect(Unit) {
+                if (!hasRequestedInitialFocus) {
+                    hasRequestedInitialFocus = true
+                    initialFocusRequester.requestFocus()
+                }
+            }
+
             TuneFlowScaledContent(scaleFactor = ScreenScaleOption.Compact.factor) {
                 Column(
                     modifier =
@@ -253,13 +261,6 @@ internal fun AppSettingsDialog(
                     }
                 }
             }
-        }
-    }
-
-    LaunchedEffect(Unit) {
-        if (!hasRequestedInitialFocus) {
-            hasRequestedInitialFocus = true
-            initialFocusRequester.requestFocus()
         }
     }
 }
