@@ -18,6 +18,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -64,6 +65,9 @@ fun TuneFlowArtwork(
     placeholderText: String? = null,
     fallbackPainterResId: Int? = null,
     requestSizePx: Int? = null,
+    /** Writes the whole placeholder text, for a cover large enough to hold a title. */
+    fullPlaceholderText: Boolean = false,
+    onImageShown: (() -> Unit)? = null,
 ) {
     val request =
         rememberArtworkRequest(
@@ -79,16 +83,19 @@ fun TuneFlowArtwork(
         modifier = modifier,
         contentScale = contentScale,
         alpha = alpha,
+        onSuccess = { onImageShown?.invoke() },
         loading = {
             ArtworkPlaceholder(
                 placeholderText = placeholderText,
                 fallbackPainterResId = fallbackPainterResId,
+                fullText = fullPlaceholderText,
             )
         },
         error = {
             ArtworkPlaceholder(
                 placeholderText = placeholderText,
                 fallbackPainterResId = fallbackPainterResId,
+                fullText = fullPlaceholderText,
             )
         },
     )
@@ -99,6 +106,7 @@ fun BoxScope.ArtworkPlaceholder(
     placeholderText: String? = null,
     fallbackPainterResId: Int? = null,
     modifier: Modifier = Modifier,
+    fullText: Boolean = false,
 ) {
     Box(
         modifier =
@@ -115,6 +123,19 @@ fun BoxScope.ArtworkPlaceholder(
                     contentScale = ContentScale.Fit,
                     colorFilter = ColorFilter.colorMatrix(ColorMatrix().apply { setToSaturation(0f) }),
                     modifier = Modifier.fillMaxSize().padding(18.dp),
+                )
+            }
+
+            fullText && !placeholderText.isNullOrBlank() -> {
+                Text(
+                    text = placeholderText,
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.SemiBold,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    textAlign = TextAlign.Center,
+                    maxLines = 4,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.padding(8.dp),
                 )
             }
 

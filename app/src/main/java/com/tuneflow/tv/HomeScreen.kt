@@ -1007,6 +1007,7 @@ private fun HomeAlbumCard(
                     modifier = Modifier.fillMaxSize(),
                     contentScale = ContentScale.Crop,
                     placeholderText = album.title,
+                    fullPlaceholderText = true,
                 )
             }
             Text(

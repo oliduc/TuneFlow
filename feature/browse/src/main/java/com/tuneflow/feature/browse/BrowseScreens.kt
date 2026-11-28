@@ -22,6 +22,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -83,11 +84,13 @@ import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.tuneflow.core.design.CurrentlyPlayingIndicator
 import com.tuneflow.core.design.HorizontalFocusDirection
 import com.tuneflow.core.design.InitialFocusEffect
+import com.tuneflow.core.design.LocalCompactScreen
 import com.tuneflow.core.design.LocalTuneFlowMotion
 import com.tuneflow.core.design.TrackFavoriteButton
 import com.tuneflow.core.design.TrackRowFocusTarget
@@ -327,6 +330,7 @@ fun AlbumDetailScreen(
                                 .align(Alignment.TopCenter),
                         contentScale = ContentScale.Crop,
                         placeholderText = album.title,
+                        fullPlaceholderText = true,
                     )
                 }
 
@@ -406,7 +410,7 @@ fun ArtistDetailScreen(
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val firstArtistAlbumFocusRequester = remember { FocusRequester() }
     val restoredArtistAlbumFocusRequester = remember { FocusRequester() }
-    val artistAlbumListState = rememberSaveable(saver = LazyListState.Saver) { LazyListState() }
+    val artistAlbumGridState = rememberSaveable(saver = LazyGridState.Saver) { LazyGridState() }
     val restoredAlbumId = focusRestoreTarget?.takeIf { it.kind == BrowseFocusTargetKind.Album }?.id
 
     LaunchedEffect(artistId) {
@@ -424,7 +428,7 @@ fun ArtistDetailScreen(
         if (restoredAlbumId == null) return@LaunchedEffect
         val targetIndex = state.artist?.albums?.indexOfFirst { it.id == restoredAlbumId } ?: -1
         if (targetIndex >= 0) {
-            artistAlbumListState.scrollToItem(targetIndex)
+            artistAlbumGridState.scrollToItem(targetIndex)
             withFrameNanos { }
             runCatching { restoredArtistAlbumFocusRequester.requestFocus() }
             onFocusRestoreConsumed()
@@ -454,78 +458,23 @@ fun ArtistDetailScreen(
             val artist = state.artist!!
             Column(
                 modifier = modifier.fillMaxSize(),
-                verticalArrangement = Arrangement.spacedBy(18.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                Box(
-                    modifier =
-                        Modifier
-                            .fillMaxWidth()
-                            .height(208.dp)
-                            .clip(TuneFlowShapes.container)
-                            .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.66f)),
-                ) {
-                    if (artist.artUrl != null) {
-                        TuneFlowArtwork(
-                            model = artist.artUrl,
-                            contentDescription = null,
-                            width = 1280.dp,
-                            height = 208.dp,
-                            modifier = Modifier.fillMaxSize(),
-                            contentScale = ContentScale.Crop,
-                            alpha = 0.34f,
-                        )
-                    }
-                    Row(
-                        modifier =
-                            Modifier
-                                .fillMaxSize()
-                                .padding(20.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(20.dp),
-                    ) {
-                        Box(
-                            modifier =
-                                Modifier
-                                    .size(168.dp)
-                                    .clip(TuneFlowShapes.avatar)
-                                    .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.66f)),
-                        ) {
-                            TuneFlowArtwork(
-                                model = artist.artUrl,
-                                contentDescription = null,
-                                width = 168.dp,
-                                height = 168.dp,
-                                modifier = Modifier.fillMaxSize(),
-                                contentScale = ContentScale.Crop,
-                                placeholderText = artist.name,
-                            )
-                        }
-                        Column(
-                            verticalArrangement = Arrangement.spacedBy(8.dp),
-                        ) {
-                            Text(
-                                text = artist.name,
-                                style = MaterialTheme.typography.displaySmall,
-                                color = MaterialTheme.colorScheme.onSurface,
-                            )
-                            Text(
-                                text = trCount(artist.albumCount, "{0} album", "{0} albums"),
-                                style = MaterialTheme.typography.titleLarge,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                        }
-                    }
-                }
-
-                SectionTitle(
-                    title = tr("Albums"),
+                ArtistCompactHeader(
+                    artist = artist,
+                    detail = trCount(artist.albumCount, "{0} album", "{0} albums"),
                 )
-                LazyRow(
-                    state = artistAlbumListState,
-                    horizontalArrangement = Arrangement.spacedBy(14.dp),
+                LazyVerticalGrid(
+                    columns = GridCells.Adaptive(minSize = artistTileSize()),
+                    state = artistAlbumGridState,
+                    modifier = Modifier.fillMaxSize(),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                    // Room for a focused tile to grow without being cut.
+                    contentPadding = PaddingValues(start = 6.dp, top = 6.dp, end = 6.dp, bottom = 32.dp),
                 ) {
                     itemsIndexed(artist.albums, key = { _, album -> album.id }) { index, album ->
-                        PremiumAlbumCard(
+                        ArtistAlbumTile(
                             album = album,
                             onClick = { onOpenAlbum(album.id) },
                             modifier =
@@ -540,6 +489,66 @@ fun ArtistDetailScreen(
                     }
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun artistTileSize(): Dp = if (LocalCompactScreen.current) 120.dp else 168.dp
+
+/** A cover with the title below; until a cover shows, the tile itself carries the title. */
+@Composable
+private fun ArtistAlbumTile(
+    album: AlbumSummary,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    var coverShown by remember(album.artUrl) { mutableStateOf(false) }
+    val year = album.year?.toString().orEmpty()
+    FocusScaleCard(
+        modifier =
+            modifier
+                .fillMaxWidth()
+                .semantics(mergeDescendants = true) {
+                    role = Role.Button
+                    contentDescription = tr("Album: {0} by {1}", album.title, album.artist)
+                },
+        onClick = onClick,
+    ) {
+        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Box(
+                modifier =
+                    Modifier
+                        .fillMaxWidth()
+                        .aspectRatio(1f)
+                        .clip(TuneFlowShapes.artwork)
+                        .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.82f)),
+            ) {
+                TuneFlowArtwork(
+                    model = album.artUrl,
+                    contentDescription = null,
+                    width = artistTileSize(),
+                    height = artistTileSize(),
+                    modifier = Modifier.fillMaxSize(),
+                    contentScale = ContentScale.Crop,
+                    placeholderText = album.title,
+                    fullPlaceholderText = true,
+                    onImageShown = { coverShown = true },
+                )
+            }
+            Text(
+                text = if (coverShown) album.title else year,
+                style = MaterialTheme.typography.titleSmall,
+                color = MaterialTheme.colorScheme.onSurface,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Text(
+                text = if (coverShown) year else "",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+            )
         }
     }
 }
@@ -565,7 +574,10 @@ private fun ArtistTracks(
         modifier = modifier.fillMaxSize(),
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
-        ArtistCompactHeader(artist = artist, trackCount = tracks.size)
+        ArtistCompactHeader(
+            artist = artist,
+            detail = if (tracks.isEmpty()) null else trCount(tracks.size, "{0} track", "{0} tracks"),
+        )
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             if (tracks.isEmpty()) {
                 BrowseActionButton(
@@ -616,7 +628,7 @@ private fun ArtistTracks(
 @Composable
 private fun ArtistCompactHeader(
     artist: ArtistDetail,
-    trackCount: Int,
+    detail: String?,
 ) {
     Row(
         modifier =
@@ -653,9 +665,9 @@ private fun ArtistCompactHeader(
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
-            if (trackCount > 0) {
+            if (detail != null) {
                 Text(
-                    text = trCount(trackCount, "{0} track", "{0} tracks"),
+                    text = detail,
                     style = MaterialTheme.typography.titleMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -2283,6 +2295,7 @@ private fun PremiumAlbumCard(
                     modifier = Modifier.fillMaxSize(),
                     contentScale = ContentScale.Crop,
                     placeholderText = album.title,
+                    fullPlaceholderText = true,
                 )
             }
             Text(
@@ -2819,22 +2832,25 @@ private fun ArtistDetailSkeleton(modifier: Modifier = Modifier) {
             modifier
                 .fillMaxSize()
                 .semantics { liveRegion = LiveRegionMode.Polite },
-        verticalArrangement = Arrangement.spacedBy(18.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Box(
             modifier =
                 Modifier
                     .fillMaxWidth()
-                    .height(208.dp)
+                    .height(100.dp)
                     .clip(TuneFlowShapes.container)
                     .shimmerEffect(),
         )
-        TextLineSkeleton(widthFraction = 0.28f, height = 34.dp)
-        TextLineSkeleton(widthFraction = 0.18f, height = 28.dp)
-        SectionTitle(title = tr("Albums"))
-        LazyRow(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+        LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             items(6) {
-                AlbumCardSkeleton()
+                Box(
+                    modifier =
+                        Modifier
+                            .size(artistTileSize())
+                            .clip(TuneFlowShapes.artwork)
+                            .shimmerEffect(),
+                )
             }
         }
     }
