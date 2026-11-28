@@ -72,6 +72,7 @@ internal fun AppSettingsDialog(
     onCancelTheme: () -> Unit,
     currentMotionPreference: MotionPreference = MotionPreference.System,
     onMotionPreferenceSelected: ((MotionPreference) -> Unit)? = null,
+    onOpenLog: (() -> Unit)? = null,
 ) {
     var selectedThemeId by rememberSaveable { mutableStateOf(currentThemeId) }
     var selectedMotion by rememberSaveable { mutableStateOf(currentMotionPreference) }
@@ -195,6 +196,22 @@ internal fun AppSettingsDialog(
 
                     Spacer(Modifier.height(4.dp))
                     FullScreenDelaySection(onFocus = { onPreviewTheme(selectedThemeId) })
+
+                    if (onOpenLog != null) {
+                        TuneFlowActionSurface(
+                            onClick = onOpenLog,
+                            shape = TuneFlowShapes.row,
+                            contentPadding = PaddingValues(horizontal = 18.dp, vertical = 10.dp),
+                            onFocusedChange = { if (it) onPreviewTheme(selectedThemeId) },
+                            modifier = Modifier.semantics(mergeDescendants = true) { role = Role.Button },
+                        ) {
+                            Text(
+                                text = tr("Show the log"),
+                                style = MaterialTheme.typography.bodyLarge,
+                                color = MaterialTheme.colorScheme.onSurface,
+                            )
+                        }
+                    }
 
                     Spacer(Modifier.height(8.dp))
 

@@ -78,6 +78,8 @@ import com.tuneflow.feature.video.hasVisiblePlayer
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import java.io.File
 import java.text.SimpleDateFormat
@@ -93,12 +95,21 @@ class MainActivity : ComponentActivity() {
     private val videoConsumedKeyCodes = mutableSetOf<Int>()
     private var videoMediaKeyHandler: ((Int) -> Boolean)? = null
     private var isExternalUpdateFlowInProgress = false
+    private lateinit var diagnosticLog: DiagnosticLog
 
     private val screensaver = PlaybackScreensaverController()
 
     @Suppress("CyclomaticComplexMethod", "LongMethod")
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+
+        diagnosticLog = DiagnosticLog(filesDir)
+        diagnosticLog.installCrashHandler()
+        diagnosticLog.add(
+            "app started, version ${BuildConfig.VERSION_NAME}, " +
+                "Android ${Build.VERSION.SDK_INT}, ${Build.MANUFACTURER} ${Build.MODEL}",
+        )
+        val crashedBefore = diagnosticLog.consumeCrash()
 
         val sessionStore = SessionStore(applicationContext)
         val searchHistoryStore = SearchHistoryStore(applicationContext)
@@ -127,7 +138,14 @@ class MainActivity : ComponentActivity() {
                 updateCacheDirectory = File(cacheDir, "updates"),
                 currentVersion = BuildConfig.VERSION_NAME,
                 scope = lifecycleScope,
+                onError = { diagnosticLog.add("update: error, ${it.javaClass.name}: ${it.message}") },
             )
+        lifecycleScope.launch {
+            appUpdateCoordinator.state
+                .map { it.journalLine() }
+                .distinctUntilChanged()
+                .collect(diagnosticLog::add)
+        }
         playerManager = PlayerGraph.get(applicationContext)
         playerManager.setScrobbleReporter(scrobbleReporter)
         playbackServiceIntent = Intent(this, TuneFlowPlaybackService::class.java)
@@ -168,6 +186,8 @@ class MainActivity : ComponentActivity() {
                     TuneFlowThemes.fromId(previewThemeId ?: currentThemeId)
                 }
             var showSettingsDialog by rememberSaveable { mutableStateOf(false) }
+            var showLogAfterCrash by rememberSaveable { mutableStateOf(crashedBefore) }
+            var logText by remember { mutableStateOf(if (crashedBefore) diagnosticLog.read() else null) }
 
             TuneFlowTheme(theme = activeTheme, motionEnabled = motionEnabled) {
                 val updateState by appUpdateCoordinator.state.collectAsStateWithLifecycle()
@@ -272,6 +292,7 @@ class MainActivity : ComponentActivity() {
                                 accessibilityPreferencesStore.setMotionPreference(preference)
                             }
                         },
+                        onOpenLog = { logText = diagnosticLog.read() },
                     )
                 }
 
@@ -281,7 +302,9 @@ class MainActivity : ComponentActivity() {
                         showSettingsDialog = false
                     }
                     val ready = updateState as? AppUpdateUiState.ReadyToInstall ?: return@LaunchedEffect
+                    diagnosticLog.add("update: opening the Android installer")
                     val errorMessage = launchPackageInstaller(ready.apkFile)
+                    diagnosticLog.add("update: installer result, ${errorMessage ?: "opened"}")
                     if (errorMessage == null) {
                         appUpdateCoordinator.installerLaunched()
                     } else {
@@ -292,6 +315,7 @@ class MainActivity : ComponentActivity() {
                 AppUpdateDialog(
                     state = updateState,
                     onUpdateNow = {
+                        diagnosticLog.add("update: button pressed, install allowed: ${canInstallPackages()}")
                         if (canInstallPackages()) {
                             appUpdateCoordinator.startDownload()
                         } else {
@@ -318,6 +342,28 @@ class MainActivity : ComponentActivity() {
                     onRetry = appUpdateCoordinator::retryDownload,
                     onLater = appUpdateCoordinator::snooze,
                 )
+
+                // Last, so that it opens above the other windows.
+                logText?.let { text ->
+                    DiagnosticLogDialog(
+                        text = text,
+                        afterCrash = showLogAfterCrash,
+                        onCopy = { copyToClipboard(this@MainActivity, text) },
+                        onShare = {
+                            // Leaving for the sharing window must not close the application.
+                            isExternalUpdateFlowInProgress = true
+                            if (!shareText(this@MainActivity, text)) isExternalUpdateFlowInProgress = false
+                        },
+                        onClear = {
+                            diagnosticLog.clear()
+                            logText = ""
+                        },
+                        onDismiss = {
+                            logText = null
+                            showLogAfterCrash = false
+                        },
+                    )
+                }
             }
         }
         addContentView(
@@ -463,6 +509,7 @@ class MainActivity : ComponentActivity() {
     private fun closeAppToSystem() {
         if (isAppExitInProgress) return
         isAppExitInProgress = true
+        diagnosticLog.add("app closed")
         playerManager.pause()
         stopService(playbackServiceIntent)
         PlayerGraph.release()

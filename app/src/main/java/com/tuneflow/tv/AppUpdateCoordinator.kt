@@ -96,6 +96,7 @@ internal class AppUpdateCoordinator(
     private val currentVersion: String,
     private val scope: CoroutineScope,
     private val currentTimeMs: () -> Long = System::currentTimeMillis,
+    private val onError: (Throwable) -> Unit = {},
 ) {
     private val mutableState = MutableStateFlow<AppUpdateUiState>(AppUpdateUiState.Hidden)
     private val mutableCheckState = MutableStateFlow<AppUpdateCheckUiState>(AppUpdateCheckUiState.Idle)
@@ -143,6 +144,8 @@ internal class AppUpdateCoordinator(
             }
     }
 
+    // Whatever fails during a check is reported to the journal and must not stop the application.
+    @Suppress("TooGenericExceptionCaught")
     private suspend fun checkLatestRelease(
         now: Long,
         userInitiated: Boolean,
@@ -159,9 +162,11 @@ internal class AppUpdateCoordinator(
             } catch (error: CancellationException) {
                 mutableCheckState.value = previousCheckState
                 throw error
-            } catch (_: NoPublishedReleaseException) {
+            } catch (error: NoPublishedReleaseException) {
+                onError(error)
                 recordFailedCheck(now, userInitiated, previousCheckState, NO_RELEASE_MESSAGE)
-            } catch (_: Exception) {
+            } catch (error: Exception) {
+                onError(error)
                 recordFailedCheck(now, userInitiated, previousCheckState, MANUAL_CHECK_ERROR)
             }
         }
@@ -280,10 +285,13 @@ internal class AppUpdateCoordinator(
                     apkFile.delete()
                     throw error
                 } catch (error: AppUpdateException) {
+                    onError(error)
                     failDownload(release, apkFile, error.message ?: GENERIC_DOWNLOAD_ERROR)
-                } catch (_: IOException) {
+                } catch (error: IOException) {
+                    onError(error)
                     failDownload(release, apkFile, GENERIC_DOWNLOAD_ERROR)
-                } catch (_: SecurityException) {
+                } catch (error: SecurityException) {
+                    onError(error)
                     failDownload(release, apkFile, GENERIC_DOWNLOAD_ERROR)
                 }
             }
