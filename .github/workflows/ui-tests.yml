@@ -45,7 +45,7 @@ jobs:
           arch: x86
           profile: tv_1080p
           disable-animations: true
-          script: ./scripts/run-ui-tests.sh
+          script: ./scripts/run-ui-tests.sh -Pandroid.testInstrumentationRunnerArguments.notPackage=com.tuneflow.tv.phone
 
       - name: Upload screenshots
         if: always()
@@ -60,5 +60,55 @@ jobs:
         uses: actions/upload-artifact@v7
         with:
           name: ui-test-report
+          path: app/build/reports/androidTests
+          if-no-files-found: warn
+
+  phone:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Setup Java
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v6
+
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Run scenarios on a simulated phone
+        # Third-party action pinned to the commit behind its v2 tag.
+        uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d
+        with:
+          api-level: 31
+          target: default
+          arch: x86_64
+          profile: pixel_6
+          disable-animations: true
+          script: ./scripts/run-ui-tests.sh -Pandroid.testInstrumentationRunnerArguments.package=com.tuneflow.tv.phone
+
+      - name: Upload screenshots
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: phone-screenshots
+          path: ui-screenshots
+          if-no-files-found: warn
+
+      - name: Upload test report
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: phone-test-report
           path: app/build/reports/androidTests
           if-no-files-found: warn

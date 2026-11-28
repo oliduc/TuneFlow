@@ -1,0 +1,212 @@
+package com.tuneflow.tv.phone
+
+import android.util.Log
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.click
+import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onFirst
+import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTouchInput
+import androidx.test.espresso.Espresso
+import com.tuneflow.tv.MainActivity
+import com.tuneflow.tv.saveScreenshot
+import org.junit.After
+import org.junit.Assert.assertTrue
+import org.junit.Rule
+import org.junit.Test
+import kotlin.math.roundToInt
+
+/**
+ * Goes through the whole application on a simulated phone, using finger taps only. Every step is
+ * tried even after a failure, and the report lists what did not answer or did not fit the screen.
+ */
+class PhoneJourneyTest {
+    @get:Rule
+    val rule = createAndroidComposeRule<MainActivity>()
+
+    private val server = FakeNavidromeServer()
+    private val failures = mutableListOf<String>()
+    private var stepNumber = 0
+
+    @After
+    fun stopServer() = server.close()
+
+    @Test
+    fun everyScreenAnswersToTouch() {
+        step("sign-in") {
+            type("Navidrome URL", server.address)
+            type("Username", "demo")
+            type("Password", "demo")
+            tap(hasText("Login"))
+            waitFor(description("Home navigation tab"))
+        }
+        step("home") { waitFor(description("Album: ")) }
+        step("profile-window") {
+            tap(description("User profile:"))
+            waitFor(hasText("Check for Updates"))
+        }
+        step("settings-french") {
+            tap(hasText("Settings"))
+            tap(hasText("Français"))
+            waitFor(hasText("Paramètres"))
+        }
+        step("settings-theme") {
+            tap(description("Thème Bleu."))
+            tap(description("Enregistrer et appliquer"))
+            waitFor(description("Onglet Accueil"))
+        }
+        step("home-french") { waitFor(description("Onglet Albums")) }
+        step("back-to-english") {
+            tap(description("Profil :"))
+            tap(hasText("Paramètres"))
+            tap(hasText("English"))
+            tap(description("Save and apply selected theme"))
+            waitFor(description("Home navigation tab"))
+        }
+        step("albums") {
+            tap(description("Albums navigation tab"))
+            tap(description("Sort albums by Artist"))
+            waitFor(description("Album: Alpha"))
+        }
+        step("album-page") {
+            tap(description("Album: Alpha"))
+            waitFor(description("Play album"))
+        }
+        step("play-album") {
+            tap(description("Play album"))
+            waitFor(description("Now Playing: Song"))
+        }
+        step("player") {
+            if (!exists(description("Next track"))) tap(description("Now Playing: Song"))
+            waitFor(description("Next track"))
+        }
+        step("player-pause") {
+            tap(exactDescription("Pause"))
+            waitFor(exactDescription("Play"))
+        }
+        step("player-next") {
+            tap(exactDescription("Next track"))
+            waitFor(description("Now Playing: Song 2"))
+        }
+        step("player-track-list") {
+            if (!exists(description("Track: Song"))) tap(exactDescription("Track list"))
+            tap(description("Track: Song 3"))
+            waitFor(description("Now Playing: Song 3"))
+        }
+        step("player-favorite") {
+            tap(exactDescription("Add to favorites"))
+            waitFor(exactDescription("Remove from favorites"))
+        }
+        step("player-lyrics") {
+            tap(exactDescription("Lyrics"))
+            waitFor(hasText("Follow"))
+        }
+        step("playlists") {
+            tap(description("Playlists navigation tab"))
+            tap(description("Playlist: Morning"))
+            waitFor(description("Play playlist"))
+        }
+        step("play-playlist") {
+            tap(description("Play playlist"))
+            waitFor(description("Now Playing: Song 1"))
+        }
+        step("search") {
+            tap(description("Search navigation tab"))
+            tap(hasText("Search your library"))
+            waitFor(hasSetTextAction())
+            rule.onAllNodes(hasSetTextAction()).onFirst().performTextInput("Alp")
+            Espresso.closeSoftKeyboard()
+            waitFor(description("Album: Alpha"))
+        }
+        step("home-again") {
+            tap(description("Home navigation tab"))
+            waitFor(description("Album: "))
+        }
+        step("log-out") {
+            tap(description("User profile:"))
+            tap(hasText("Log Out"))
+            waitFor(hasText("Log Out of TuneFlow?"))
+            tap(hasText("Log Out"))
+            waitFor(hasText("Navidrome URL"))
+        }
+
+        assertTrue("Steps that failed: ${failures.joinToString()}", failures.isEmpty())
+    }
+
+    private fun step(
+        name: String,
+        actions: () -> Unit,
+    ) {
+        stepNumber++
+        val label = "phone-%02d-%s".format(stepNumber, name)
+        try {
+            dismissUpdateOffer()
+            actions()
+            report("OK      $label")
+        } catch (failure: Throwable) {
+            failures += name
+            report("FAILED  $label : ${failure.message?.lineSequence()?.take(3)?.joinToString(" ")}")
+        }
+        runCatching { saveScreenshot(label) }
+    }
+
+    /** Taps like a finger would, after noting whether the target is comfortable to reach. */
+    private fun tap(matcher: SemanticsMatcher) {
+        waitFor(matcher)
+        val node = rule.onAllNodes(matcher).onFirst()
+        // Only scrollable containers can bring a node into view.
+        runCatching { node.performScrollTo() }
+        val semantics = node.fetchSemanticsNode()
+        val shown = semantics.boundsInRoot
+        val full = semantics.size.width.toFloat() * semantics.size.height
+        val visible = if (full > 0) (shown.width * shown.height / full * 100).roundToInt() else 0
+        val height = (shown.height / rule.activity.resources.displayMetrics.density).roundToInt()
+        if (visible < MOSTLY_VISIBLE) report("LAYOUT  only $visible% visible: ${matcher.description}")
+        if (height < COMFORTABLE_HEIGHT) report("LAYOUT  only $height dp high: ${matcher.description}")
+        node.performTouchInput { click() }
+        rule.waitForIdle()
+    }
+
+    private fun type(
+        field: String,
+        text: String,
+    ) {
+        tap(hasText(field))
+        waitFor(hasSetTextAction())
+        rule.onAllNodes(hasSetTextAction()).onFirst().performTextInput(text)
+        Espresso.closeSoftKeyboard()
+        rule.waitForIdle()
+    }
+
+    private fun dismissUpdateOffer() {
+        if (exists(hasText("Update Available"))) tap(hasText("Later"))
+    }
+
+    private fun exists(matcher: SemanticsMatcher) = rule.onAllNodes(matcher).fetchSemanticsNodes().isNotEmpty()
+
+    private fun waitFor(matcher: SemanticsMatcher) {
+        try {
+            rule.waitUntil(TIMEOUT_MS) { exists(matcher) }
+        } catch (failure: Throwable) {
+            throw AssertionError("Nothing on screen matches: ${matcher.description}", failure)
+        }
+    }
+
+    private fun description(text: String) = hasContentDescription(text, substring = true)
+
+    private fun exactDescription(text: String) = hasContentDescription(text)
+
+    private fun report(line: String) {
+        Log.i("TOUCH_REPORT", line)
+    }
+
+    private companion object {
+        const val TIMEOUT_MS = 10_000L
+        const val MOSTLY_VISIBLE = 90
+        const val COMFORTABLE_HEIGHT = 32
+    }
+}
