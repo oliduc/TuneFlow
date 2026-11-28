@@ -3,6 +3,7 @@
 package com.tuneflow.feature.browse
 
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.LocalOnBackPressedDispatcherOwner
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.snap
@@ -103,6 +104,7 @@ import com.tuneflow.core.design.trCount
 import com.tuneflow.core.design.trMessage
 import com.tuneflow.core.design.trackRowFocusDestination
 import com.tuneflow.core.network.AlbumSummary
+import com.tuneflow.core.network.ArtistDetail
 import com.tuneflow.core.network.ArtistSummary
 import com.tuneflow.core.network.FavoriteToggleResult
 import com.tuneflow.core.network.PlaylistFavoriteStore
@@ -389,12 +391,16 @@ fun AlbumDetailScreen(
 }
 
 @Composable
+@Suppress("CyclomaticComplexMethod")
 fun ArtistDetailScreen(
     artistId: String,
     viewModel: ArtistDetailViewModel,
     focusRestoreTarget: BrowseFocusTarget? = null,
     onFocusRestoreConsumed: () -> Unit = {},
     onOpenAlbum: (String) -> Unit,
+    favoriteStore: TrackFavoriteStore,
+    onPlayTracks: (tracks: List<TrackSummary>, index: Int) -> Unit,
+    onShuffleTracks: (tracks: List<TrackSummary>) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -435,6 +441,15 @@ fun ArtistDetailScreen(
         state.isLoading -> ArtistDetailSkeleton(modifier = modifier)
         state.error != null -> ErrorState(modifier = modifier, message = state.error.orEmpty())
         state.artist == null -> ErrorState(modifier = modifier, message = tr("No artist data"))
+        state.artist?.albums?.isEmpty() == true ->
+            ArtistTracks(
+                artist = state.artist!!,
+                tracks = state.tracks,
+                favoriteStore = favoriteStore,
+                onPlayTracks = onPlayTracks,
+                onShuffleTracks = onShuffleTracks,
+                modifier = modifier,
+            )
         else -> {
             val artist = state.artist!!
             Column(
@@ -449,15 +464,17 @@ fun ArtistDetailScreen(
                             .clip(TuneFlowShapes.container)
                             .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.66f)),
                 ) {
-                    TuneFlowArtwork(
-                        model = artist.artUrl,
-                        contentDescription = null,
-                        width = 1280.dp,
-                        height = 208.dp,
-                        modifier = Modifier.fillMaxSize(),
-                        contentScale = ContentScale.Crop,
-                        alpha = 0.34f,
-                    )
+                    if (artist.artUrl != null) {
+                        TuneFlowArtwork(
+                            model = artist.artUrl,
+                            contentDescription = null,
+                            width = 1280.dp,
+                            height = 208.dp,
+                            modifier = Modifier.fillMaxSize(),
+                            contentScale = ContentScale.Crop,
+                            alpha = 0.34f,
+                        )
+                    }
                     Row(
                         modifier =
                             Modifier
@@ -503,13 +520,6 @@ fun ArtistDetailScreen(
                 SectionTitle(
                     title = tr("Albums"),
                 )
-                if (artist.albums.isEmpty()) {
-                    Text(
-                        text = tr("No album under this artist’s name."),
-                        style = MaterialTheme.typography.bodyLarge,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
                 LazyRow(
                     state = artistAlbumListState,
                     horizontalArrangement = Arrangement.spacedBy(14.dp),
@@ -531,6 +541,140 @@ fun ArtistDetailScreen(
                 }
             }
         }
+    }
+}
+
+/** The page of an artist who only appears on tracks: those tracks take the place of the albums. */
+@Composable
+private fun ArtistTracks(
+    artist: ArtistDetail,
+    tracks: List<TrackSummary>,
+    favoriteStore: TrackFavoriteStore,
+    onPlayTracks: (tracks: List<TrackSummary>, index: Int) -> Unit,
+    onShuffleTracks: (tracks: List<TrackSummary>) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val favoriteStates by favoriteStore.states.collectAsStateWithLifecycle()
+    val scope = rememberCoroutineScope()
+    val firstButton = remember { FocusRequester() }
+    val back = LocalOnBackPressedDispatcherOwner.current?.onBackPressedDispatcher
+
+    InitialFocusEffect(focusRequester = firstButton, targetAvailable = true, resetKey = artist.id)
+
+    Column(
+        modifier = modifier.fillMaxSize(),
+        verticalArrangement = Arrangement.spacedBy(14.dp),
+    ) {
+        ArtistCompactHeader(artist = artist, trackCount = tracks.size)
+        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            if (tracks.isEmpty()) {
+                BrowseActionButton(
+                    onClick = { back?.onBackPressed() },
+                    contentDescription = tr("Back"),
+                    modifier = Modifier.focusRequester(firstButton),
+                ) {
+                    Text(tr("Back"))
+                }
+            } else {
+                BrowseActionButton(
+                    onClick = { onPlayTracks(tracks, 0) },
+                    contentDescription = tr("Play"),
+                    modifier = Modifier.focusRequester(firstButton),
+                ) {
+                    LabeledIcon(label = tr("Play")) { BrowsePlayIcon() }
+                }
+                BrowseActionButton(
+                    onClick = { onShuffleTracks(tracks) },
+                    contentDescription = tr("Shuffle"),
+                ) {
+                    LabeledIcon(label = tr("Shuffle")) { BrowseShuffleIcon() }
+                }
+            }
+        }
+        LazyColumn(
+            modifier = Modifier.fillMaxSize(),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+            contentPadding = PaddingValues(bottom = 32.dp),
+        ) {
+            itemsIndexed(tracks, key = { _, track -> track.id }) { index, track ->
+                PremiumListRow(
+                    trackId = track.id,
+                    title = track.title,
+                    subtitle = track.album,
+                    trailing = formatTrackDuration(track.durationSec),
+                    favoriteState = favoriteStates[track.id] ?: TrackFavoriteState(isFavorite = false),
+                    onToggleFavorite = { scope.launch { favoriteStore.toggle(track.id) } },
+                    onClick = { onPlayTracks(tracks, index) },
+                    showDivider = index != tracks.lastIndex,
+                    modifier = Modifier.boundaryLockedVerticalItem(index = index, lastIndex = tracks.lastIndex),
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun ArtistCompactHeader(
+    artist: ArtistDetail,
+    trackCount: Int,
+) {
+    Row(
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .clip(TuneFlowShapes.container)
+                .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.66f))
+                .padding(14.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(16.dp),
+    ) {
+        Box(
+            modifier =
+                Modifier
+                    .size(72.dp)
+                    .clip(TuneFlowShapes.avatar)
+                    .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.66f)),
+        ) {
+            TuneFlowArtwork(
+                model = artist.artUrl,
+                contentDescription = null,
+                width = 72.dp,
+                height = 72.dp,
+                modifier = Modifier.fillMaxSize(),
+                contentScale = ContentScale.Crop,
+                placeholderText = artist.name,
+            )
+        }
+        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Text(
+                text = artist.name,
+                style = MaterialTheme.typography.headlineSmall,
+                color = MaterialTheme.colorScheme.onSurface,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            if (trackCount > 0) {
+                Text(
+                    text = trCount(trackCount, "{0} track", "{0} tracks"),
+                    style = MaterialTheme.typography.titleMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun LabeledIcon(
+    label: String,
+    icon: @Composable () -> Unit,
+) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        icon()
+        Text(label)
     }
 }
 

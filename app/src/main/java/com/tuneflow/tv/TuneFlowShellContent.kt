@@ -129,6 +129,9 @@ internal fun ShellContent(
                     focusRestoreTarget = focusRestoreTarget,
                     onFocusRestoreConsumed = onFocusRestoreConsumed,
                     onOpenAlbum = onOpenAlbum,
+                    favoriteStore = favoriteStore,
+                    onPlayTracks = onPlayTracks,
+                    onShuffleTracks = onShuffleTracks,
                 )
             }
             ShellDestination.Home -> {

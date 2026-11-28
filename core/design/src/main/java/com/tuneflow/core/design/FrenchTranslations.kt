@@ -13,7 +13,7 @@ internal val FrenchTranslations: Map<String, String> =
         "Keep playing in the background" to "Continuer la lecture en arrière-plan",
         "To stop, quit with Back or swipe the app away from the recent apps." to
             "Pour arrêter, quittez avec Retour ou balayez l’application dans les applications récentes.",
-        "No album under this artist’s name." to "Aucun album au nom de cet artiste.",
+        "Back" to "Retour",
         "Show the album" to "Voir l’album",
         "Show the artist" to "Voir l’artiste",
         "Log" to "Journal",
