@@ -10,6 +10,8 @@ internal val FrenchTranslations: Map<String, String> =
         "Settings" to "Paramètres",
         "Close" to "Fermer",
         "Show the log" to "Voir le journal",
+        "Show the album" to "Voir l’album",
+        "Show the artist" to "Voir l’artiste",
         "Log" to "Journal",
         "The application stopped unexpectedly" to "L’application s’est arrêtée de façon inattendue",
         "The log is empty." to "Le journal est vide.",

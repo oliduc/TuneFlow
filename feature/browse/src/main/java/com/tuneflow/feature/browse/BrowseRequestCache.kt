@@ -20,7 +20,7 @@ import java.security.MessageDigest
 private const val SEARCH_CACHE_SIZE = 20
 private const val DETAIL_CACHE_SIZE = 30
 private const val ARTWORK_CACHE_SIZE = 30
-private const val CACHE_FORMAT_VERSION = 1
+private const val CACHE_FORMAT_VERSION = 2
 internal const val BROWSE_CACHE_MAX_AGE_MILLIS = 14L * 24L * 60L * 60L * 1_000L
 
 internal class BrowseRequestCache(

@@ -87,6 +87,7 @@ internal class FakeNavidromeServer : AutoCloseable {
     private val songs =
         (1..SONGS).joinToString(",") { number ->
             """{"id":"s$number","title":"Song $number","artist":"Alice","album":"Alpha",""" +
+                """"albumId":"a1","artistId":"r1",""" +
                 """"duration":$SECONDS,"track":$number,"suffix":"wav","contentType":"audio/wav"}"""
         }
 

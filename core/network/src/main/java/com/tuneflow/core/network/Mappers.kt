@@ -29,6 +29,8 @@ data class TrackSummary(
     val contentType: String? = null,
     val suffix: String? = null,
     val isFavorite: Boolean = false,
+    val albumId: String? = null,
+    val artistId: String? = null,
 )
 
 data class PlaylistSummary(
@@ -106,6 +108,8 @@ fun SongDto.toTrack(): TrackSummary {
         contentType = contentType,
         suffix = suffix,
         isFavorite = starred != null,
+        albumId = albumId,
+        artistId = artistId,
     )
 }
 

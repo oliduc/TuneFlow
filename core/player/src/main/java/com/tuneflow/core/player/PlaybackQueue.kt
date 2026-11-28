@@ -22,6 +22,8 @@ data class QueueItem(
     val directStreamMimeType: String? = null,
     val directStreamFormatLabel: String = "FLAC",
     @Transient val isFavorite: Boolean = false,
+    val albumId: String? = null,
+    val artistId: String? = null,
 )
 
 @Serializable

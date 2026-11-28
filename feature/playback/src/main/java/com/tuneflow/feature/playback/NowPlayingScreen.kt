@@ -102,6 +102,8 @@ fun NowPlayingScreen(
     cinematicModeEnabled: Boolean = false,
     modifier: Modifier = Modifier,
     contentPadding: Dp = 0.dp,
+    onOpenAlbum: (String) -> Unit = {},
+    onOpenArtist: (String) -> Unit = {},
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val lyricsState by viewModel.lyricsState.collectAsStateWithLifecycle()
@@ -219,6 +221,7 @@ fun NowPlayingScreen(
                         .weight(1f)
                         .fillMaxHeight(),
                 item = item,
+                links = trackLinks(item, onOpenAlbum, onOpenArtist),
                 state = state,
                 playlistName = state.queue.sourcePlaylistName,
                 videoState = videoState,

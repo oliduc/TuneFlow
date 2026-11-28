@@ -103,6 +103,8 @@ internal fun ShellContent(
                         onCycleStreamMode = onCycleStreamMode,
                         autoFocusTransport = autoFocusNowPlayingTransport,
                         onAutoFocusConsumed = onNowPlayingAutoFocusConsumed,
+                        onOpenAlbum = onOpenAlbum,
+                        onOpenArtist = onOpenArtist,
                         onVideoViewportBoundsChanged = onVideoViewportBoundsChanged,
                         cinematicModeEnabled = premiumFeaturesEnabled,
                         modifier = Modifier.clip(TuneFlowShapes.container),

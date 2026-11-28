@@ -13,6 +13,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.basicMarquee
 import androidx.compose.foundation.border
 import androidx.compose.foundation.focusable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -27,6 +28,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
@@ -155,6 +157,7 @@ internal fun NowPlayingPrimaryColumn(
     onLyricsFocusConsumed: () -> Unit,
     onVideoFocusConsumed: () -> Unit,
     modifier: Modifier = Modifier,
+    links: TrackLinks = TrackLinks(),
 ) {
     LaunchedEffect(videoState.hasVisiblePlayer) {
         if (!videoState.hasVisiblePlayer) onVideoViewportBoundsChanged(null)
@@ -187,6 +190,7 @@ internal fun NowPlayingPrimaryColumn(
             autoFocusStreamMode = autoFocusStreamMode,
             onStreamModeFocusConsumed = onStreamModeFocusConsumed,
             onToggleQueue = onToggleQueue,
+            links = links,
             onToggleLyrics = onToggleLyrics,
             onVideoAction = onVideoAction,
             onToggleVideoPreference = onToggleVideoPreference,
@@ -462,8 +466,15 @@ internal fun StreamControlRow(
     onQueueFocusConsumed: () -> Unit,
     onLyricsFocusConsumed: () -> Unit,
     onVideoFocusConsumed: () -> Unit,
+    links: TrackLinks = TrackLinks(),
 ) {
-    Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
+    // On a phone the row can be wider than its column: it then slides under the finger.
+    val slide = if (LocalCompactScreen.current) Modifier.horizontalScroll(rememberScrollState()) else Modifier
+    Row(
+        modifier = slide,
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
         StreamModeButton(
             label = streamModeLabel,
             onClick = onCycleStreamMode,
@@ -487,6 +498,7 @@ internal fun StreamControlRow(
             requestFocus = autoFocusQueue,
             onRequestedFocusApplied = onQueueFocusConsumed,
         )
+        TrackLinkButtons(links)
         if (hasLyrics) {
             LyricsToggleButton(
                 active = activePanel == NowPlayingPanel.Lyrics,
@@ -666,6 +678,26 @@ private fun QueueToggleIconButton(
         requestFocus = requestFocus,
         onRequestedFocusApplied = onRequestedFocusApplied,
     )
+}
+
+@Composable
+private fun TrackLinkButtons(links: TrackLinks) {
+    links.openAlbum?.let { openAlbum ->
+        VideoControlIconButton(
+            iconResId = R.drawable.ic_open_album,
+            contentDescription = tr("Show the album"),
+            onClick = openAlbum,
+            modifier = Modifier.size(44.dp),
+        )
+    }
+    links.openArtist?.let { openArtist ->
+        VideoControlIconButton(
+            iconResId = R.drawable.ic_open_artist,
+            contentDescription = tr("Show the artist"),
+            onClick = openArtist,
+            modifier = Modifier.size(44.dp),
+        )
+    }
 }
 
 @Composable

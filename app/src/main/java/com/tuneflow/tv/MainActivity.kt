@@ -622,6 +622,8 @@ internal fun com.tuneflow.core.network.TrackSummary.toQueueItem(
         directStreamMimeType = directMimeType,
         directStreamFormatLabel = directFormatLabel,
         isFavorite = isFavorite,
+        albumId = albumId,
+        artistId = artistId,
     )
 }
 

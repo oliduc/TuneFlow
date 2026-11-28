@@ -106,6 +106,18 @@ class PhoneJourneyTest {
             tap(exactDescription("Add to favorites"))
             waitFor(exactDescription("Remove from favorites"))
         }
+        step("player-album-page") {
+            tap(exactDescription("Show the album"))
+            waitFor(description("Play album"))
+            Espresso.pressBack()
+            waitFor(description("Next track"))
+        }
+        step("player-artist-page") {
+            tap(exactDescription("Show the artist"))
+            waitFor(description("Album: Bravo"))
+            Espresso.pressBack()
+            waitFor(description("Next track"))
+        }
         step("player-lyrics") {
             tap(exactDescription("Lyrics"))
             waitFor(hasText("Follow"))

@@ -70,6 +70,8 @@ data class SongDto(
     val contentType: String? = null,
     val suffix: String? = null,
     val starred: String? = null,
+    val albumId: String? = null,
+    val artistId: String? = null,
 )
 
 data class RandomSongsResponse(
