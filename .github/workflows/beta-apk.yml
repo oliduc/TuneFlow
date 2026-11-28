@@ -38,3 +38,7 @@ jobs:
           name: tuneflow-tv-beta-apk
           path: dist/tuneflow-tv-beta.apk
           if-no-files-found: error
+
+      # Runs after the upload so that the APK stays available when a check fails.
+      - name: Tests and code checks
+        run: ./gradlew testDebugUnitTest ktlintCheck detekt --continue --stacktrace

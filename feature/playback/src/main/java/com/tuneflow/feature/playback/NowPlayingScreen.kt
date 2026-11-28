@@ -222,6 +222,7 @@ fun NowPlayingScreen(
                 hasLyrics = availableLyrics != null,
                 videoPreferred = videoPreferred,
                 videoPreferenceEnabled = !state.queue.sourcePlaylistName.isNullOrBlank() || state.queue.items.size > 1,
+                showVideoPreference = !videoViewModel.opensVideosExternally,
                 favoriteState = currentFavoriteState,
                 onCycleStreamMode = onCycleStreamMode,
                 onToggleQueue = {

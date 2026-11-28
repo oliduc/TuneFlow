@@ -1009,12 +1009,53 @@ class VideoViewModelTest {
             assertTrue(audio.isPlaying.value)
         }
 
+    @Test
+    fun externalModeOpensChosenVideoAndResumesMusicOnReturn() =
+        runTest {
+            val audio = VideoViewModelFakeAudio()
+            val opened = mutableListOf<String>()
+            val viewModel = createViewModel(audio, backgroundScope, externalLauncher = { opened.add(it) })
+            runCurrent()
+            viewModel.requestVideo()
+            runCurrent()
+            val candidate = (viewModel.uiState.value as VideoUiState.Candidates).candidates.first()
+
+            viewModel.selectCandidate(candidate)
+            runCurrent()
+
+            assertEquals(listOf(candidate.videoId), opened)
+            assertTrue(!audio.isPlaying.value)
+            assertTrue(viewModel.uiState.value is VideoUiState.Candidates)
+
+            viewModel.onAppBackgrounded()
+            viewModel.onAppForegrounded()
+
+            assertTrue(audio.isPlaying.value)
+        }
+
+    @Test
+    fun externalModeKeepsMusicPlayingWhenNoApplicationCanOpenTheVideo() =
+        runTest {
+            val audio = VideoViewModelFakeAudio()
+            val viewModel = createViewModel(audio, backgroundScope, externalLauncher = { false })
+            runCurrent()
+            viewModel.requestVideo()
+            runCurrent()
+
+            viewModel.selectCandidate((viewModel.uiState.value as VideoUiState.Candidates).candidates.first())
+            runCurrent()
+
+            assertTrue(audio.isPlaying.value)
+            assertTrue(viewModel.uiState.value is VideoUiState.Error)
+        }
+
     private fun createViewModel(
         audio: VideoViewModelFakeAudio,
         scope: CoroutineScope,
         nativeBackend: NativeVideoBackend = FakeNativeBackend(),
         preferredVideoStore: PreferredVideoStore = FakePreferredVideoStore(),
         scrobbleReporter: ScrobbleReporter = NoOpScrobbleReporter,
+        externalLauncher: ExternalVideoLauncher? = null,
     ): VideoViewModel =
         VideoViewModel(
             audio = audio,
@@ -1024,6 +1065,7 @@ class VideoViewModelTest {
             scrobbleReporter = scrobbleReporter,
             scopeOverride = scope,
             diagnostic = {},
+            externalLauncher = externalLauncher,
         )
 }
 

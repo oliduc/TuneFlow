@@ -88,6 +88,7 @@ fun videoViewModelFactory(
             nativeBackend = createNativeVideoBackend(context),
             preferredVideoStore = preferredVideoStore,
             scrobbleReporter = scrobbleReporter,
+            externalLauncher = YouTubeAppLauncher(context.applicationContext),
         )
     }
 }

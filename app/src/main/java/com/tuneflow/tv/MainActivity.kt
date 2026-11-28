@@ -721,6 +721,7 @@ private fun ObserveVideoLifecycle(videoViewModel: VideoViewModel) {
         val observer =
             LifecycleEventObserver { _, event ->
                 if (event == Lifecycle.Event.ON_STOP) videoViewModel.onAppBackgrounded()
+                if (event == Lifecycle.Event.ON_START) videoViewModel.onAppForegrounded()
             }
         lifecycleOwner.lifecycle.addObserver(observer)
         onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
@@ -879,6 +880,11 @@ private fun TuneFlowShell(
     )
 
     fun playVideoHistory(entry: VideoHistoryEntry) {
+        if (videoViewModel.opensVideosExternally) {
+            // The video plays in another application, so the music queue is left untouched.
+            videoViewModel.playHistory(entry)
+            return
+        }
         scope.launch {
             val history = preferredVideoStore.history.value.ifEmpty { listOf(entry) }
             val exactIndex = history.indexOfFirst { it.videoId == entry.videoId && it.trackId == entry.trackId }

@@ -122,6 +122,7 @@ internal fun NowPlayingPrimaryColumn(
     hasLyrics: Boolean,
     videoPreferred: Boolean,
     videoPreferenceEnabled: Boolean,
+    showVideoPreference: Boolean,
     favoriteState: TrackFavoriteState,
     onCycleStreamMode: () -> Unit,
     onToggleQueue: () -> Unit,
@@ -174,6 +175,7 @@ internal fun NowPlayingPrimaryColumn(
             hasLyrics = hasLyrics,
             videoPreferred = videoPreferred,
             videoPreferenceEnabled = videoPreferenceEnabled,
+            showVideoPreference = showVideoPreference,
             favoriteState = favoriteState,
             videoState = videoState,
             videoEnabled = item != null,
@@ -405,6 +407,7 @@ internal fun StreamControlRow(
     videoEnabled: Boolean,
     videoPreferred: Boolean,
     videoPreferenceEnabled: Boolean,
+    showVideoPreference: Boolean,
     favoriteState: TrackFavoriteState,
     playbackMode: PlaybackMode,
     onCycleStreamMode: () -> Unit,
@@ -455,11 +458,13 @@ internal fun StreamControlRow(
                 onRequestedFocusApplied = onLyricsFocusConsumed,
             )
         }
-        VideoPreferenceToggleButton(
-            checked = videoPreferred,
-            enabled = videoPreferenceEnabled,
-            onClick = onToggleVideoPreference,
-        )
+        if (showVideoPreference) {
+            VideoPreferenceToggleButton(
+                checked = videoPreferred,
+                enabled = videoPreferenceEnabled,
+                onClick = onToggleVideoPreference,
+            )
+        }
         VideoActionButton(
             state = videoState,
             enabled =

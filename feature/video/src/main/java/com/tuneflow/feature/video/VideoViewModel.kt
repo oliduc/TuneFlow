@@ -29,7 +29,12 @@ class VideoViewModel(
     scrobbleReporter: ScrobbleReporter,
     private val scopeOverride: CoroutineScope? = null,
     private val diagnostic: (String) -> Unit = { message -> Log.w(VIDEO_LOG_TAG, message) },
+    private val externalLauncher: ExternalVideoLauncher? = null,
 ) : ViewModel() {
+    val opensVideosExternally: Boolean = externalLauncher != null
+    private var resumeAudioAfterExternalVideo = false
+    private var externalVideoShown = false
+
     private val scope: CoroutineScope
         get() = scopeOverride ?: viewModelScope
 
@@ -100,6 +105,7 @@ class VideoViewModel(
 
     @Suppress("ReturnCount")
     fun toggleVideoPreferredMode() {
+        if (opensVideosExternally) return
         if (_videoPreferred.value) {
             disableVideoPreferredMode()
             return
@@ -170,6 +176,10 @@ class VideoViewModel(
     fun selectCandidate(candidate: VideoCandidate) {
         val track = audio.queue.value.currentItem ?: return
         val preferredTrack = track.toPreferredVideoTrack()
+        if (externalLauncher != null) {
+            openExternally(externalLauncher, candidate, track.id, preferredTrack)
+            return
+        }
         scope.launch {
             preferredVideoStore.savePreferredVideo(preferredTrack, candidate)
         }
@@ -184,6 +194,10 @@ class VideoViewModel(
     }
 
     fun playHistory(entry: VideoHistoryEntry) {
+        if (externalLauncher != null) {
+            openExternally(externalLauncher, entry.toVideoCandidate(), entry.trackId, mapping = null)
+            return
+        }
         val audioTrackId = audio.queue.value.currentItem?.id
         preferredLookup.publishMapped(entry.trackId, entry.toVideoCandidate())
         startCandidate(
@@ -195,11 +209,38 @@ class VideoViewModel(
         )
     }
 
+    private fun openExternally(
+        launcher: ExternalVideoLauncher,
+        candidate: VideoCandidate,
+        trackId: String,
+        mapping: PreferredVideoTrack?,
+    ) {
+        val wasPlaying = audio.isPlaying.value || audio.playbackStatus.value.expectedToPlay
+        audio.pause()
+        if (!launcher.launch(candidate.videoId)) {
+            if (wasPlaying) audio.play()
+            _uiState.value = VideoUiState.Error(trackId, generation, "Could not open the YouTube app.")
+            return
+        }
+        resumeAudioAfterExternalVideo = resumeAudioAfterExternalVideo || wasPlaying
+        scope.launch {
+            persistenceMutex.withLock {
+                if (mapping != null) preferredVideoStore.savePreferredVideo(mapping, candidate)
+                preferredVideoStore.markPlayed(trackId)
+            }
+        }
+    }
+
     private fun startKnownVideoOrSearch(
         trackId: String,
         requestGeneration: Long,
     ) {
         pendingVideoRequest = null
+        if (opensVideosExternally) {
+            // Always offer the list: the choice is made before leaving the application.
+            search(trackId, requestGeneration)
+            return
+        }
         val preferred = preferredVideoState.value
         when {
             preferred is PreferredVideoState.Mapped && preferred.trackId == trackId ->
@@ -399,7 +440,15 @@ class VideoViewModel(
 
     fun previousTrack(): Boolean = moveFromVideoToQueue(audio::previous)
 
+    fun onAppForegrounded() {
+        if (!externalVideoShown) return
+        externalVideoShown = false
+        resumeAudioAfterExternalVideo = false
+        audio.play()
+    }
+
     fun onAppBackgrounded() {
+        if (resumeAudioAfterExternalVideo) externalVideoShown = true
         if (_uiState.value is VideoUiState.Playing) {
             listenSession.pause(_uiState.value.trackId)
             activePlayer().pause()
