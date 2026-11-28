@@ -43,7 +43,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import com.tuneflow.core.design.LocalCompactScreen
 import com.tuneflow.core.design.TuneFlowShapes
+import com.tuneflow.core.design.fingerTarget
 import com.tuneflow.core.design.tr
 import com.tuneflow.core.design.trMessage
 
@@ -91,111 +93,129 @@ internal fun AppAboutDialog(
                     .background(MaterialTheme.colorScheme.scrim.copy(alpha = 0.78f)),
             contentAlignment = Alignment.Center,
         ) {
-            Column(
-                modifier =
-                    Modifier
-                        .width(700.dp)
-                        .clip(TuneFlowShapes.panel)
-                        .background(MaterialTheme.colorScheme.surface)
-                        // Keeps the buttons reachable on short screens.
-                        .verticalScroll(rememberScrollState())
-                        .padding(28.dp),
-                verticalArrangement = Arrangement.spacedBy(14.dp),
-            ) {
-                if (showLogoutConfirmation) {
-                    Text(
-                        text = tr("Log Out of TuneFlow?"),
-                        style = MaterialTheme.typography.headlineMedium,
-                        fontWeight = FontWeight.SemiBold,
-                        color = MaterialTheme.colorScheme.onSurface,
-                    )
-                    Text(
-                        text = aboutLogoutConfirmationMessage(accountUsername),
-                        style = MaterialTheme.typography.bodyLarge,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.End),
-                    ) {
-                        OutlinedButton(
-                            onClick = { showLogoutConfirmation = false },
-                            shape = TuneFlowShapes.row,
-                            modifier = Modifier.focusRequester(cancelLogoutFocusRequester),
+            // A phone is too low for the usual size.
+            TuneFlowScaledContent(scaleFactor = if (LocalCompactScreen.current) TUNEFLOW_SCREEN_SCALE else 1f) {
+                Column(
+                    modifier =
+                        Modifier
+                            .width(ABOUT_WIDTH)
+                            .clip(TuneFlowShapes.panel)
+                            .background(MaterialTheme.colorScheme.surface)
+                            .padding(28.dp),
+                    verticalArrangement = Arrangement.spacedBy(14.dp),
+                ) {
+                    if (showLogoutConfirmation) {
+                        Text(
+                            text = tr("Log Out of TuneFlow?"),
+                            style = MaterialTheme.typography.headlineMedium,
+                            fontWeight = FontWeight.SemiBold,
+                            color = MaterialTheme.colorScheme.onSurface,
+                        )
+                        Text(
+                            text = aboutLogoutConfirmationMessage(accountUsername),
+                            style = MaterialTheme.typography.bodyLarge,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.End),
                         ) {
-                            Text(tr("Cancel"))
-                        }
-                        Button(
-                            onClick = onLogout,
-                            shape = TuneFlowShapes.row,
-                            colors =
-                                ButtonDefaults.buttonColors(
-                                    containerColor = MaterialTheme.colorScheme.error,
-                                    contentColor = MaterialTheme.colorScheme.onError,
-                                ),
-                        ) {
-                            Text(tr("Log Out"))
-                        }
-                    }
-                } else {
-                    Text(
-                        text = tr("About {0}", buildInfo.appName),
-                        style = MaterialTheme.typography.headlineMedium,
-                        fontWeight = FontWeight.SemiBold,
-                        color = MaterialTheme.colorScheme.onSurface,
-                    )
-                    AppBuildDetails(buildInfo)
-                    if (!accountUsername.isNullOrBlank() || !accountServerUrl.isNullOrBlank()) {
-                        AppAccountDetails(accountUsername, accountServerUrl)
-                    }
-                    Text(
-                        text = aboutUpdateStatus(updateCheckState),
-                        style = MaterialTheme.typography.bodyLarge,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
-                    )
-                    if (checking) LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
-                    LatestReleaseNotes(updateCheckState)
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(12.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        OutlinedButton(
-                            onClick = { showLogoutConfirmation = true },
-                            shape = TuneFlowShapes.row,
-                        ) {
-                            Text(tr("Log Out"))
-                        }
-                        if (onOpenSettings != null) {
                             OutlinedButton(
-                                onClick = onOpenSettings,
+                                onClick = { showLogoutConfirmation = false },
                                 shape = TuneFlowShapes.row,
+                                modifier = Modifier.fingerTarget().focusRequester(cancelLogoutFocusRequester),
                             ) {
-                                Icon(
-                                    imageVector = Icons.Default.Settings,
-                                    contentDescription = null,
-                                    modifier = Modifier.size(18.dp),
-                                )
-                                Spacer(Modifier.width(8.dp))
-                                Text(tr("Settings"))
+                                Text(tr("Cancel"))
+                            }
+                            Button(
+                                onClick = onLogout,
+                                modifier = Modifier.fingerTarget(),
+                                shape = TuneFlowShapes.row,
+                                colors =
+                                    ButtonDefaults.buttonColors(
+                                        containerColor = MaterialTheme.colorScheme.error,
+                                        contentColor = MaterialTheme.colorScheme.onError,
+                                    ),
+                            ) {
+                                Text(tr("Log Out"))
                             }
                         }
-                        Spacer(Modifier.weight(1f))
-                        OutlinedButton(
-                            onClick = onDismiss,
-                            shape = TuneFlowShapes.row,
-                            modifier = if (checking) Modifier.focusRequester(primaryFocusRequester) else Modifier,
+                    } else {
+                        Column(
+                            modifier =
+                                Modifier
+                                    .weight(1f, fill = false)
+                                    .verticalScroll(rememberScrollState()),
+                            verticalArrangement = Arrangement.spacedBy(14.dp),
                         ) {
-                            Text(tr("Close"))
+                            Text(
+                                text = tr("About {0}", buildInfo.appName),
+                                style = MaterialTheme.typography.headlineMedium,
+                                fontWeight = FontWeight.SemiBold,
+                                color = MaterialTheme.colorScheme.onSurface,
+                            )
+                            AppBuildDetails(buildInfo)
+                            if (!accountUsername.isNullOrBlank() || !accountServerUrl.isNullOrBlank()) {
+                                AppAccountDetails(accountUsername, accountServerUrl)
+                            }
+                            Text(
+                                text = aboutUpdateStatus(updateCheckState),
+                                style = MaterialTheme.typography.bodyLarge,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                            )
+                            if (checking) LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+                            LatestReleaseNotes(updateCheckState)
                         }
-                        Button(
-                            onClick = onCheckForUpdates,
-                            enabled = !checking,
-                            shape = TuneFlowShapes.row,
-                            modifier = if (checking) Modifier else Modifier.focusRequester(primaryFocusRequester),
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(12.dp),
+                            verticalAlignment = Alignment.CenterVertically,
                         ) {
-                            Text(if (checking) tr("Checking…") else tr("Check for Updates"))
+                            OutlinedButton(
+                                onClick = { showLogoutConfirmation = true },
+                                modifier = Modifier.fingerTarget(),
+                                shape = TuneFlowShapes.row,
+                            ) {
+                                Text(tr("Log Out"))
+                            }
+                            if (onOpenSettings != null) {
+                                OutlinedButton(
+                                    onClick = onOpenSettings,
+                                    modifier = Modifier.fingerTarget(),
+                                    shape = TuneFlowShapes.row,
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Default.Settings,
+                                        contentDescription = null,
+                                        modifier = Modifier.size(18.dp),
+                                    )
+                                    Spacer(Modifier.width(8.dp))
+                                    Text(tr("Settings"))
+                                }
+                            }
+                            Spacer(Modifier.weight(1f))
+                            OutlinedButton(
+                                onClick = onDismiss,
+                                shape = TuneFlowShapes.row,
+                                modifier =
+                                    Modifier.fingerTarget().then(
+                                        if (checking) Modifier.focusRequester(primaryFocusRequester) else Modifier,
+                                    ),
+                            ) {
+                                Text(tr("Close"))
+                            }
+                            Button(
+                                onClick = onCheckForUpdates,
+                                enabled = !checking,
+                                shape = TuneFlowShapes.row,
+                                modifier =
+                                    Modifier.fingerTarget().then(
+                                        if (checking) Modifier else Modifier.focusRequester(primaryFocusRequester),
+                                    ),
+                            ) {
+                                Text(if (checking) tr("Checking…") else tr("Check for Updates"))
+                            }
                         }
                     }
                 }
@@ -203,6 +223,8 @@ internal fun AppAboutDialog(
         }
     }
 }
+
+private val ABOUT_WIDTH = 860.dp
 
 @Composable
 private fun AppAccountDetails(
@@ -239,7 +261,7 @@ private fun AppBuildDetailRow(
             text = label,
             style = MaterialTheme.typography.labelLarge,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.width(130.dp),
+            modifier = Modifier.width(170.dp),
         )
         Text(
             text = value,

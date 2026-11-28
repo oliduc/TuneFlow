@@ -65,6 +65,8 @@ class PhoneJourneyTest {
         step("home-french") { waitFor(description("Onglet Albums")) }
         step("back-to-english") {
             tap(description("Profil :"))
+            buttonsFit("Se déconnecter", "Paramètres", "Fermer", "Rechercher une mise à jour")
+            saveScreenshot("phone-about-french")
             tap(hasText("Paramètres"))
             tap(hasText("English"))
             tap(description("Save and apply selected theme"))
@@ -174,6 +176,21 @@ class PhoneJourneyTest {
         if (visible < MOSTLY_VISIBLE) throw AssertionError("Off the screen, cannot be touched: ${matcher.description}")
         node.performTouchInput { click() }
         rule.waitForIdle()
+    }
+
+    /** Every button must be entirely on screen, with its label on a single line. */
+    private fun buttonsFit(vararg labels: String) {
+        val nodes =
+            labels.map { label ->
+                waitFor(hasText(label))
+                rule.onAllNodes(hasText(label)).onFirst().fetchSemanticsNode()
+            }
+        val lowest = nodes.minOf { it.size.height }
+        nodes.zip(labels).forEach { (node, label) ->
+            val shown = node.boundsInRoot
+            assertTrue("Cut off: $label", shown.height >= node.size.height - 1 && shown.width >= node.size.width - 1)
+            assertTrue("On several lines: $label", node.size.height <= lowest * 1.2f)
+        }
     }
 
     /** Swipes up as a finger would until the target shows, for content below the fold. */
