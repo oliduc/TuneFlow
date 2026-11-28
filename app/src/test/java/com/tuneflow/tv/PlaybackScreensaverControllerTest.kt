@@ -27,6 +27,23 @@ class PlaybackScreensaverControllerTest {
     }
 
     @Test
+    fun buttonShowsItAtOnceAndNeverDisablesTheAutomaticDisplay() {
+        val clock = FakeMonotonicClock()
+        val controller = PlaybackScreensaverController(clock, timeoutMs = null)
+        controller.onPlaybackEligibilityChanged(true)
+
+        clock.now = 600_000L
+        controller.onDeadlineReached()
+        assertFalse(controller.state.value.active)
+
+        controller.show()
+        assertTrue(controller.state.value.active)
+
+        controller.onUserActivity(UserInputCategory.Back)
+        assertFalse(controller.state.value.active)
+    }
+
+    @Test
     fun eachInputCategoryResetsTimerAndDismissesImmediately() {
         UserInputCategory.entries.forEach { category ->
             val clock = FakeMonotonicClock()

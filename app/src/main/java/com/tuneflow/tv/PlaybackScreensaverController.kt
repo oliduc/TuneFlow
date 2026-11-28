@@ -27,13 +27,16 @@ internal sealed interface PlaybackScreensaverEvent {
     data class PlaybackEligibilityChanged(val eligible: Boolean) : PlaybackScreensaverEvent
 
     data object DeadlineReached : PlaybackScreensaverEvent
+
+    /** The full screen button. */
+    data object ShowRequested : PlaybackScreensaverEvent
 }
 
 internal fun reducePlaybackScreensaverState(
     state: PlaybackScreensaverState,
     event: PlaybackScreensaverEvent,
     nowMs: Long,
-    timeoutMs: Long = PLAYBACK_SCREENSAVER_TIMEOUT_MS,
+    timeoutMs: Long? = PLAYBACK_SCREENSAVER_TIMEOUT_MS,
 ): PlaybackScreensaverState =
     when (event) {
         is PlaybackScreensaverEvent.UserActivity ->
@@ -56,14 +59,16 @@ internal fun reducePlaybackScreensaverState(
             }
         }
         PlaybackScreensaverEvent.DeadlineReached -> {
-            val idleLongEnough = nowMs - state.lastUserActivityMs >= timeoutMs
-            state.copy(active = state.playbackEligible && idleLongEnough)
+            val idleLongEnough = timeoutMs != null && nowMs - state.lastUserActivityMs >= timeoutMs
+            state.copy(active = state.active || state.playbackEligible && idleLongEnough)
         }
+        PlaybackScreensaverEvent.ShowRequested -> state.copy(lastUserActivityMs = nowMs, active = true)
     }
 
 internal class PlaybackScreensaverController(
     private val clock: MonotonicClock = SystemMonotonicClock,
-    private val timeoutMs: Long = PLAYBACK_SCREENSAVER_TIMEOUT_MS,
+    /** Null never shows the view by itself. */
+    var timeoutMs: Long? = PLAYBACK_SCREENSAVER_TIMEOUT_MS,
 ) {
     private val _state = MutableStateFlow(PlaybackScreensaverState(lastUserActivityMs = clock.nowMs()))
     val state: StateFlow<PlaybackScreensaverState> = _state.asStateFlow()
@@ -80,7 +85,11 @@ internal class PlaybackScreensaverController(
         update(PlaybackScreensaverEvent.DeadlineReached)
     }
 
-    fun remainingDelayMs(): Long = (timeoutMs - (clock.nowMs() - state.value.lastUserActivityMs)).coerceAtLeast(0L)
+    fun show() {
+        update(PlaybackScreensaverEvent.ShowRequested)
+    }
+
+    fun remainingDelayMs(): Long? = timeoutMs?.let { (it - (clock.nowMs() - state.value.lastUserActivityMs)).coerceAtLeast(0L) }
 
     private fun update(event: PlaybackScreensaverEvent) {
         _state.value = reducePlaybackScreensaverState(_state.value, event, clock.nowMs(), timeoutMs)

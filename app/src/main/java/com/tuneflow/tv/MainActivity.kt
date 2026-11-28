@@ -19,6 +19,7 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
@@ -29,6 +30,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLifecycleOwner
 import androidx.compose.ui.platform.LocalView
 import androidx.core.content.FileProvider
@@ -50,6 +52,7 @@ import com.tuneflow.core.design.tr
 import com.tuneflow.core.network.AccessibilityPreferencesStore
 import com.tuneflow.core.network.AppUpdateRepositoryFactory
 import com.tuneflow.core.network.DataStoreSessionProvider
+import com.tuneflow.core.network.FullScreenDelay
 import com.tuneflow.core.network.MotionPreference
 import com.tuneflow.core.network.PlaybackPreferencesStore
 import com.tuneflow.core.network.PlaylistFavoriteStore
@@ -70,6 +73,7 @@ import com.tuneflow.feature.auth.AuthRepository
 import com.tuneflow.feature.auth.LoginScreen
 import com.tuneflow.feature.browse.BrowseRepository
 import com.tuneflow.feature.browse.FileBrowseCacheStorage
+import com.tuneflow.feature.playback.LocalFullScreenRequest
 import com.tuneflow.feature.playback.LyricsRepository
 import com.tuneflow.feature.video.PreferredVideoServiceConfigStore
 import com.tuneflow.feature.video.PreferredVideoStore
@@ -682,8 +686,13 @@ private fun rememberPlaybackScreensaverState(
     videoVisible: Boolean,
     userActivityEvents: Flow<UserInputCategory>,
     onActiveChanged: (Boolean) -> Unit,
+    controller: PlaybackScreensaverController,
 ): PlaybackScreensaverState {
-    val controller = remember { PlaybackScreensaverController() }
+    val context = LocalContext.current
+    val preferences = remember { AccessibilityPreferencesStore(context.applicationContext) }
+    val delayPreference by preferences.fullScreenDelayFlow.collectAsStateWithLifecycle(
+        initialValue = FullScreenDelay.OneMinute,
+    )
     val state by controller.state.collectAsStateWithLifecycle()
     val playbackEligible =
         !videoVisible &&
@@ -709,9 +718,11 @@ private fun rememberPlaybackScreensaverState(
         controller.onPlaybackEligibilityChanged(playbackEligible)
     }
 
-    LaunchedEffect(state.playbackEligible, state.active, state.lastUserActivityMs) {
-        if (state.playbackEligible && !state.active) {
-            delay(controller.remainingDelayMs())
+    LaunchedEffect(state.playbackEligible, state.active, state.lastUserActivityMs, delayPreference) {
+        controller.timeoutMs = delayPreference.delayMs
+        val remaining = controller.remainingDelayMs()
+        if (state.playbackEligible && !state.active && remaining != null) {
+            delay(remaining)
             controller.onDeadlineReached()
         }
     }
@@ -822,8 +833,10 @@ private fun TuneFlowShell(
         }
         onDispose { onVideoMediaKeyHandlerChanged(null) }
     }
+    val screensaver = remember { PlaybackScreensaverController() }
     val screensaverState =
         rememberPlaybackScreensaverState(
+            controller = screensaver,
             playbackState = playbackState,
             videoVisible = videoState.hasVisiblePlayer,
             userActivityEvents = userActivityEvents,
@@ -1008,68 +1021,73 @@ private fun TuneFlowShell(
         onRequestExit = ::requestAppExit,
     )
 
-    TuneFlowShellLayout(
-        currentSection = shellState.currentSection,
-        currentDestination = shellState.currentDestination,
-        navigationDepth = shellState.backStack.size,
-        premiumFeaturesEnabled = BuildConfig.PREMIUM_FEATURES_ENABLED,
-        showNowPlaying = shellState.showNowPlaying,
-        username = session?.username.orEmpty(),
-        currentTimeText = navClockText,
-        playbackQueue = playbackState.queue,
-        playbackPositionMs = playbackPositionMs,
-        screensaverActive = screensaverState.active,
-        lyricsState = lyricsState,
-        homeViewModel = homeViewModel,
-        favoriteStore = favoriteStore,
-        playlistFavoriteStore = playlistFavoriteStore,
-        recentPlaylistIds = recentPlaylistIds,
-        albumsViewModel = albumsViewModel,
-        homeCategoryViewModel = homeCategoryViewModel,
-        albumDetailViewModel = albumDetailViewModel,
-        artistDetailViewModel = artistDetailViewModel,
-        playlistsViewModel = playlistsViewModel,
-        searchViewModel = searchViewModel,
-        playbackViewModel = playbackViewModel,
-        videoViewModel = videoViewModel,
-        videoState = videoState,
-        videoOverlayHost = videoOverlayHost,
-        preselectedPlaylistId = shellState.preselectedPlaylistId,
-        focusRestoreTarget = shellState.pendingFocusRestore,
-        streamModeLabel = if (preferDirectWithFallback) "FLAC" else "MP3",
-        autoFocusNowPlayingTransport = shellState.autoFocusNowPlayingTransport,
-        onSectionSelected = navigationActions::openSection,
-        onNowPlaying = navigationActions::openNowPlaying,
-        onCycleStreamMode = ::cycleStreamMode,
-        onNowPlayingAutoFocusConsumed = { updateShellState { it.consumeNowPlayingTransportFocus() } },
-        onFocusRestoreConsumed = { updateShellState { it.consumeFocusRestore() } },
-        onOpenAlbum = navigationActions::openAlbum,
-        onOpenArtist = navigationActions::openArtist,
-        onOpenSection = navigationActions::openSection,
-        onOpenHomeCategory = navigationActions::openHomeCategory,
-        onOpenPlaylist = navigationActions::openPlaylist,
-        onPreselectedPlaylistConsumed = { updateShellState { it.consumePreselectedPlaylist() } },
-        onOpenNowPlaying = navigationActions::openNowPlaying,
-        onOpenVideoHistory = navigationActions::openVideoHistory,
-        onPlayVideo = ::playVideoHistory,
-        onPlayTracks = { tracks, index -> playTracks(tracks, index) },
-        onShuffleTracks = { tracks -> shuffleTracks(tracks) },
-        onPlayPlaylistTracks = { playlistId, playlistName, tracks, index ->
-            playTracks(tracks, index, playlistId, playlistName)
-        },
-        onShufflePlaylistTracks = { playlistId, playlistName, tracks ->
-            shuffleTracks(tracks, playlistId, playlistName)
-        },
-        preferredVideoServiceUrl = preferredVideoServiceUrl,
-        onPreferredVideoServiceUrlChanged = { serviceUrl ->
-            onPreferredVideoServiceUrlChanged(serviceUrl)
-            scope.launch { preferredVideoStore.refreshHistory() }
-        },
-        showExitPrompt = shellState.showExitPrompt,
-        favoriteErrorMessage = favoriteError?.message,
-        appVersionName = appVersionName,
-        onOpenAbout = onOpenAbout,
-    )
+    val showFullScreen = {
+        if (playbackState.queue.currentItem != null && !videoState.hasVisiblePlayer) screensaver.show()
+    }
+    CompositionLocalProvider(LocalFullScreenRequest provides showFullScreen) {
+        TuneFlowShellLayout(
+            currentSection = shellState.currentSection,
+            currentDestination = shellState.currentDestination,
+            navigationDepth = shellState.backStack.size,
+            premiumFeaturesEnabled = BuildConfig.PREMIUM_FEATURES_ENABLED,
+            showNowPlaying = shellState.showNowPlaying,
+            username = session?.username.orEmpty(),
+            currentTimeText = navClockText,
+            playbackQueue = playbackState.queue,
+            playbackPositionMs = playbackPositionMs,
+            screensaverActive = screensaverState.active,
+            lyricsState = lyricsState,
+            homeViewModel = homeViewModel,
+            favoriteStore = favoriteStore,
+            playlistFavoriteStore = playlistFavoriteStore,
+            recentPlaylistIds = recentPlaylistIds,
+            albumsViewModel = albumsViewModel,
+            homeCategoryViewModel = homeCategoryViewModel,
+            albumDetailViewModel = albumDetailViewModel,
+            artistDetailViewModel = artistDetailViewModel,
+            playlistsViewModel = playlistsViewModel,
+            searchViewModel = searchViewModel,
+            playbackViewModel = playbackViewModel,
+            videoViewModel = videoViewModel,
+            videoState = videoState,
+            videoOverlayHost = videoOverlayHost,
+            preselectedPlaylistId = shellState.preselectedPlaylistId,
+            focusRestoreTarget = shellState.pendingFocusRestore,
+            streamModeLabel = if (preferDirectWithFallback) "FLAC" else "MP3",
+            autoFocusNowPlayingTransport = shellState.autoFocusNowPlayingTransport,
+            onSectionSelected = navigationActions::openSection,
+            onNowPlaying = navigationActions::openNowPlaying,
+            onCycleStreamMode = ::cycleStreamMode,
+            onNowPlayingAutoFocusConsumed = { updateShellState { it.consumeNowPlayingTransportFocus() } },
+            onFocusRestoreConsumed = { updateShellState { it.consumeFocusRestore() } },
+            onOpenAlbum = navigationActions::openAlbum,
+            onOpenArtist = navigationActions::openArtist,
+            onOpenSection = navigationActions::openSection,
+            onOpenHomeCategory = navigationActions::openHomeCategory,
+            onOpenPlaylist = navigationActions::openPlaylist,
+            onPreselectedPlaylistConsumed = { updateShellState { it.consumePreselectedPlaylist() } },
+            onOpenNowPlaying = navigationActions::openNowPlaying,
+            onOpenVideoHistory = navigationActions::openVideoHistory,
+            onPlayVideo = ::playVideoHistory,
+            onPlayTracks = { tracks, index -> playTracks(tracks, index) },
+            onShuffleTracks = { tracks -> shuffleTracks(tracks) },
+            onPlayPlaylistTracks = { playlistId, playlistName, tracks, index ->
+                playTracks(tracks, index, playlistId, playlistName)
+            },
+            onShufflePlaylistTracks = { playlistId, playlistName, tracks ->
+                shuffleTracks(tracks, playlistId, playlistName)
+            },
+            preferredVideoServiceUrl = preferredVideoServiceUrl,
+            onPreferredVideoServiceUrlChanged = { serviceUrl ->
+                onPreferredVideoServiceUrlChanged(serviceUrl)
+                scope.launch { preferredVideoStore.refreshHistory() }
+            },
+            showExitPrompt = shellState.showExitPrompt,
+            favoriteErrorMessage = favoriteError?.message,
+            appVersionName = appVersionName,
+            onOpenAbout = onOpenAbout,
+        )
+    }
 }
 
 private const val FAVORITE_ERROR_DURATION_MS = 4_000L

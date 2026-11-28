@@ -56,6 +56,32 @@ class LyricsTest {
     }
 
     @Test
+    fun emptyLines_separateStanzas() {
+        val result =
+            parseLegacyLyrics(LegacyLyricsDto(value = "\nOne\nTwo\n\nThree\n")) as LyricsLoadResult.Available
+
+        assertEquals(listOf("One", "Two", "Three"), result.lyrics.lines.map { it.text })
+        assertEquals(listOf(false, false, true), result.lyrics.lines.map { it.startsStanza })
+    }
+
+    @Test
+    fun timedLyricsWithoutEmptyLines_areSplitAtLongPauses() {
+        val dto =
+            StructuredLyricsDto(
+                kind = "main",
+                synced = true,
+                line =
+                    listOf(0L, 3_000L, 6_000L, 20_000L, 23_000L).map { start ->
+                        LyricsLineDto(start = start, value = "Line $start")
+                    },
+            )
+
+        val result = selectStructuredLyrics(listOf(dto)) as LyricsLoadResult.Available
+
+        assertEquals(listOf(false, false, false, true, false), result.lyrics.lines.map { it.startsStanza })
+    }
+
+    @Test
     fun activeLine_honorsBoundariesOffsetAndBackwardSeek() {
         val lyrics =
             Lyrics(

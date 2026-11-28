@@ -23,9 +23,24 @@ enum class MotionPreference(val rawValue: String) {
     }
 }
 
+/** Idle time before the full screen playback view appears; null keeps it for the button only. */
+enum class FullScreenDelay(val rawValue: String, val delayMs: Long?) {
+    HalfMinute("30s", 30_000L),
+    OneMinute("1min", 60_000L),
+    TwoMinutes("2min", 120_000L),
+    FiveMinutes("5min", 300_000L),
+    Never("never", null),
+    ;
+
+    companion object {
+        fun fromRaw(value: String?): FullScreenDelay = entries.firstOrNull { it.rawValue == value } ?: OneMinute
+    }
+}
+
 class AccessibilityPreferencesStore(private val context: Context) {
     private object Keys {
         val motionPreference = stringPreferencesKey("motion_preference")
+        val fullScreenDelay = stringPreferencesKey("full_screen_delay")
     }
 
     private val preferencesFlow =
@@ -37,6 +52,17 @@ class AccessibilityPreferencesStore(private val context: Context) {
         preferencesFlow.map { preferences ->
             MotionPreference.fromRaw(preferences[Keys.motionPreference])
         }
+
+    val fullScreenDelayFlow: Flow<FullScreenDelay> =
+        preferencesFlow.map { preferences ->
+            FullScreenDelay.fromRaw(preferences[Keys.fullScreenDelay])
+        }
+
+    suspend fun setFullScreenDelay(delay: FullScreenDelay) {
+        context.accessibilityPreferencesDataStore.edit { preferences ->
+            preferences[Keys.fullScreenDelay] = delay.rawValue
+        }
+    }
 
     suspend fun setMotionPreference(preference: MotionPreference) {
         context.accessibilityPreferencesDataStore.edit { preferences ->

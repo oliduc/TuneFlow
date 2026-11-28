@@ -79,6 +79,7 @@ import com.tuneflow.core.player.QueueItem
 import com.tuneflow.feature.playback.Lyrics
 import com.tuneflow.feature.playback.LyricsRenderer
 import com.tuneflow.feature.playback.LyricsUiState
+import com.tuneflow.feature.playback.songProgress
 import com.tuneflow.feature.video.NativeVideoPlayerSurface
 import com.tuneflow.feature.video.VideoUiState
 import com.tuneflow.feature.video.VideoViewModel
@@ -862,7 +863,7 @@ private fun PlaybackScreensaverOverlay(
                     Modifier
                         .align(Alignment.CenterEnd)
                         .padding(vertical = 52.dp, horizontal = 64.dp)
-                        .width(430.dp)
+                        .width(470.dp)
                         .fillMaxHeight()
                         .clip(TuneFlowShapes.panel)
                         .background(Color.Black.copy(alpha = 0.34f))
@@ -880,6 +881,7 @@ private fun PlaybackScreensaverOverlay(
                     modifier = Modifier.fillMaxWidth().weight(1f),
                     autoFollow = true,
                     interactive = false,
+                    songProgress = songProgress(playbackPositionMs, currentItem.durationMs),
                 )
             }
         }

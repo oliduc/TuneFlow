@@ -495,6 +495,16 @@ internal fun StreamControlRow(
                 onRequestedFocusApplied = onLyricsFocusConsumed,
             )
         }
+        LocalFullScreenRequest.current?.let { showFullScreen ->
+            VideoControlIconButton(
+                iconResId = R.drawable.ic_full_screen,
+                contentDescription = tr("Show full screen"),
+                stateDescription = null,
+                accent = false,
+                onClick = showFullScreen,
+                modifier = Modifier.size(44.dp),
+            )
+        }
         if (showVideoPreference) {
             VideoPreferenceToggleButton(
                 checked = videoPreferred,

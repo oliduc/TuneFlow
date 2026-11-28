@@ -225,6 +225,9 @@ internal fun AppSettingsDialog(
                         }
                     }
 
+                    Spacer(Modifier.height(4.dp))
+                    FullScreenDelaySection(onFocus = { onPreviewTheme(selectedThemeId) })
+
                     Spacer(Modifier.height(8.dp))
 
                     Row(

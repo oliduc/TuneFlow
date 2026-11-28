@@ -335,6 +335,7 @@ fun NowPlayingScreen(
                             LyricsPanel(
                                 lyrics = lyrics,
                                 positionMs = lyricsPositionMs,
+                                songProgress = songProgress(lyricsPositionMs, item?.durationMs),
                                 onExit = ::closePanelToButton,
                             )
                         }
@@ -365,6 +366,12 @@ fun NowPlayingScreen(
         }
     }
 }
+
+/** Share of the song already played, from 0 to 1. */
+fun songProgress(
+    positionMs: Long,
+    durationMs: Long?,
+): Float = if (durationMs == null || durationMs <= 0L) 0f else (positionMs.toFloat() / durationMs).coerceIn(0f, 1f)
 
 private const val NOW_PLAYING_VIDEO_SEEK_MS = 10_000L
 

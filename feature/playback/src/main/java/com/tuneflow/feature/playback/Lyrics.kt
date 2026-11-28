@@ -16,6 +16,8 @@ import com.tuneflow.core.player.QueueItem
 data class LyricLine(
     val text: String,
     val startMs: Long? = null,
+    /** True for the first line of a verse or chorus, drawn with space above it. */
+    val startsStanza: Boolean = false,
 )
 
 data class Lyrics(
@@ -222,17 +224,19 @@ private fun parseStructuredCandidate(dto: StructuredLyricsDto): StructuredCandid
             StructuredCandidate.Malformed
         else -> {
             val lines =
-                nonEmptyLines.map { line ->
-                    LyricLine(
-                        text = line.value.orEmpty().trim(),
-                        startMs = line.start?.takeIf { dto.synced },
-                    )
-                }
+                groupIntoStanzas(
+                    dto.line.map { line ->
+                        LyricLine(
+                            text = line.value.orEmpty().trim(),
+                            startMs = line.start?.takeIf { dto.synced },
+                        )
+                    },
+                )
             StructuredCandidate.Available(
                 lyrics =
                     Lyrics(
                         synchronized = dto.synced,
-                        lines = if (dto.synced) lines.sortedBy { it.startMs } else lines,
+                        lines = if (dto.synced) splitAtLongPauses(lines.sortedBy { it.startMs }) else lines,
                         offsetMs = dto.offset ?: 0L,
                     ),
                 isMain = dto.kind.isNullOrBlank() || dto.kind.equals("main", ignoreCase = true),
@@ -245,10 +249,9 @@ internal fun parseLegacyLyrics(dto: LegacyLyricsDto?): LyricsLoadResult {
     val lines =
         dto?.value
             ?.lineSequence()
-            ?.map(String::trim)
-            ?.filter(String::isNotEmpty)
-            ?.map { LyricLine(text = it) }
+            ?.map { LyricLine(text = it.trim()) }
             ?.toList()
+            ?.let(::groupIntoStanzas)
             .orEmpty()
     return if (lines.isEmpty()) {
         LyricsLoadResult.Empty
@@ -256,6 +259,35 @@ internal fun parseLegacyLyrics(dto: LegacyLyricsDto?): LyricsLoadResult {
         LyricsLoadResult.Available(Lyrics(synchronized = false, lines = lines))
     }
 }
+
+/** Drops the empty lines and remembers where they were: they separate verses and choruses. */
+private fun groupIntoStanzas(lines: List<LyricLine>): List<LyricLine> {
+    var afterBlank = false
+    val grouped = mutableListOf<LyricLine>()
+    lines.forEach { line ->
+        if (line.text.isEmpty()) {
+            afterBlank = true
+        } else {
+            grouped += line.copy(startsStanza = afterBlank && grouped.isNotEmpty())
+            afterBlank = false
+        }
+    }
+    return grouped
+}
+
+/**
+ * Timed lyrics often come without empty lines. A pause clearly longer than usual between two lines
+ * then marks the next verse. This is an estimate, only used when the text gives no separation.
+ */
+private fun splitAtLongPauses(lines: List<LyricLine>): List<LyricLine> {
+    if (lines.size < 2 || lines.any { it.startsStanza }) return lines
+    val pauses = lines.zipWithNext { first, second -> (second.startMs ?: 0L) - (first.startMs ?: 0L) }
+    val longPause = maxOf(MINIMUM_STANZA_PAUSE_MS, pauses.sorted()[pauses.size / 2] * 2)
+    return listOf(lines.first()) +
+        lines.drop(1).mapIndexed { index, line -> line.copy(startsStanza = pauses[index] >= longPause) }
+}
+
+private const val MINIMUM_STANZA_PAUSE_MS = 8_000L
 
 internal fun resolveActiveLyricLine(
     lyrics: Lyrics,

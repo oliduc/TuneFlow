@@ -39,6 +39,7 @@ import com.tuneflow.core.design.tr
 import com.tuneflow.core.player.PlaybackQueue
 import com.tuneflow.feature.playback.LyricsRenderer
 import com.tuneflow.feature.playback.LyricsUiState
+import com.tuneflow.feature.playback.songProgress
 
 @Composable
 internal fun CinematicPlaybackScreensaverOverlay(
@@ -203,7 +204,7 @@ internal fun CinematicPlaybackScreensaverOverlay(
                 Column(
                     modifier =
                         Modifier
-                            .width(430.dp)
+                            .width(470.dp)
                             .fillMaxHeight(0.84f)
                             .clip(TuneFlowShapes.panel)
                             .background(Color.Black.copy(alpha = 0.30f))
@@ -221,6 +222,7 @@ internal fun CinematicPlaybackScreensaverOverlay(
                         modifier = Modifier.fillMaxWidth().weight(1f),
                         autoFollow = true,
                         interactive = false,
+                        songProgress = songProgress(playbackPositionMs, currentItem.durationMs),
                     )
                 }
             }

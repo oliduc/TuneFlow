@@ -29,7 +29,7 @@ import org.junit.After
 import org.junit.Rule
 import org.junit.Test
 
-/** Pictures of the light themes, to be looked at; the layout mirrors the main screen frame. */
+/** Pictures of the Red and Blue themes, to be looked at; the layout mirrors the main screen frame. */
 class ThemesScreenshotTest {
     @get:Rule
     val rule = createAndroidComposeRule<ComponentActivity>()

@@ -12,7 +12,9 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.MaterialTheme
@@ -36,6 +38,7 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.tuneflow.core.design.LocalCompactScreen
 import com.tuneflow.core.design.LocalTuneFlowMotion
 import com.tuneflow.core.design.TuneFlowShapes
 import com.tuneflow.core.design.tr
@@ -50,6 +53,7 @@ fun LyricsRenderer(
     autoFollow: Boolean = true,
     interactive: Boolean = true,
     onManualScroll: () -> Unit = {},
+    songProgress: Float = 0f,
 ) {
     val listState = rememberLazyListState()
     val scope = rememberCoroutineScope()
@@ -64,7 +68,7 @@ fun LyricsRenderer(
 
     LaunchedEffect(activeIndex, autoFollow, lyrics, motion.enabled) {
         if (autoFollow && activeIndex != null) {
-            val target = (activeIndex - 2).coerceAtLeast(0)
+            val target = (activeIndex - 1).coerceAtLeast(0)
             if (motion.enabled) {
                 listState.animateScrollToItem(target)
             } else {
@@ -72,6 +76,8 @@ fun LyricsRenderer(
             }
         }
     }
+
+    FollowSongProgress(listState, lyrics, songProgress.takeIf { autoFollow })
 
     LazyColumn(
         state = listState,
@@ -106,11 +112,11 @@ fun LyricsRenderer(
                     else -> false
                 }
             },
-        verticalArrangement = Arrangement.spacedBy(8.dp),
+        verticalArrangement = Arrangement.spacedBy(2.dp),
     ) {
         itemsIndexed(lyrics.lines) { index, line ->
             LyricLineRow(
-                text = line.text,
+                line = line,
                 active = index == activeIndex,
                 interactive = interactive,
             )
@@ -118,48 +124,97 @@ fun LyricsRenderer(
     }
 }
 
+/** Lyrics without timing scroll along with the song instead; a null progress leaves them still. */
+@Composable
+private fun FollowSongProgress(
+    listState: LazyListState,
+    lyrics: Lyrics,
+    songProgress: Float?,
+) {
+    val motion = LocalTuneFlowMotion.current
+    val estimatedIndex = songProgress?.let { estimateLyricScrollIndex(lyrics, it) }
+    LaunchedEffect(estimatedIndex, lyrics, motion.enabled) {
+        if (estimatedIndex != null) {
+            if (motion.enabled) {
+                listState.animateScrollToItem(estimatedIndex)
+            } else {
+                listState.scrollToItem(estimatedIndex)
+            }
+        }
+    }
+}
+
 @Composable
 private fun LyricLineRow(
-    text: String,
+    line: LyricLine,
     active: Boolean,
     interactive: Boolean,
 ) {
     var focused by remember { mutableStateOf(false) }
+    val highlighted = active || focused
+    // A heading written in the lyrics themselves, such as [Chorus].
+    val heading = line.text.startsWith("[") && line.text.endsWith("]")
+    // The side panel is drawn at a reduced scale, so it takes a larger style than the full screen.
+    val size =
+        if (interactive) MaterialTheme.typography.headlineMedium else MaterialTheme.typography.headlineSmall
     Text(
-        text = text,
+        text = if (heading) line.text.removeSurrounding("[", "]") else line.text,
         modifier =
             Modifier
                 .fillMaxWidth()
+                .padding(top = if (line.startsStanza) STANZA_SPACING else 0.dp)
                 .onFocusChanged { focused = it.hasFocus }
                 .then(if (interactive) Modifier.focusable() else Modifier)
-                .padding(horizontal = 14.dp, vertical = 10.dp),
+                .padding(horizontal = 14.dp, vertical = 5.dp),
         style =
-            if (active || focused) {
-                MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold)
-            } else {
-                MaterialTheme.typography.titleMedium
+            when {
+                heading -> MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold)
+                highlighted -> size.copy(fontWeight = FontWeight.Bold)
+                else -> size
             },
         color =
-            if (active || focused) {
-                MaterialTheme.colorScheme.primary
-            } else {
-                MaterialTheme.colorScheme.onSurfaceVariant
+            when {
+                highlighted -> MaterialTheme.colorScheme.primary
+                heading -> MaterialTheme.colorScheme.primary.copy(alpha = 0.8f)
+                else -> MaterialTheme.colorScheme.onSurfaceVariant
             },
     )
 }
+
+private const val PANEL_WIDTH_SHARE = 0.44f
+
+private val STANZA_SPACING = 28.dp
+
+/** The first line to show for untimed lyrics, a little behind the share of the song already played. */
+internal fun estimateLyricScrollIndex(
+    lyrics: Lyrics,
+    songProgress: Float,
+): Int? {
+    if (lyrics.synchronized || lyrics.lines.isEmpty() || songProgress <= 0f) return null
+    val played = (lyrics.lines.size * songProgress.coerceAtMost(1f)).toInt()
+    return (played - LINES_KEPT_ABOVE).coerceIn(0, lyrics.lines.lastIndex)
+}
+
+private const val LINES_KEPT_ABOVE = 3
 
 @Composable
 internal fun LyricsPanel(
     lyrics: Lyrics,
     positionMs: Long,
     onExit: () -> Unit,
+    songProgress: Float = 0f,
 ) {
+    val panelWidth =
+        if (LocalCompactScreen.current) {
+            Modifier.width(312.dp)
+        } else {
+            Modifier.widthIn(max = 480.dp).fillMaxWidth(PANEL_WIDTH_SHARE)
+        }
     var autoFollow by remember(lyrics) { mutableStateOf(true) }
 
     Column(
         modifier =
-            Modifier
-                .width(312.dp)
+            panelWidth
                 .fillMaxHeight()
                 .clip(TuneFlowShapes.panel)
                 .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.76f))
@@ -219,6 +274,7 @@ internal fun LyricsPanel(
             autoFollow = autoFollow,
             interactive = true,
             onManualScroll = { autoFollow = false },
+            songProgress = songProgress,
         )
     }
 }
