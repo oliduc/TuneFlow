@@ -48,7 +48,6 @@ import com.tuneflow.core.design.LanguageStore
 import com.tuneflow.core.design.TuneFlowChromeColors
 import com.tuneflow.core.design.TuneFlowThemes
 import com.tuneflow.core.design.isCompactScreen
-import com.tuneflow.core.design.tr
 import com.tuneflow.core.network.AccessibilityPreferencesStore
 import com.tuneflow.core.network.AppUpdateRepositoryFactory
 import com.tuneflow.core.network.DataStoreSessionProvider
@@ -75,10 +74,6 @@ import com.tuneflow.feature.browse.BrowseRepository
 import com.tuneflow.feature.browse.FileBrowseCacheStorage
 import com.tuneflow.feature.playback.LocalFullScreenRequest
 import com.tuneflow.feature.playback.LyricsRepository
-import com.tuneflow.feature.video.PreferredVideoServiceConfigStore
-import com.tuneflow.feature.video.PreferredVideoStore
-import com.tuneflow.feature.video.RemotePreferredVideoStore
-import com.tuneflow.feature.video.VideoHistoryEntry
 import com.tuneflow.feature.video.VideoViewModel
 import com.tuneflow.feature.video.hasVisiblePlayer
 import kotlinx.coroutines.delay
@@ -115,9 +110,6 @@ class MainActivity : ComponentActivity() {
         val playbackPreferencesStore = PlaybackPreferencesStore(applicationContext)
         val accessibilityPreferencesStore = AccessibilityPreferencesStore(applicationContext)
         val themePreferencesStore = ThemePreferencesStore(applicationContext, sessionStore)
-        val preferredVideoServiceConfigStore =
-            PreferredVideoServiceConfigStore(applicationContext, BuildConfig.PREFERRED_VIDEO_SERVICE_URL)
-        val preferredVideoStore = RemotePreferredVideoStore(preferredVideoServiceConfigStore.serviceUrl)
         val authRepository = AuthRepository(sessionStore)
         val favoriteStore = TrackFavoriteStore(DataStoreSessionProvider(sessionStore))
         val browseRepository =
@@ -209,9 +201,6 @@ class MainActivity : ComponentActivity() {
                     }
                 }
                 val screenScaleOption = ScreenScaleOption.Compact
-                var preferredVideoServiceUrl by remember {
-                    mutableStateOf(preferredVideoServiceConfigStore.serviceUrl)
-                }
 
                 if (!authState.isLoggedIn) {
                     TuneFlowChromeColors {
@@ -234,14 +223,6 @@ class MainActivity : ComponentActivity() {
                         searchHistoryStore = searchHistoryStore,
                         lyricsRepository = lyricsRepository,
                         scrobbleReporter = scrobbleReporter,
-                        preferredVideoStore = preferredVideoStore,
-                        preferredVideoServiceUrl = preferredVideoServiceUrl,
-                        onPreferredVideoServiceUrlChanged = { serviceUrl ->
-                            preferredVideoServiceConfigStore.saveServiceUrl(serviceUrl)?.let { savedUrl ->
-                                preferredVideoServiceUrl = savedUrl
-                                preferredVideoStore.updateServiceUrl(savedUrl)
-                            }
-                        },
                         videoOverlayHost = videoOverlayHost,
                         userActivityEvents = userActivityEvents,
                         onScreensaverActiveChanged = { screensaverActive = it },
@@ -775,9 +756,6 @@ private fun TuneFlowShell(
     searchHistoryStore: SearchHistoryStore,
     lyricsRepository: LyricsRepository,
     scrobbleReporter: com.tuneflow.core.player.ScrobbleReporter,
-    preferredVideoStore: PreferredVideoStore,
-    preferredVideoServiceUrl: String,
-    onPreferredVideoServiceUrlChanged: (String) -> Unit,
     videoOverlayHost: FrameLayout,
     userActivityEvents: Flow<UserInputCategory>,
     onScreensaverActiveChanged: (Boolean) -> Unit,
@@ -787,7 +765,7 @@ private fun TuneFlowShell(
     onExitApp: () -> Unit,
 ) {
     val scope = rememberCoroutineScope()
-    val homeViewModel: HomeViewModel = viewModel(factory = homeViewModelFactory(browseRepository, preferredVideoStore))
+    val homeViewModel: HomeViewModel = viewModel(factory = homeViewModelFactory(browseRepository))
     val albumsViewModel: com.tuneflow.feature.browse.AlbumsViewModel =
         viewModel(factory = albumsViewModelFactory(browseRepository, androidx.compose.ui.platform.LocalContext.current))
     val homeCategoryViewModel: com.tuneflow.feature.browse.HomeCategoryViewModel =
@@ -808,7 +786,6 @@ private fun TuneFlowShell(
                 videoViewModelFactory(
                     androidx.compose.ui.platform.LocalContext.current,
                     playerManager,
-                    preferredVideoStore,
                     scrobbleReporter,
                 ),
         )
@@ -916,55 +893,6 @@ private fun TuneFlowShell(
         sourcePlaylistName = sourcePlaylistName,
     )
 
-    fun playVideoHistory(entry: VideoHistoryEntry) {
-        if (videoViewModel.opensVideosExternally) {
-            // The video plays in another application, so the music queue is left untouched.
-            videoViewModel.playHistory(entry)
-            return
-        }
-        scope.launch {
-            val history = preferredVideoStore.history.value.ifEmpty { listOf(entry) }
-            val exactIndex = history.indexOfFirst { it.videoId == entry.videoId && it.trackId == entry.trackId }
-            val fallbackIndex = history.indexOfFirst { it.videoId == entry.videoId }
-            val startIndex =
-                when {
-                    exactIndex >= 0 -> exactIndex
-                    fallbackIndex >= 0 -> fallbackIndex
-                    else -> 0
-                }
-            val queueItems =
-                history.map { historyEntry ->
-                    val streamOptions = browseRepository.streamOptions(historyEntry.trackId)
-                    val directMimeType = if (preferDirectWithFallback) FLAC_AUDIO_MIME_TYPE else MPEG_AUDIO_MIME_TYPE
-                    val directFormatLabel = if (preferDirectWithFallback) "FLAC" else "MP3"
-                    QueueItem(
-                        id = historyEntry.trackId,
-                        title = historyEntry.title,
-                        artist = historyEntry.publisher,
-                        album = tr("Recently Played Videos"),
-                        artUrl = historyEntry.thumbnailUrl,
-                        streamUrl = if (preferDirectWithFallback) streamOptions.directUrl else streamOptions.fallbackMp3Url,
-                        fallbackStreamUrl = if (preferDirectWithFallback) streamOptions.fallbackMp3Url else null,
-                        streamFormatLabel = directFormatLabel,
-                        streamBitrateLabel = if (preferDirectWithFallback) "Original" else "Max",
-                        durationMs = historyEntry.durationMs,
-                        streamMimeType = directMimeType,
-                        directStreamMimeType = directMimeType,
-                        directStreamFormatLabel = directFormatLabel,
-                    )
-                }
-            playerManager.playQueue(
-                items = queueItems,
-                startIndex = startIndex,
-                sourcePlaylistId = "video-history",
-                sourcePlaylistName = tr("Recently Played Videos"),
-                playWhenReady = false,
-            )
-            videoViewModel.playHistory(entry)
-            navigationActions.openNowPlaying()
-        }
-    }
-
     fun cycleStreamMode() {
         scope.launch {
             cyclePlaybackStreamMode(
@@ -1067,8 +995,6 @@ private fun TuneFlowShell(
             onOpenPlaylist = navigationActions::openPlaylist,
             onPreselectedPlaylistConsumed = { updateShellState { it.consumePreselectedPlaylist() } },
             onOpenNowPlaying = navigationActions::openNowPlaying,
-            onOpenVideoHistory = navigationActions::openVideoHistory,
-            onPlayVideo = ::playVideoHistory,
             onPlayTracks = { tracks, index -> playTracks(tracks, index) },
             onShuffleTracks = { tracks -> shuffleTracks(tracks) },
             onPlayPlaylistTracks = { playlistId, playlistName, tracks, index ->
@@ -1076,11 +1002,6 @@ private fun TuneFlowShell(
             },
             onShufflePlaylistTracks = { playlistId, playlistName, tracks ->
                 shuffleTracks(tracks, playlistId, playlistName)
-            },
-            preferredVideoServiceUrl = preferredVideoServiceUrl,
-            onPreferredVideoServiceUrlChanged = { serviceUrl ->
-                onPreferredVideoServiceUrlChanged(serviceUrl)
-                scope.launch { preferredVideoStore.refreshHistory() }
             },
             showExitPrompt = shellState.showExitPrompt,
             favoriteErrorMessage = favoriteError?.message,

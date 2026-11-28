@@ -16,18 +16,10 @@ import com.tuneflow.feature.browse.BrowseFocusTarget
 import com.tuneflow.feature.browse.BrowseFocusTargetKind
 import com.tuneflow.feature.browse.BrowseRepository
 import com.tuneflow.feature.browse.HomeCategoryKind
-import com.tuneflow.feature.video.PreferredVideoLookupResult
-import com.tuneflow.feature.video.PreferredVideoStore
-import com.tuneflow.feature.video.PreferredVideoTrack
-import com.tuneflow.feature.video.VideoCandidate
-import com.tuneflow.feature.video.VideoHistoryEntry
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.NonCancellable
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runCurrent
@@ -56,69 +48,10 @@ class HomeViewModelTest {
     }
 
     @Test
-    fun slowVideoHistoryDoesNotBlockOtherHomeContent() =
-        runTest(dispatcher) {
-            val client = PagedHomeClient()
-            val viewModel = HomeViewModel(browseRepository(client), SlowPreferredVideoStore())
-            viewModel.loadRail(HomeCategoryKind.Albums)
-
-            runCurrent()
-
-            assertTrue(viewModel.uiState.value.rail(HomeCategoryKind.Albums).isLoaded)
-            assertEquals(5, viewModel.uiState.value.recentAlbums.size)
-        }
-
-    @Test
-    fun videoHistoryPaginatesByTenAndSupportsLoadMore() =
-        runTest(dispatcher) {
-            val client = PagedHomeClient()
-            val videos =
-                (1..25).map {
-                    VideoHistoryEntry(
-                        trackId = "track-$it",
-                        provider = "youtube",
-                        videoId = "video${it.toString().padStart(6, '0')}",
-                        title = "Video $it",
-                        publisher = "Publisher",
-                        thumbnailUrl = null,
-                        durationMs = 180_000L,
-                        viewCount = 100L,
-                        mappingUpdatedAt = "2026-09-01T00:00:00Z",
-                        lastPlayedAt = "2026-09-01T00:00:00Z",
-                    )
-                }
-            val store = PopulatedPreferredVideoStore(videos)
-            val viewModel = HomeViewModel(browseRepository(client), store)
-            runCurrent()
-
-            assertEquals(25, viewModel.uiState.value.videoHistory.size)
-            assertEquals(10, viewModel.uiState.value.visibleVideoHistory.size)
-            assertTrue(viewModel.uiState.value.hasMoreVideoHistory)
-
-            viewModel.loadMoreVideoHistory()
-            runCurrent()
-
-            assertEquals(20, viewModel.uiState.value.visibleVideoHistory.size)
-            assertTrue(viewModel.uiState.value.hasMoreVideoHistory)
-
-            viewModel.loadMoreVideoHistory()
-            runCurrent()
-
-            assertEquals(25, viewModel.uiState.value.visibleVideoHistory.size)
-            assertFalse(viewModel.uiState.value.hasMoreVideoHistory)
-
-            viewModel.refresh()
-            runCurrent()
-
-            assertEquals(10, viewModel.uiState.value.visibleVideoHistory.size)
-            assertTrue(viewModel.uiState.value.hasMoreVideoHistory)
-        }
-
-    @Test
     fun homeDoesNotFetchOffscreenRails() =
         runTest(dispatcher) {
             val client = PagedHomeClient()
-            val viewModel = HomeViewModel(browseRepository(client), SlowPreferredVideoStore())
+            val viewModel = HomeViewModel(browseRepository(client))
             runCurrent()
             assertEquals(0, client.totalCalls)
             viewModel.loadRail(HomeCategoryKind.Artists)
@@ -136,7 +69,7 @@ class HomeViewModelTest {
     fun albumsAppendWithoutReplacingExistingItemsAndRetrySameOffset() =
         runTest(dispatcher) {
             val client = PagedHomeClient()
-            val viewModel = HomeViewModel(browseRepository(client), SlowPreferredVideoStore())
+            val viewModel = HomeViewModel(browseRepository(client))
             viewModel.loadRail(HomeCategoryKind.Albums)
             runCurrent()
             val firstPage = viewModel.uiState.value.recentAlbums
@@ -165,7 +98,7 @@ class HomeViewModelTest {
             val client = PagedHomeClient()
             val pending = CompletableDeferred<NetworkResult<List<AlbumDto>>>()
             client.pendingAlbums = pending
-            val viewModel = HomeViewModel(browseRepository(client), SlowPreferredVideoStore())
+            val viewModel = HomeViewModel(browseRepository(client))
             viewModel.loadRail(HomeCategoryKind.Albums)
             runCurrent()
             viewModel.refresh()
@@ -181,7 +114,7 @@ class HomeViewModelTest {
     fun favoritesGrowAcrossAlbumsAndTracksWithoutRefetching() =
         runTest(dispatcher) {
             val client = PagedHomeClient()
-            val viewModel = HomeViewModel(browseRepository(client), SlowPreferredVideoStore())
+            val viewModel = HomeViewModel(browseRepository(client))
             viewModel.loadRail(HomeCategoryKind.Favorites)
             runCurrent()
             assertEquals(3, viewModel.uiState.value.favorites.albums.size)
@@ -200,7 +133,7 @@ class HomeViewModelTest {
     fun playlistArtworkIsFetchedOnlyForExposedPage() =
         runTest(dispatcher) {
             val client = PagedHomeClient()
-            val viewModel = HomeViewModel(browseRepository(client), SlowPreferredVideoStore())
+            val viewModel = HomeViewModel(browseRepository(client))
             viewModel.loadRail(HomeCategoryKind.Playlists)
             runCurrent()
             assertEquals(5, viewModel.uiState.value.playlists.size)
@@ -247,7 +180,7 @@ class HomeViewModelTest {
     fun recentlyPlayedAlbumsAppendAndLoadMore() =
         runTest(dispatcher) {
             val client = PagedHomeClient()
-            val viewModel = HomeViewModel(browseRepository(client), SlowPreferredVideoStore())
+            val viewModel = HomeViewModel(browseRepository(client))
             viewModel.loadRail(HomeCategoryKind.RecentlyPlayed)
             runCurrent()
 
@@ -266,7 +199,7 @@ class HomeViewModelTest {
     fun recentlyAddedAlbumsAppendAndLoadMore() =
         runTest(dispatcher) {
             val client = PagedHomeClient()
-            val viewModel = HomeViewModel(browseRepository(client), SlowPreferredVideoStore())
+            val viewModel = HomeViewModel(browseRepository(client))
             viewModel.loadRail(HomeCategoryKind.RecentlyAdded)
             runCurrent()
 
@@ -284,7 +217,7 @@ class HomeViewModelTest {
     fun refreshResetsPaginationAndDefersReloadUntilVisible() =
         runTest(dispatcher) {
             val client = PagedHomeClient()
-            val viewModel = HomeViewModel(browseRepository(client), SlowPreferredVideoStore())
+            val viewModel = HomeViewModel(browseRepository(client))
             viewModel.loadRail(HomeCategoryKind.Albums)
             runCurrent()
             viewModel.refresh()
@@ -300,7 +233,7 @@ class HomeViewModelTest {
     fun shuffleLibrary_loadsTracksAndInvokesCallback() =
         runTest(dispatcher) {
             val client = PagedHomeClient()
-            val viewModel = HomeViewModel(browseRepository(client), SlowPreferredVideoStore())
+            val viewModel = HomeViewModel(browseRepository(client))
             var loadedTracks = emptyList<com.tuneflow.core.network.TrackSummary>()
 
             viewModel.shuffleLibrary { tracks ->
@@ -319,7 +252,7 @@ class HomeViewModelTest {
     fun shuffleLibrary_handlesError() =
         runTest(dispatcher) {
             val client = PagedHomeClient().apply { failRandomSongs = true }
-            val viewModel = HomeViewModel(browseRepository(client), SlowPreferredVideoStore())
+            val viewModel = HomeViewModel(browseRepository(client))
             var callbackInvoked = false
 
             viewModel.shuffleLibrary {
@@ -339,7 +272,7 @@ class HomeViewModelTest {
     fun shuffleLibrary_handlesEmptyLibrary() =
         runTest(dispatcher) {
             val client = PagedHomeClient().apply { emptyRandomSongs = true }
-            val viewModel = HomeViewModel(browseRepository(client), SlowPreferredVideoStore())
+            val viewModel = HomeViewModel(browseRepository(client))
             var callbackInvoked = false
 
             viewModel.shuffleLibrary {
@@ -356,7 +289,7 @@ class HomeViewModelTest {
     fun shuffleLibrary_ignoresConcurrentRequests() =
         runTest(dispatcher) {
             val client = PagedHomeClient()
-            val viewModel = HomeViewModel(browseRepository(client), SlowPreferredVideoStore())
+            val viewModel = HomeViewModel(browseRepository(client))
             var callCount = 0
 
             viewModel.shuffleLibrary { callCount++ }
@@ -445,43 +378,4 @@ private class PagedHomeClient : NavidromeClient(SessionData("https://demo", "use
         detailIds.add(playlistId)
         return NetworkResult.Success(PlaylistDetailDto(playlistId, playlistId))
     }
-}
-
-private class SlowPreferredVideoStore : PreferredVideoStore {
-    override val history: StateFlow<List<VideoHistoryEntry>> = MutableStateFlow(emptyList())
-
-    override suspend fun lookup(track: PreferredVideoTrack) = PreferredVideoLookupResult.Missing
-
-    override suspend fun savePreferredVideo(
-        track: PreferredVideoTrack,
-        candidate: VideoCandidate,
-    ) = true
-
-    override suspend fun markPlayed(trackId: String) = true
-
-    override suspend fun deletePreferredVideo(trackId: String) = true
-
-    override suspend fun refreshHistory(limit: Int): Boolean {
-        delay(10_000L)
-        return false
-    }
-}
-
-private class PopulatedPreferredVideoStore(
-    entries: List<VideoHistoryEntry>,
-) : PreferredVideoStore {
-    override val history: StateFlow<List<VideoHistoryEntry>> = MutableStateFlow(entries)
-
-    override suspend fun lookup(track: PreferredVideoTrack) = PreferredVideoLookupResult.Missing
-
-    override suspend fun savePreferredVideo(
-        track: PreferredVideoTrack,
-        candidate: VideoCandidate,
-    ) = true
-
-    override suspend fun markPlayed(trackId: String) = true
-
-    override suspend fun deletePreferredVideo(trackId: String) = true
-
-    override suspend fun refreshHistory(limit: Int) = true
 }

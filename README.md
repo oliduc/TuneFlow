@@ -3,8 +3,6 @@
 # TuneFlow
 
 [![Android CI](https://github.com/Venkatpandey/TuneFlow/actions/workflows/android-ci.yml/badge.svg)](https://github.com/Venkatpandey/TuneFlow/actions/workflows/android-ci.yml)
-[![Preferred Video Service CI](https://github.com/Venkatpandey/TuneFlow/actions/workflows/preferred-video-service-ci.yml/badge.svg)](https://github.com/Venkatpandey/TuneFlow/actions/workflows/preferred-video-service-ci.yml)
-[![Preferred Video Image](https://github.com/Venkatpandey/TuneFlow/actions/workflows/preferred-video-service-publish.yml/badge.svg)](https://github.com/Venkatpandey/TuneFlow/actions/workflows/preferred-video-service-publish.yml)
 [![Latest Release](https://img.shields.io/github/v/release/oliduc/TuneFlow)](https://github.com/oliduc/TuneFlow/releases/latest)
 [![License: MIT](https://img.shields.io/github/license/Venkatpandey/TuneFlow)](LICENSE)
 
@@ -83,9 +81,6 @@ Local release testing uses a separate `TuneFlow Beta` package, launcher name, an
 - Search with recent queries and live suggestions
 - Use play/pause/previous/next on the Now Playing screen
 - Browse up to 25 ranked YouTube matches for the current song, choose one, and play it full screen
-- Reopen the 5 most recent videos from Home or show the last 100
-- Persist preferred track videos and recent playback through an optional LAN Go/SQLite service
-- Use **Video preferred** in Now Playing to continue a playlist with mapped videos and audio fallback
 - Press Back to keep the selected video playing inside the Now Playing rail widget while browsing TuneFlow
 - Logout to switch users on the same TV
 
@@ -95,11 +90,7 @@ The private video experiment supports YouTube through the SmartTube-native searc
 
 Native search works without a Google API key.
 
-For durable preferred videos and recent history across app reinstall or TV replacement, deploy the LAN-only service, then enter its URL under **Home > Quick Actions > Video Service**. No APK rebuild is required. See [preferred-video service deployment](services/preferred-video/README.md). If the service is missing, disabled, or offline, the Video button immediately uses normal YouTube search and playback continues normally.
-
 Video search starts only after the user selects it and accepts the one-time disclosure. TuneFlow ranks matches using title, artist, duration, category, publisher, and view count. The native player defaults to the highest supported quality, preserves the video's aspect ratio, and exposes quality and caption controls.
-
-For playlist queues, the **Video preferred** toggle in Now Playing makes each track use its saved preferred video when one exists and fall back to audio otherwise. Selecting a video for the current playlist track enables this mode automatically. When a video finishes, TuneFlow advances the same queue; disabling the mode switches an active video back to the matching audio position. Explicitly stopping a video still leaves audio paused. Playback pauses when TuneFlow leaves the foreground.
 
 ## Streaming Quality
 
@@ -123,7 +114,6 @@ That means TuneFlow is designed to request the original stream as served by Navi
 - Passwords are not stored directly.
 - Session token data stays on-device.
 - Search history is stored locally on the TV for convenience.
-- Preferred-video mappings and recent video playback are sent only to the user-configured LAN service. TuneFlow keeps no persistent local video-history cache.
 - YouTube search sends only current-song metadata. Navidrome credentials, server URL, queue contents, and listening history are not sent to YouTube.
 
 ## Developer Docs
@@ -131,5 +121,3 @@ That means TuneFlow is designed to request the original stream as served by Navi
 Developer setup, local release signing, and CI/release workflow live in [scripts/README.md](scripts/README.md).
 
 Remote navigation and Back behavior are documented in [docs/navigation.md](docs/navigation.md).
-
-LAN preferred-video service deployment, backup, API, and TuneFlow build configuration are documented in [services/preferred-video/README.md](services/preferred-video/README.md).

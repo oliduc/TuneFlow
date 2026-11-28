@@ -40,38 +40,6 @@ updates:
           - minor
           - patch
 
-  - package-ecosystem: gomod
-    directory: "/services/preferred-video"
-    schedule:
-      interval: weekly
-      day: monday
-      time: "04:15"
-      timezone: Europe/Berlin
-    open-pull-requests-limit: 10
-    groups:
-      go-minor-and-patch:
-        patterns:
-          - "*"
-        update-types:
-          - minor
-          - patch
-
-  - package-ecosystem: docker
-    directory: "/services/preferred-video"
-    schedule:
-      interval: weekly
-      day: monday
-      time: "04:30"
-      timezone: Europe/Berlin
-    open-pull-requests-limit: 10
-    groups:
-      docker-minor-and-patch:
-        patterns:
-          - "*"
-        update-types:
-          - minor
-          - patch
-
   - package-ecosystem: github-actions
     directory: "/"
     schedule:

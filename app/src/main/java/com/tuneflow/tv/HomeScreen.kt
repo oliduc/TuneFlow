@@ -78,7 +78,6 @@ import com.tuneflow.core.player.PlaybackQueue
 import com.tuneflow.feature.browse.BrowseFocusTarget
 import com.tuneflow.feature.browse.BrowseFocusTargetKind
 import com.tuneflow.feature.browse.HomeCategoryKind
-import com.tuneflow.feature.video.VideoHistoryEntry
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.distinctUntilChanged
 import android.view.KeyEvent as AndroidKeyEvent
@@ -98,18 +97,13 @@ fun HomeScreen(
     onOpenPlaylists: (String?) -> Unit,
     onOpenSearch: () -> Unit,
     onOpenNowPlaying: () -> Unit,
-    onOpenVideoHistory: () -> Unit,
-    onPlayVideo: (VideoHistoryEntry) -> Unit,
     onPlayTracks: (List<TrackSummary>, Int) -> Unit,
     onShuffleLibrary: () -> Unit = {},
-    preferredVideoServiceUrl: String,
-    onPreferredVideoServiceUrlChanged: (String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val favoriteStates by favoriteStore.states.collectAsStateWithLifecycle()
     val homeListState = rememberSaveable(saver = LazyListState.Saver) { LazyListState() }
-    val videoHistoryRowState = rememberSaveable(saver = LazyListState.Saver) { LazyListState() }
     val favoritesRowState = rememberSaveable(saver = LazyListState.Saver) { LazyListState() }
     val recentlyPlayedRowState = rememberSaveable(saver = LazyListState.Saver) { LazyListState() }
     val recentlyAddedRowState = rememberSaveable(saver = LazyListState.Saver) { LazyListState() }
@@ -118,7 +112,6 @@ fun HomeScreen(
     val playlistsRowState = rememberSaveable(saver = LazyListState.Saver) { LazyListState() }
     val initialFocusRequester = remember { FocusRequester() }
     val restoredItemFocusRequester = remember { FocusRequester() }
-    var showPreferredVideoServiceDialog by rememberSaveable { mutableStateOf(false) }
     val visibleFavorites =
         state.favorites.copy(
             tracks =
@@ -222,22 +215,6 @@ fun HomeScreen(
                     message = state.shuffleError?.let { trMessage(it) },
                     modifier = Modifier.padding(horizontal = 24.dp),
                 )
-            }
-        }
-
-        if (state.videoHistory.isNotEmpty()) {
-            item(key = "video-history-heading") { SectionHeading(tr("Recently played videos")) }
-            item(key = "video-history-row") {
-                HomeContentRow(
-                    items = state.visibleVideoHistory,
-                    listState = videoHistoryRowState,
-                    key = { _, video -> "video:${video.videoId}" },
-                    onShowAll = onOpenVideoHistory,
-                    hasMore = state.hasMoreVideoHistory,
-                    onLoadMore = viewModel::loadMoreVideoHistory,
-                ) { video ->
-                    HomeVideoCard(video = video, onClick = { onPlayVideo(video) })
-                }
             }
         }
 
@@ -474,23 +451,8 @@ fun HomeScreen(
                         modifier = Modifier.homeBottomBoundaryItem(),
                     )
                 }
-                item {
-                    ActionCard(
-                        title = if (preferredVideoServiceUrl.isBlank()) tr("Video Service: Off") else tr("Video Service"),
-                        onClick = { showPreferredVideoServiceDialog = true },
-                        modifier = Modifier.homeBottomBoundaryItem(),
-                    )
-                }
             }
         }
-    }
-
-    if (showPreferredVideoServiceDialog) {
-        PreferredVideoServiceDialog(
-            currentUrl = preferredVideoServiceUrl,
-            onSave = onPreferredVideoServiceUrlChanged,
-            onDismiss = { showPreferredVideoServiceDialog = false },
-        )
     }
 }
 
@@ -498,7 +460,7 @@ internal fun HomeUiState.focusLocation(target: BrowseFocusTarget): HomeFocusLoca
     val sections = focusSections()
     val sectionIndex = sections.indexOfFirst { it.matches(target) }
     if (sectionIndex < 0) return null
-    val contentStartIndex = 1 + if (videoHistory.isNotEmpty()) 2 else 0
+    val contentStartIndex = 1
     val section = sections[sectionIndex]
     return HomeFocusLocation(
         category = section.category,
@@ -942,58 +904,6 @@ private fun FavoriteTrackCard(
                 style = MaterialTheme.typography.bodyLarge,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
-            )
-        }
-    }
-}
-
-@Composable
-private fun HomeVideoCard(
-    video: VideoHistoryEntry,
-    onClick: () -> Unit,
-) {
-    FocusCard(
-        modifier =
-            Modifier
-                .width(280.dp)
-                .semantics(mergeDescendants = true) {
-                    role = Role.Button
-                    contentDescription = tr("Video: {0} by {1}", video.title, video.publisher)
-                },
-        onClick = onClick,
-    ) {
-        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Box(
-                modifier =
-                    Modifier
-                        .fillMaxWidth()
-                        .height(144.dp)
-                        .clip(TuneFlowShapes.artwork)
-                        .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.92f)),
-            ) {
-                TuneFlowArtwork(
-                    model = video.thumbnailUrl,
-                    contentDescription = null,
-                    width = 256.dp,
-                    height = 144.dp,
-                    modifier = Modifier.fillMaxSize(),
-                    contentScale = ContentScale.Crop,
-                    placeholderText = video.title,
-                )
-            }
-            Text(
-                text = video.title,
-                style = MaterialTheme.typography.titleLarge,
-                color = MaterialTheme.colorScheme.onSurface,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
-            )
-            Text(
-                text = video.publisher,
-                style = MaterialTheme.typography.bodyLarge,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
         }

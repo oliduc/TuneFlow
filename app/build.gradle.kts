@@ -28,13 +28,6 @@ val tuneFlowVersionCode =
         .map(String::toInt)
         .getOrElse(1_009_000)
 
-val preferredVideoServiceUrl =
-    providers.gradleProperty("preferredVideoServiceUrl")
-        .orElse(providers.environmentVariable("PREFERRED_VIDEO_SERVICE_URL"))
-        .getOrElse("")
-        .replace("\\", "\\\\")
-        .replace("\"", "\\\"")
-
 android {
     namespace = "com.tuneflow.tv"
     compileSdk = 35
@@ -46,7 +39,6 @@ android {
         versionCode = tuneFlowVersionCode
         versionName = tuneFlowVersionName
 
-        buildConfigField("String", "PREFERRED_VIDEO_SERVICE_URL", "\"$preferredVideoServiceUrl\"")
         buildConfigField("boolean", "APP_UPDATE_ENABLED", "true")
         buildConfigField("boolean", "PREMIUM_FEATURES_ENABLED", "true")
 

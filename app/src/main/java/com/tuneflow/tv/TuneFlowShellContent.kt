@@ -69,14 +69,10 @@ internal fun ShellContent(
     onOpenPlaylist: (String?) -> Unit,
     onPreselectedPlaylistConsumed: () -> Unit,
     onOpenNowPlaying: () -> Unit,
-    onOpenVideoHistory: () -> Unit,
-    onPlayVideo: (com.tuneflow.feature.video.VideoHistoryEntry) -> Unit,
     onPlayTracks: (List<com.tuneflow.core.network.TrackSummary>, Int) -> Unit,
     onShuffleTracks: (List<com.tuneflow.core.network.TrackSummary>) -> Unit,
     onPlayPlaylistTracks: (String, String, List<com.tuneflow.core.network.TrackSummary>, Int) -> Unit,
     onShufflePlaylistTracks: (String, String, List<com.tuneflow.core.network.TrackSummary>) -> Unit,
-    preferredVideoServiceUrl: String,
-    onPreferredVideoServiceUrlChanged: (String) -> Unit,
 ) {
     val motion = LocalTuneFlowMotion.current
     val transitionState = ShellContentTransitionState(currentDestination, navigationDepth)
@@ -147,20 +143,10 @@ internal fun ShellContent(
                     onOpenPlaylists = onOpenPlaylist,
                     onOpenSearch = { onOpenSection(NavSection.Search) },
                     onOpenNowPlaying = onOpenNowPlaying,
-                    onOpenVideoHistory = onOpenVideoHistory,
-                    onPlayVideo = onPlayVideo,
                     onPlayTracks = onPlayTracks,
                     onShuffleLibrary = {
                         homeViewModel.shuffleLibrary(onTracksLoaded = onShuffleTracks)
                     },
-                    preferredVideoServiceUrl = preferredVideoServiceUrl,
-                    onPreferredVideoServiceUrlChanged = onPreferredVideoServiceUrlChanged,
-                )
-            }
-            ShellDestination.VideoHistory -> {
-                VideoHistoryScreen(
-                    viewModel = homeViewModel,
-                    onPlayVideo = onPlayVideo,
                 )
             }
             is ShellDestination.HomeCategory -> {

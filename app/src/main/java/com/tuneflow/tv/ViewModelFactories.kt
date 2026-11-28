@@ -19,7 +19,6 @@ import com.tuneflow.feature.browse.SearchViewModel
 import com.tuneflow.feature.browse.SharedPreferencesAlbumSortStore
 import com.tuneflow.feature.playback.LyricsProvider
 import com.tuneflow.feature.playback.PlaybackViewModel
-import com.tuneflow.feature.video.PreferredVideoStore
 import com.tuneflow.feature.video.SharedPreferencesVideoConsentStore
 import com.tuneflow.feature.video.VideoViewModel
 
@@ -30,12 +29,10 @@ fun authViewModelFactory(
     initializer { AuthViewModel(repository, sessionStore) }
 }
 
-fun homeViewModelFactory(
-    repository: BrowseRepository,
-    preferredVideoStore: PreferredVideoStore,
-) = viewModelFactory {
-    initializer { HomeViewModel(repository, preferredVideoStore) }
-}
+fun homeViewModelFactory(repository: BrowseRepository) =
+    viewModelFactory {
+        initializer { HomeViewModel(repository) }
+    }
 
 fun albumsViewModelFactory(
     repository: BrowseRepository,
@@ -81,7 +78,6 @@ fun playbackViewModelFactory(
 fun videoViewModelFactory(
     context: Context,
     manager: TvPlayerManager,
-    preferredVideoStore: PreferredVideoStore,
     scrobbleReporter: ScrobbleReporter,
 ) = viewModelFactory {
     initializer {
@@ -89,7 +85,6 @@ fun videoViewModelFactory(
             audio = manager,
             consentStore = SharedPreferencesVideoConsentStore(context),
             nativeBackend = createNativeVideoBackend(context),
-            preferredVideoStore = preferredVideoStore,
             scrobbleReporter = scrobbleReporter,
             externalLauncher = YouTubeAppLauncher(context.applicationContext),
         )

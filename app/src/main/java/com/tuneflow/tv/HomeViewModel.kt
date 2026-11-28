@@ -9,8 +9,6 @@ import com.tuneflow.core.network.PlaylistSummary
 import com.tuneflow.core.network.TrackSummary
 import com.tuneflow.feature.browse.BrowseRepository
 import com.tuneflow.feature.browse.HomeCategoryKind
-import com.tuneflow.feature.video.PreferredVideoStore
-import com.tuneflow.feature.video.VideoHistoryEntry
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
@@ -21,7 +19,6 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 internal const val HOME_RAIL_PAGE_SIZE = 5
-internal const val HOME_VIDEO_HISTORY_PAGE_SIZE = 10
 
 data class HomeRailUiState(
     val isLoaded: Boolean = false,
@@ -37,24 +34,15 @@ data class HomeUiState(
     val playlists: List<PlaylistSummary> = emptyList(),
     val favorites: FavoritesBundle = FavoritesBundle(emptyList(), emptyList()),
     val artists: List<ArtistSummary> = emptyList(),
-    val videoHistory: List<VideoHistoryEntry> = emptyList(),
-    val visibleVideoHistoryCount: Int = HOME_VIDEO_HISTORY_PAGE_SIZE,
     val rails: Map<HomeCategoryKind, HomeRailUiState> = emptyMap(),
     val isShufflingLibrary: Boolean = false,
     val shuffleError: String? = null,
 ) {
     fun rail(category: HomeCategoryKind): HomeRailUiState = rails[category] ?: HomeRailUiState()
-
-    val visibleVideoHistory: List<VideoHistoryEntry>
-        get() = videoHistory.take(visibleVideoHistoryCount)
-
-    val hasMoreVideoHistory: Boolean
-        get() = visibleVideoHistoryCount < videoHistory.size
 }
 
 class HomeViewModel(
     private val repository: BrowseRepository,
-    private val preferredVideoStore: PreferredVideoStore,
 ) : ViewModel() {
     private val _uiState = MutableStateFlow(HomeUiState())
     val uiState: StateFlow<HomeUiState> = _uiState.asStateFlow()
@@ -67,11 +55,6 @@ class HomeViewModel(
     private var recentlyAddedOffset = 0
 
     init {
-        viewModelScope.launch {
-            preferredVideoStore.history.collect { history ->
-                _uiState.update { it.copy(videoHistory = history) }
-            }
-        }
         refresh()
     }
 
@@ -84,8 +67,7 @@ class HomeViewModel(
         albumOffset = 0
         recentlyPlayedOffset = 0
         recentlyAddedOffset = 0
-        _uiState.update { HomeUiState(videoHistory = it.videoHistory, visibleVideoHistoryCount = HOME_VIDEO_HISTORY_PAGE_SIZE) }
-        viewModelScope.launch { preferredVideoStore.refreshHistory() }
+        _uiState.value = HomeUiState()
     }
 
     fun shuffleLibrary(onTracksLoaded: (List<TrackSummary>) -> Unit) {
@@ -113,14 +95,6 @@ class HomeViewModel(
 
     fun clearShuffleError() {
         _uiState.update { it.copy(shuffleError = null) }
-    }
-
-    fun loadMoreVideoHistory() {
-        val current = _uiState.value
-        if (!current.hasMoreVideoHistory) return
-        _uiState.update {
-            it.copy(visibleVideoHistoryCount = it.visibleVideoHistoryCount + HOME_VIDEO_HISTORY_PAGE_SIZE)
-        }
     }
 
     fun loadRail(category: HomeCategoryKind) {
