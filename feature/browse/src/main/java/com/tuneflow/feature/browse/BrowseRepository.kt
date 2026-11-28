@@ -37,6 +37,10 @@ class BrowseRepository(
     val favoriteStore: TrackFavoriteStore = TrackFavoriteStore(sessionProvider, clientProvider),
     cacheStorage: BrowseCacheStorage = NoOpBrowseCacheStorage,
 ) {
+    private companion object {
+        const val MAX_YEAR = 9999
+    }
+
     private data class SessionClient(
         val session: SessionData,
         val client: NavidromeClient,
@@ -65,6 +69,30 @@ class BrowseRepository(
     ): Result<List<AlbumSummary>> {
         val sessionClient = requireSessionClient().getOrElse { return Result.failure(it) }
         return when (val result = sessionClient.client.getAlbums(size, offset)) {
+            is NetworkResult.Success -> Result.success(result.data.map { it.toSummary().withArtwork(sessionClient.session) })
+            is NetworkResult.Error -> Result.failure(IllegalStateException(result.message))
+        }
+    }
+
+    suspend fun getSortedAlbums(
+        sort: AlbumSort,
+        size: Int,
+        offset: Int,
+    ): Result<List<AlbumSummary>> {
+        val sessionClient = requireSessionClient().getOrElse { return Result.failure(it) }
+        val client = sessionClient.client
+        val result =
+            when (sort) {
+                AlbumSort.RECENTLY_ADDED -> client.getAlbums(size, offset)
+                AlbumSort.NAME -> client.getAlbums("alphabeticalByName", size, offset)
+                AlbumSort.ARTIST -> client.getAlbums("alphabeticalByArtist", size, offset)
+                // The year range starts at 0 so that albums without a year stay listed.
+                AlbumSort.YEAR_NEWEST -> client.getAlbumsByYear(MAX_YEAR, 0, size, offset)
+                AlbumSort.YEAR_OLDEST -> client.getAlbumsByYear(0, MAX_YEAR, size, offset)
+                AlbumSort.MOST_PLAYED -> client.getAlbums("frequent", size, offset)
+                AlbumSort.LAST_PLAYED -> client.getAlbums("recent", size, offset)
+            }
+        return when (result) {
             is NetworkResult.Success -> Result.success(result.data.map { it.toSummary().withArtwork(sessionClient.session) })
             is NetworkResult.Error -> Result.failure(IllegalStateException(result.message))
         }

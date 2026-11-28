@@ -253,6 +253,8 @@ interface NavidromeApi {
         @Query("v") version: String = API_VERSION,
         @Query("c") client: String = CLIENT_NAME,
         @Query("f") format: String = FORMAT,
+        @Query("fromYear") fromYear: Int? = null,
+        @Query("toYear") toYear: Int? = null,
     ): SubsonicEnvelope<AlbumListResponse>
 
     @GET("rest/getAlbum.view")

@@ -16,6 +16,7 @@ import com.tuneflow.feature.browse.BrowseRepository
 import com.tuneflow.feature.browse.HomeCategoryViewModel
 import com.tuneflow.feature.browse.PlaylistsViewModel
 import com.tuneflow.feature.browse.SearchViewModel
+import com.tuneflow.feature.browse.SharedPreferencesAlbumSortStore
 import com.tuneflow.feature.playback.LyricsProvider
 import com.tuneflow.feature.playback.PlaybackViewModel
 import com.tuneflow.feature.video.PreferredVideoStore
@@ -36,10 +37,12 @@ fun homeViewModelFactory(
     initializer { HomeViewModel(repository, preferredVideoStore) }
 }
 
-fun albumsViewModelFactory(repository: BrowseRepository) =
-    viewModelFactory {
-        initializer { AlbumsViewModel(repository) }
-    }
+fun albumsViewModelFactory(
+    repository: BrowseRepository,
+    context: Context,
+) = viewModelFactory {
+    initializer { AlbumsViewModel(repository, SharedPreferencesAlbumSortStore(context.applicationContext)) }
+}
 
 fun homeCategoryViewModelFactory(repository: BrowseRepository) =
     viewModelFactory {

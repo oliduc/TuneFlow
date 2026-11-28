@@ -754,7 +754,8 @@ private fun TuneFlowShell(
 ) {
     val scope = rememberCoroutineScope()
     val homeViewModel: HomeViewModel = viewModel(factory = homeViewModelFactory(browseRepository, preferredVideoStore))
-    val albumsViewModel: com.tuneflow.feature.browse.AlbumsViewModel = viewModel(factory = albumsViewModelFactory(browseRepository))
+    val albumsViewModel: com.tuneflow.feature.browse.AlbumsViewModel =
+        viewModel(factory = albumsViewModelFactory(browseRepository, androidx.compose.ui.platform.LocalContext.current))
     val homeCategoryViewModel: com.tuneflow.feature.browse.HomeCategoryViewModel =
         viewModel(factory = homeCategoryViewModelFactory(browseRepository))
     val albumDetailViewModel: com.tuneflow.feature.browse.AlbumDetailViewModel =

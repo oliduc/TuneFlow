@@ -77,6 +77,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
@@ -117,6 +118,7 @@ fun AlbumsScreen(
     modifier: Modifier = Modifier,
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
+    val scope = rememberCoroutineScope()
 
     val firstAlbumFocusRequester = remember { FocusRequester() }
     val restoredAlbumFocusRequester = remember { FocusRequester() }
@@ -155,10 +157,21 @@ fun AlbumsScreen(
         }
     }
 
-    when {
-        state.isLoading -> {
-            Column(modifier = modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                SectionTitle(title = "Albums")
+    Column(modifier = modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        SectionTitle(title = "Albums")
+        // Kept outside the content states so the focused choice survives a reload.
+        AlbumSortBar(
+            selected = state.sort,
+            onSelected = { sort ->
+                if (sort != state.sort) {
+                    scope.launch { albumGridState.scrollToItem(0) }
+                    viewModel.selectSort(sort)
+                }
+            },
+        )
+
+        when {
+            state.isLoading -> {
                 LazyVerticalGrid(
                     columns = GridCells.Adaptive(minSize = 196.dp),
                     modifier = Modifier.fillMaxSize(),
@@ -171,15 +184,12 @@ fun AlbumsScreen(
                     }
                 }
             }
-        }
 
-        state.error != null && state.items.isEmpty() -> {
-            ErrorState(modifier = modifier, message = state.error.orEmpty())
-        }
+            state.error != null && state.items.isEmpty() -> {
+                ErrorState(message = state.error.orEmpty())
+            }
 
-        else -> {
-            Column(modifier = modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                SectionTitle(title = "Albums")
+            else -> {
                 LazyVerticalGrid(
                     columns = GridCells.Adaptive(minSize = 196.dp),
                     state = albumGridState,
@@ -191,6 +201,7 @@ fun AlbumsScreen(
                     itemsIndexed(state.items, key = { _, album -> album.id }) { index, album ->
                         PremiumAlbumCard(
                             album = album,
+                            showYear = state.sort.showsYear,
                             onClick = { onAlbumSelected(album.id) },
                             modifier =
                                 Modifier.then(
@@ -214,6 +225,41 @@ fun AlbumsScreen(
                         }
                     }
                 }
+            }
+        }
+    }
+}
+
+@Composable
+private fun AlbumSortBar(
+    selected: AlbumSort,
+    onSelected: (AlbumSort) -> Unit,
+) {
+    LazyRow(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+        // Leaves room for the focus zoom.
+        contentPadding = PaddingValues(horizontal = 6.dp, vertical = 4.dp),
+    ) {
+        items(AlbumSort.entries, key = { it.name }) { sort ->
+            val isSelected = sort == selected
+            TuneFlowActionSurface(
+                onClick = { onSelected(sort) },
+                selected = isSelected,
+                shape = TuneFlowShapes.badge,
+                contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp),
+                modifier =
+                    Modifier.semantics(mergeDescendants = true) {
+                        contentDescription = "Sort albums by ${sort.label}"
+                        this.selected = isSelected
+                    },
+            ) {
+                Text(
+                    text = if (isSelected) "✓ ${sort.label}" else sort.label,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    style = MaterialTheme.typography.bodyLarge,
+                    maxLines = 1,
+                )
             }
         }
     }
@@ -2042,14 +2088,18 @@ private fun PremiumAlbumCard(
     album: AlbumSummary,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
+    showYear: Boolean = false,
 ) {
+    val year = album.year.takeIf { showYear }
+    val subtitle = if (year != null) "${album.artist} · $year" else album.artist
     FocusScaleCard(
         modifier =
             modifier
                 .width(196.dp)
                 .semantics(mergeDescendants = true) {
                     role = Role.Button
-                    contentDescription = "Album: ${album.title} by ${album.artist}"
+                    contentDescription =
+                        "Album: ${album.title} by ${album.artist}" + (year?.let { ", $it" } ?: "")
                 },
         onClick = onClick,
     ) {
@@ -2080,7 +2130,7 @@ private fun PremiumAlbumCard(
                 overflow = TextOverflow.Ellipsis,
             )
             Text(
-                text = album.artist,
+                text = subtitle,
                 style = MaterialTheme.typography.bodyLarge,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 maxLines = 1,

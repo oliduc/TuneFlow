@@ -31,6 +31,23 @@ open class NavidromeClient(private val session: SessionData) {
         type: String,
         size: Int,
         offset: Int,
+    ): NetworkResult<List<AlbumDto>> = loadAlbumList(type = type, size = size, offset = offset)
+
+    /** Albums ordered by release year: newest first when [fromYear] is greater than [toYear]. */
+    open suspend fun getAlbumsByYear(
+        fromYear: Int,
+        toYear: Int,
+        size: Int,
+        offset: Int,
+    ): NetworkResult<List<AlbumDto>> =
+        loadAlbumList(type = "byYear", size = size, offset = offset, fromYear = fromYear, toYear = toYear)
+
+    private suspend fun loadAlbumList(
+        type: String,
+        size: Int,
+        offset: Int,
+        fromYear: Int? = null,
+        toYear: Int? = null,
     ): NetworkResult<List<AlbumDto>> {
         return safeCall {
             val response =
@@ -41,6 +58,8 @@ open class NavidromeClient(private val session: SessionData) {
                     username = session.username,
                     token = session.token,
                     salt = session.salt,
+                    fromYear = fromYear,
+                    toYear = toYear,
                 ).response
 
             if (response.status != "ok") {

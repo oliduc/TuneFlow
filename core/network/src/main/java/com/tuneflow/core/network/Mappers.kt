@@ -6,6 +6,7 @@ data class AlbumSummary(
     val artist: String,
     val coverArtId: String?,
     val artUrl: String? = null,
+    val year: Int? = null,
 )
 
 data class AlbumDetail(
@@ -80,6 +81,7 @@ fun AlbumDto.toSummary(): AlbumSummary {
         title = name,
         artist = artist.orEmpty().ifBlank { "Unknown Artist" },
         coverArtId = coverArt,
+        year = year?.takeIf { it > 0 },
     )
 }
 
