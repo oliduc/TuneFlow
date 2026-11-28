@@ -73,17 +73,24 @@ fun trCount(
  */
 fun trMessage(message: String): String {
     val translations = Translations.language.translations
-    translations[message]?.let { return it }
-    translations.forEach { (source, translation) ->
+    return translations[message] ?: translateBuiltMessage(message, translations) ?: message
+}
+
+private fun translateBuiltMessage(
+    message: String,
+    translations: Map<String, String>,
+): String? =
+    translations.entries.firstNotNullOfOrNull { (source, translation) ->
         // Only sentences with a fixed beginning are recognised.
         if (source.contains("{0}") && !source.startsWith("{")) {
             val pattern = source.split(PLACEHOLDER).joinToString("(.*?)") { Regex.escape(it) }
-            val match = Regex(pattern, RegexOption.DOT_MATCHES_ALL).matchEntire(message)
-            if (match != null) return fill(translation, match.groupValues.drop(1))
+            Regex(pattern, RegexOption.DOT_MATCHES_ALL)
+                .matchEntire(message)
+                ?.let { fill(translation, it.groupValues.drop(1)) }
+        } else {
+            null
         }
     }
-    return message
-}
 
 private val PLACEHOLDER = Regex("\\{(\\d)\\}")
 
