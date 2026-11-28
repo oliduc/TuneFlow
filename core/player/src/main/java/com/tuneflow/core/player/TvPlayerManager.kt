@@ -52,6 +52,9 @@ class TvPlayerManager(
     private val _playbackMode = MutableStateFlow(PlaybackMode.Default)
     override val playbackMode: StateFlow<PlaybackMode> = _playbackMode.asStateFlow()
 
+    private val _keepsPlayingInBackground = MutableStateFlow(false)
+    val keepsPlayingInBackground: StateFlow<Boolean> = _keepsPlayingInBackground.asStateFlow()
+
     @androidx.annotation.OptIn(markerClass = [UnstableApi::class])
     val player: ExoPlayer =
         ExoPlayer.Builder(
@@ -380,6 +383,14 @@ class TvPlayerManager(
                 persist()
             }
         }
+    }
+
+    /** While on, the processor and the network stay awake during playback with the screen off. */
+    @androidx.annotation.OptIn(markerClass = [UnstableApi::class])
+    fun setKeepsPlayingInBackground(enabled: Boolean) {
+        if (isReleased) return
+        player.setWakeMode(if (enabled) C.WAKE_MODE_NETWORK else C.WAKE_MODE_NONE)
+        _keepsPlayingInBackground.value = enabled
     }
 
     fun release() {

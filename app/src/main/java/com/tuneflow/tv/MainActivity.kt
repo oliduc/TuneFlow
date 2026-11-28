@@ -150,6 +150,11 @@ class MainActivity : ComponentActivity() {
         playerManager.setScrobbleReporter(scrobbleReporter)
         playbackServiceIntent = Intent(this, TuneFlowPlaybackService::class.java)
         startService(playbackServiceIntent)
+        lifecycleScope.launch {
+            playbackPreferencesStore.keepPlayingInBackgroundFlow.collect { enabled ->
+                playerManager.setKeepsPlayingInBackground(enabled && isCompactScreen(resources.configuration))
+            }
+        }
         monitorAppUpdates(appUpdateCoordinator)
 
         val videoOverlayHost =
@@ -374,7 +379,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onUserLeaveHint() {
         super.onUserLeaveHint()
-        if (!isExternalUpdateFlowInProgress) closeAppToSystem()
+        if (!isExternalUpdateFlowInProgress && !playerManager.keepsPlayingInBackground.value) closeAppToSystem()
     }
 
     override fun onWindowFocusChanged(hasFocus: Boolean) {
@@ -510,6 +515,8 @@ class MainActivity : ComponentActivity() {
         if (isAppExitInProgress) return
         isAppExitInProgress = true
         diagnosticLog.add("app closed")
+        // Removes the playback notification before the service stops.
+        playerManager.setKeepsPlayingInBackground(false)
         playerManager.pause()
         stopService(playbackServiceIntent)
         PlayerGraph.release()

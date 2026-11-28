@@ -12,6 +12,7 @@ private val Context.playbackPreferencesDataStore by preferencesDataStore(name = 
 class PlaybackPreferencesStore(private val context: Context) {
     private object Keys {
         val preferDirectWithFallback = booleanPreferencesKey("prefer_direct_with_fallback")
+        val keepPlayingInBackground = booleanPreferencesKey("keep_playing_in_background")
     }
 
     val preferDirectWithFallbackFlow: Flow<Boolean> =
@@ -20,6 +21,18 @@ class PlaybackPreferencesStore(private val context: Context) {
             // Users can opt into FLAC-first + fallback from the account menu.
             preferences[Keys.preferDirectWithFallback] ?: false
         }
+
+    /** Off by default: leaving the application closes it. Only offered on phones. */
+    val keepPlayingInBackgroundFlow: Flow<Boolean> =
+        context.playbackPreferencesDataStore.data.map { preferences ->
+            preferences[Keys.keepPlayingInBackground] ?: false
+        }
+
+    suspend fun setKeepPlayingInBackground(enabled: Boolean) {
+        context.playbackPreferencesDataStore.edit { preferences ->
+            preferences[Keys.keepPlayingInBackground] = enabled
+        }
+    }
 
     suspend fun setPreferDirectWithFallback(enabled: Boolean) {
         context.playbackPreferencesDataStore.edit { preferences ->

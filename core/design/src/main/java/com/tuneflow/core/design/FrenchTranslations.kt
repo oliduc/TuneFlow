@@ -10,6 +10,9 @@ internal val FrenchTranslations: Map<String, String> =
         "Settings" to "Paramètres",
         "Close" to "Fermer",
         "Show the log" to "Voir le journal",
+        "Keep playing in the background" to "Continuer la lecture en arrière-plan",
+        "To stop, quit with Back or swipe the app away from the recent apps." to
+            "Pour arrêter, quittez avec Retour ou balayez l’application dans les applications récentes.",
         "Show the album" to "Voir l’album",
         "Show the artist" to "Voir l’artiste",
         "Log" to "Journal",

@@ -1,5 +1,7 @@
 package com.tuneflow.tv.phone
 
+import android.app.NotificationManager
+import android.os.ParcelFileDescriptor
 import android.util.Log
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.click
@@ -15,6 +17,8 @@ import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeUp
 import androidx.test.espresso.Espresso
+import androidx.test.platform.app.InstrumentationRegistry
+import com.tuneflow.core.player.PlayerGraph
 import com.tuneflow.tv.MainActivity
 import com.tuneflow.tv.saveScreenshot
 import org.junit.After
@@ -143,6 +147,17 @@ class PhoneJourneyTest {
             tap(description("Home navigation tab"))
             reach(description("Album: "))
         }
+        step("background-playback") {
+            tap(description("User profile:"))
+            tap(hasText("Settings"))
+            tap(exactDescription("Keep playing in the background : On"))
+            tap(description("Save and apply selected theme"))
+            tap(description("Albums navigation tab"))
+            tap(description("Album: Alpha"))
+            tap(description("Play album"))
+            waitFor(description("Now Playing: Song 1"))
+            checkMusicGoesOnAfterLeaving()
+        }
         step("log-out") {
             tap(description("User profile:"))
             tap(hasText("Log Out"))
@@ -188,6 +203,28 @@ class PhoneJourneyTest {
         if (visible < MOSTLY_VISIBLE) throw AssertionError("Off the screen, cannot be touched: ${matcher.description}")
         node.performTouchInput { click() }
         rule.waitForIdle()
+    }
+
+    /** Presses Home, then expects the music and its notification, and comes back. */
+    private fun checkMusicGoesOnAfterLeaving() {
+        val context = rule.activity.applicationContext
+        val player = PlayerGraph.get(context)
+        rule.waitUntil(TIMEOUT_MS) { player.isPlaying.value }
+        shell("input keyevent KEYCODE_HOME")
+        Thread.sleep(BACKGROUND_MS)
+        val playing = player.isPlaying.value
+        val notifications = context.getSystemService(NotificationManager::class.java).activeNotifications.size
+        shell("monkey -p ${context.packageName} -c android.intent.category.LAUNCHER 1")
+        Thread.sleep(RETURN_MS)
+        assertTrue("The music stopped in the background", playing)
+        assertTrue("No playback notification", notifications > 0)
+        waitFor(description("Now Playing: Song 1"))
+    }
+
+    private fun shell(command: String) {
+        val output = InstrumentationRegistry.getInstrumentation().uiAutomation.executeShellCommand(command)
+        // Reading to the end waits for the command to finish.
+        ParcelFileDescriptor.AutoCloseInputStream(output).use { it.readBytes() }
     }
 
     /** Every button must be entirely on screen, with its label on a single line. */
@@ -254,6 +291,8 @@ class PhoneJourneyTest {
 
     private companion object {
         const val TIMEOUT_MS = 10_000L
+        const val BACKGROUND_MS = 8_000L
+        const val RETURN_MS = 2_000L
         const val SHORT_TIMEOUT_MS = 2_000L
         const val MAX_SWIPES = 8
         const val SWIPE_FROM = 0.85f

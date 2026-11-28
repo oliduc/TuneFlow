@@ -198,6 +198,11 @@ internal fun AppSettingsDialog(
                     Spacer(Modifier.height(4.dp))
                     FullScreenDelaySection(onFocus = { onPreviewTheme(selectedThemeId) })
 
+                    // A television keeps closing the application when leaving it.
+                    if (LocalCompactScreen.current) {
+                        BackgroundPlaybackSection(onFocus = { onPreviewTheme(selectedThemeId) })
+                    }
+
                     if (onOpenLog != null) {
                         TuneFlowActionSurface(
                             onClick = onOpenLog,

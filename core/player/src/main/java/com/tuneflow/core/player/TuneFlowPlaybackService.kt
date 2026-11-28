@@ -1,10 +1,13 @@
 package com.tuneflow.core.player
 
+import android.app.PendingIntent
+import android.content.Intent
 import androidx.media3.session.MediaSession
 import androidx.media3.session.MediaSessionService
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
 
 class TuneFlowPlaybackService : MediaSessionService() {
@@ -16,17 +19,45 @@ class TuneFlowPlaybackService : MediaSessionService() {
     override fun onCreate() {
         super.onCreate()
         manager = PlayerGraph.get(applicationContext)
-        session = MediaSession.Builder(this, manager.player).build()
+        val builder = MediaSession.Builder(this, manager.player)
+        openApplicationIntent()?.let(builder::setSessionActivity)
+        session = builder.build()
         serviceScope.launch {
             manager.restore()
+        }
+        serviceScope.launch {
+            manager.keepsPlayingInBackground.collect(::showPlaybackNotification)
         }
     }
 
     override fun onGetSession(controllerInfo: MediaSession.ControllerInfo): MediaSession = session
 
+    /** Swiping the application away from the recent ones stops the music. */
+    override fun onTaskRemoved(rootIntent: Intent?) {
+        if (!manager.keepsPlayingInBackground.value) return
+        manager.setKeepsPlayingInBackground(false)
+        manager.pause()
+        stopSelf()
+    }
+
     override fun onDestroy() {
+        serviceScope.cancel()
         session.release()
         PlayerGraph.release()
         super.onDestroy()
     }
+
+    /** A session added to the service gets a notification, which keeps the service alive while playing. */
+    private fun showPlaybackNotification(shown: Boolean) {
+        if (shown) {
+            addSession(session)
+        } else if (isSessionAdded(session)) {
+            removeSession(session)
+        }
+    }
+
+    private fun openApplicationIntent(): PendingIntent? =
+        packageManager.getLaunchIntentForPackage(packageName)?.let { intent ->
+            PendingIntent.getActivity(this, 0, intent, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+        }
 }
