@@ -169,8 +169,9 @@ class PhoneJourneyTest {
         val visible = if (full > 0) (shown.width * shown.height / full * 100).roundToInt() else 0
         val height = (shown.height / rule.activity.resources.displayMetrics.density).roundToInt()
         if (visible < MOSTLY_VISIBLE) report("LAYOUT  only $visible% visible: ${matcher.description}")
+        // Fingers need 48 dp; a little is allowed for rounding.
         if (height < COMFORTABLE_HEIGHT) report("LAYOUT  only $height dp high: ${matcher.description}")
-        if (visible == 0) throw AssertionError("Off the screen, cannot be touched: ${matcher.description}")
+        if (visible < MOSTLY_VISIBLE) throw AssertionError("Off the screen, cannot be touched: ${matcher.description}")
         node.performTouchInput { click() }
         rule.waitForIdle()
     }
@@ -229,6 +230,6 @@ class PhoneJourneyTest {
         const val SWIPE_FROM = 0.85f
         const val SWIPE_TO = 0.35f
         const val MOSTLY_VISIBLE = 90
-        const val COMFORTABLE_HEIGHT = 32
+        const val COMFORTABLE_HEIGHT = 46
     }
 }

@@ -53,6 +53,7 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.tuneflow.core.design.AppLanguage
 import com.tuneflow.core.design.LanguageStore
+import com.tuneflow.core.design.LocalCompactScreen
 import com.tuneflow.core.design.ThemePreviewColors
 import com.tuneflow.core.design.Translations
 import com.tuneflow.core.design.TuneFlowActionSurface
@@ -131,7 +132,12 @@ internal fun AppSettingsDialog(
                         color = MaterialTheme.colorScheme.onSurface,
                     )
                     Text(
-                        text = tr("Navigate with cursor up/down to preview. Click a theme to check it, then press Save."),
+                        text =
+                            if (LocalCompactScreen.current) {
+                                tr("Tap a theme to check it, then tap Save.")
+                            } else {
+                                tr("Navigate with cursor up/down to preview. Click a theme to check it, then press Save.")
+                            },
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )

@@ -15,7 +15,9 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -57,6 +59,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntRect
 import androidx.compose.ui.unit.dp
+import com.tuneflow.core.design.LocalCompactScreen
 import com.tuneflow.core.design.LocalTuneFlowMotion
 import com.tuneflow.core.design.TrackFavoriteButton
 import com.tuneflow.core.design.TuneFlowActionSurface
@@ -160,15 +163,14 @@ internal fun NowPlayingPrimaryColumn(
         modifier = modifier,
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        if (videoState.hasVisiblePlayer) {
-            VideoMiniViewport(onBoundsChanged = onVideoViewportBoundsChanged)
-        } else {
-            ArtworkCard(
-                item = item,
-                artSize = artSize,
-                artFrameHeight = artFrameHeight,
-            )
-        }
+        val fillsWithCover = LocalCompactScreen.current && !videoState.hasVisiblePlayer
+        NowPlayingVisual(
+            videoVisible = videoState.hasVisiblePlayer,
+            item = item,
+            artSize = artSize,
+            artFrameHeight = artFrameHeight,
+            onVideoViewportBoundsChanged = onVideoViewportBoundsChanged,
+        )
         TrackMetadata(item = item, playlistName = playlistName)
         StreamControlRow(
             streamModeLabel = streamModeLabel,
@@ -217,7 +219,9 @@ internal fun NowPlayingPrimaryColumn(
             )
         }
 
-        Spacer(modifier = Modifier.weight(1f))
+        if (!fillsWithCover) {
+            Spacer(modifier = Modifier.weight(1f))
+        }
         PlaybackProgress(
             positionMs = (videoState as? VideoUiState.Playing)?.positionMs ?: state.positionMs,
             durationMs = (videoState as? VideoUiState.Playing)?.durationMs ?: state.durationMs,
@@ -240,6 +244,32 @@ internal fun NowPlayingPrimaryColumn(
             autoFocusTransport = autoFocusTransport,
             onAutoFocusConsumed = onAutoFocusConsumed,
         )
+    }
+}
+
+/** The video when one is playing, otherwise the cover. */
+@Composable
+private fun ColumnScope.NowPlayingVisual(
+    videoVisible: Boolean,
+    item: QueueItem?,
+    artSize: Dp,
+    artFrameHeight: Dp,
+    onVideoViewportBoundsChanged: (IntRect?) -> Unit,
+) {
+    when {
+        videoVisible -> VideoMiniViewport(onBoundsChanged = onVideoViewportBoundsChanged)
+        !LocalCompactScreen.current ->
+            ArtworkCard(item = item, artSize = artSize, artFrameHeight = artFrameHeight)
+        // On a phone the cover takes the room left once every control has its own.
+        else ->
+            BoxWithConstraints(modifier = Modifier.weight(1f).fillMaxWidth()) {
+                val frameHeight = minOf(artFrameHeight, maxHeight)
+                ArtworkCard(
+                    item = item,
+                    artSize = minOf(artSize, (frameHeight - 20.dp).coerceAtLeast(0.dp)),
+                    artFrameHeight = frameHeight,
+                )
+            }
     }
 }
 
@@ -318,7 +348,12 @@ internal fun TrackMetadata(
         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Text(
                 text = targetItem?.title ?: tr("Nothing playing"),
-                style = MaterialTheme.typography.headlineLarge,
+                style =
+                    if (LocalCompactScreen.current) {
+                        MaterialTheme.typography.headlineSmall
+                    } else {
+                        MaterialTheme.typography.headlineLarge
+                    },
                 color = MaterialTheme.colorScheme.onSurface,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,

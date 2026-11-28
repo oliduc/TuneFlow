@@ -38,6 +38,7 @@ internal val FrenchTranslations: Map<String, String> =
         "Navigate with cursor up/down to preview. Click a theme to check it, then press Save." to
             "Parcourez avec les flèches haut et bas pour prévisualiser. Cochez un thème, puis choisissez " +
             "Enregistrer.",
+        "Tap a theme to check it, then tap Save." to "Touchez un thème pour le cocher, puis touchez Enregistrer.",
         "Display Scale" to "Taille d’affichage",
         "Motion" to "Animations",
         "Cancel and discard theme preview" to "Annuler et abandonner l’aperçu du thème",
@@ -123,7 +124,7 @@ internal val FrenchTranslations: Map<String, String> =
         "Continue Listening" to "Reprendre l’écoute",
         "Welcome to TuneFlow" to "Bienvenue dans TuneFlow",
         "Make time for music." to "Place à la musique.",
-        "Find an old favourite or play something new." to "Retrouvez un coup de cœur ou découvrez autre chose.",
+        "Find an old favorite or play something new." to "Retrouvez un coup de cœur ou découvrez autre chose.",
         "Resume" to "Reprendre",
         "Find music" to "Chercher",
         "Shuffling…" to "Mélange…",

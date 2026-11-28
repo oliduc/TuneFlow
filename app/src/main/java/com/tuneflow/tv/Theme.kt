@@ -12,17 +12,20 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.tuneflow.core.design.LocalCompactScreen
 import com.tuneflow.core.design.LocalTuneFlowThemeZones
 import com.tuneflow.core.design.TuneFlowMotionProvider
 import com.tuneflow.core.design.TuneFlowShapes
 import com.tuneflow.core.design.TuneFlowThemeDefinition
 import com.tuneflow.core.design.TuneFlowThemes
+import com.tuneflow.core.design.isCompactScreen
 
 @Composable
 fun TuneFlowTheme(
@@ -31,7 +34,10 @@ fun TuneFlowTheme(
     content: @Composable () -> Unit,
 ) {
     TuneFlowMotionProvider(enabled = motionEnabled) {
-        CompositionLocalProvider(LocalTuneFlowThemeZones provides theme.zones) {
+        CompositionLocalProvider(
+            LocalTuneFlowThemeZones provides theme.zones,
+            LocalCompactScreen provides isCompactScreen(LocalConfiguration.current),
+        ) {
             MaterialTheme(
                 colorScheme = theme.colorScheme,
                 typography = TuneFlowTypography,
@@ -61,11 +67,16 @@ private val TuneFlowTypography =
 
 @Composable
 fun TuneFlowSafeArea(content: @Composable BoxScope.() -> Unit) {
+    val compact = LocalCompactScreen.current
     Box(
         modifier =
             Modifier
                 .fillMaxSize()
-                .padding(horizontal = 48.dp, vertical = 27.dp),
+                .padding(
+                    // Televisions may crop the edges of the picture; phones do not.
+                    horizontal = if (compact) 8.dp else 48.dp,
+                    vertical = if (compact) 6.dp else 27.dp,
+                ),
         content = content,
     )
 }

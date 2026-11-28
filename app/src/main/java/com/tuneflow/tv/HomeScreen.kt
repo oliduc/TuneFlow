@@ -58,6 +58,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.tuneflow.core.design.ArtworkPlaceholder
 import com.tuneflow.core.design.InitialFocusEffect
+import com.tuneflow.core.design.LocalCompactScreen
 import com.tuneflow.core.design.TuneFlowActionSurface
 import com.tuneflow.core.design.TuneFlowArtwork
 import com.tuneflow.core.design.TuneFlowChromeColors
@@ -618,7 +619,7 @@ private fun <T> HomeContentRow(
     }
     LazyRow(
         state = listState,
-        modifier = Modifier.heightIn(min = 300.dp).focusGroup(),
+        modifier = Modifier.heightIn(min = if (LocalCompactScreen.current) 0.dp else 300.dp).focusGroup(),
         horizontalArrangement = Arrangement.spacedBy(18.dp),
     ) {
         itemsIndexed(items, key = key) { _, item ->
@@ -676,12 +677,15 @@ internal fun HomeHero(
     primaryActionModifier: Modifier = Modifier,
 ) {
     val currentItem = playbackQueue.currentItem
+    val compact = LocalCompactScreen.current
+    val heroHeight = if (compact) 220.dp else 246.dp
+    val artworkSize = if (compact) 128.dp else 168.dp
 
     Box(
         modifier =
             Modifier
                 .fillMaxWidth()
-                .height(246.dp)
+                .height(heroHeight)
                 .clip(TuneFlowShapes.container)
                 .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.82f)),
     ) {
@@ -690,7 +694,7 @@ internal fun HomeHero(
                 model = currentItem.artUrl,
                 contentDescription = null,
                 width = 1280.dp,
-                height = 246.dp,
+                height = heroHeight,
                 modifier = Modifier.fillMaxSize(),
                 contentScale = ContentScale.Crop,
                 alpha = 0.42f,
@@ -711,7 +715,7 @@ internal fun HomeHero(
         )
 
         Row(
-            modifier = Modifier.fillMaxSize().padding(24.dp),
+            modifier = Modifier.fillMaxSize().padding(if (compact) 16.dp else 24.dp),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -734,7 +738,7 @@ internal fun HomeHero(
                 Text(
                     text =
                         currentItem?.let { "${it.artist} • ${it.album}" }
-                            ?: tr("Find an old favourite or play something new."),
+                            ?: tr("Find an old favorite or play something new."),
                     style = MaterialTheme.typography.bodyLarge,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1,
@@ -764,7 +768,7 @@ internal fun HomeHero(
             Box(
                 modifier =
                     Modifier
-                        .size(168.dp)
+                        .size(artworkSize)
                         .clip(TuneFlowShapes.artwork)
                         .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.78f)),
                 contentAlignment = Alignment.Center,
@@ -773,8 +777,8 @@ internal fun HomeHero(
                     TuneFlowArtwork(
                         model = currentItem.artUrl,
                         contentDescription = null,
-                        width = 168.dp,
-                        height = 168.dp,
+                        width = artworkSize,
+                        height = artworkSize,
                         modifier = Modifier.fillMaxSize(),
                         contentScale = ContentScale.Crop,
                         placeholderText = currentItem.title,
@@ -858,7 +862,7 @@ private fun FavoriteRail(
 
     LazyRow(
         state = listState,
-        modifier = Modifier.heightIn(min = 300.dp).focusGroup(),
+        modifier = Modifier.heightIn(min = if (LocalCompactScreen.current) 0.dp else 300.dp).focusGroup(),
         horizontalArrangement = Arrangement.spacedBy(18.dp),
     ) {
         items(favoriteAlbums, key = { "album-${it.id}" }) { album ->
@@ -896,10 +900,11 @@ private fun FavoriteTrackCard(
     track: TrackSummary,
     onClick: () -> Unit,
 ) {
+    val coverSize = if (LocalCompactScreen.current) 156.dp else 196.dp
     FocusCard(
         modifier =
             Modifier
-                .width(196.dp)
+                .width(coverSize)
                 .semantics(mergeDescendants = true) {
                     role = Role.Button
                     contentDescription = tr("Track: {0} by {1}", track.title, track.artist)
@@ -911,15 +916,15 @@ private fun FavoriteTrackCard(
                 modifier =
                     Modifier
                         .fillMaxWidth()
-                        .height(196.dp)
+                        .height(coverSize)
                         .clip(TuneFlowShapes.artwork)
                         .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.92f)),
             ) {
                 TuneFlowArtwork(
                     model = track.artUrl,
                     contentDescription = null,
-                    width = 196.dp,
-                    height = 196.dp,
+                    width = coverSize,
+                    height = coverSize,
                     modifier = Modifier.fillMaxSize(),
                     contentScale = ContentScale.Crop,
                     placeholderText = track.title,
@@ -1064,10 +1069,11 @@ private fun HomeAlbumCard(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val coverSize = if (LocalCompactScreen.current) 156.dp else 196.dp
     FocusCard(
         modifier =
             modifier
-                .width(196.dp)
+                .width(coverSize)
                 .semantics(mergeDescendants = true) {
                     role = Role.Button
                     contentDescription = tr("Album: {0} by {1}", album.title, album.artist)
@@ -1079,15 +1085,15 @@ private fun HomeAlbumCard(
                 modifier =
                     Modifier
                         .fillMaxWidth()
-                        .height(196.dp)
+                        .height(coverSize)
                         .clip(TuneFlowShapes.artwork)
                         .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.92f)),
             ) {
                 TuneFlowArtwork(
                     model = album.artUrl,
                     contentDescription = null,
-                    width = 196.dp,
-                    height = 196.dp,
+                    width = coverSize,
+                    height = coverSize,
                     modifier = Modifier.fillMaxSize(),
                     contentScale = ContentScale.Crop,
                     placeholderText = album.title,

@@ -61,11 +61,13 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntRect
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
+import com.tuneflow.core.design.LocalCompactScreen
 import com.tuneflow.core.design.TuneFlowActionSurface
 import com.tuneflow.core.design.TuneFlowArtwork
 import com.tuneflow.core.design.TuneFlowChromeColors
 import com.tuneflow.core.design.TuneFlowImmersiveColors
 import com.tuneflow.core.design.TuneFlowShapes
+import com.tuneflow.core.design.compactOr
 import com.tuneflow.core.design.tr
 import com.tuneflow.core.design.trMessage
 import com.tuneflow.core.network.PlaylistFavoriteStore
@@ -88,6 +90,7 @@ import kotlin.math.roundToInt
 import android.view.KeyEvent as AndroidKeyEvent
 
 internal const val NOW_PLAYING_WIDGET_HEIGHT_DP = 224
+private const val NOW_PLAYING_COMPACT_HEIGHT_DP = 108
 
 @Composable
 internal fun TuneFlowShellLayout(
@@ -183,7 +186,7 @@ internal fun TuneFlowShellLayout(
             ) {
                 TuneFlowScaledContent(scaleFactor = ScreenScaleOption.Compact.factor) {
                     Row(
-                        modifier = Modifier.fillMaxSize().padding(22.dp),
+                        modifier = Modifier.fillMaxSize().padding(compactOr(8.dp, 22.dp)),
                     ) {
                         TuneFlowChromeColors {
                             NavRail(
@@ -429,8 +432,8 @@ internal fun NavRail(
                 .fillMaxHeight()
                 .clip(TuneFlowShapes.container)
                 .background(MaterialTheme.colorScheme.background)
-                .padding(vertical = 20.dp, horizontal = 10.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
+                .padding(vertical = compactOr(6.dp, 20.dp), horizontal = 10.dp),
+        verticalArrangement = Arrangement.spacedBy(compactOr(4.dp, 8.dp)),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         ProfileHeader(
@@ -648,7 +651,11 @@ private fun NavRailItem(
                 },
         selected = selected,
         shape = TuneFlowShapes.row,
-        contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 16.dp, vertical = 16.dp),
+        contentPadding =
+            androidx.compose.foundation.layout.PaddingValues(
+                horizontal = 16.dp,
+                vertical = compactOr(10.dp, 16.dp),
+            ),
         onFocusedChange = { focused = it },
         onClick = onClick,
     ) {
@@ -674,6 +681,8 @@ internal fun NowPlayingRailWidget(
     onVideoViewportBoundsChanged: (IntRect?) -> Unit = {},
 ) {
     var focused by remember { mutableStateOf(false) }
+    // The small menu of a phone has no room for the picture, except while a video plays in it.
+    val compact = LocalCompactScreen.current && !videoVisible
     val active = interactive && (selected || focused)
     val currentItem = playbackQueue.currentItem
     val durationMs = currentItem?.durationMs ?: 0L
@@ -688,7 +697,7 @@ internal fun NowPlayingRailWidget(
     Box(
         modifier =
             modifier
-                .height(NOW_PLAYING_WIDGET_HEIGHT_DP.dp)
+                .height(if (compact) NOW_PLAYING_COMPACT_HEIGHT_DP.dp else NOW_PLAYING_WIDGET_HEIGHT_DP.dp)
                 .then(
                     if (interactive) {
                         Modifier
@@ -741,26 +750,30 @@ internal fun NowPlayingRailWidget(
                 overflow = TextOverflow.Ellipsis,
             )
 
-            RailArtworkViewport(
-                currentItem = currentItem,
-                videoVisible = videoVisible,
-                onVideoViewportBoundsChanged = onVideoViewportBoundsChanged,
-            )
+            if (!compact) {
+                RailArtworkViewport(
+                    currentItem = currentItem,
+                    videoVisible = videoVisible,
+                    onVideoViewportBoundsChanged = onVideoViewportBoundsChanged,
+                )
+            }
 
             RailMarqueeText(
                 text = currentItem?.title ?: tr("Nothing playing"),
                 style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
                 color = MaterialTheme.colorScheme.onSurface,
             )
-            RailMarqueeText(
-                text =
-                    listOfNotNull(
-                        currentItem?.artist?.takeIf { it.isNotBlank() },
-                        currentItem?.album?.takeIf { it.isNotBlank() },
-                    ).joinToString(" • "),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
+            if (!compact) {
+                RailMarqueeText(
+                    text =
+                        listOfNotNull(
+                            currentItem?.artist?.takeIf { it.isNotBlank() },
+                            currentItem?.album?.takeIf { it.isNotBlank() },
+                        ).joinToString(" • "),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
 
             Spacer(modifier = Modifier.weight(1f))
 

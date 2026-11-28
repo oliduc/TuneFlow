@@ -168,7 +168,10 @@ private fun TuneFlowFocusableSurface(
 
     Box(
         modifier =
-            modifier
+            Modifier
+                // First, so that a smaller fixed size given by the caller cannot win on a phone.
+                .fingerTarget()
+                .then(modifier)
                 .graphicsLayer {
                     scaleX = scale
                     scaleY = scale
