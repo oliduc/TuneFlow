@@ -162,6 +162,8 @@ dependencies {
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.9.0")
 
     debugImplementation("androidx.compose.ui:ui-tooling:1.6.8")
+    // Provides the empty activity that hosts a single screen in on-device tests.
+    debugImplementation("androidx.compose.ui:ui-test-manifest:1.6.8")
 
     testImplementation("junit:junit:4.13.2")
     testImplementation("org.jetbrains.kotlinx:kotlinx-coroutines-test:1.9.0")
