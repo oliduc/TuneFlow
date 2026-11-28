@@ -22,7 +22,6 @@ import com.tuneflow.core.design.Translations
 import com.tuneflow.core.design.TuneFlowChromeColors
 import com.tuneflow.core.design.TuneFlowShapes
 import com.tuneflow.core.design.TuneFlowThemes
-import com.tuneflow.core.network.ScreenScaleOption
 import com.tuneflow.core.player.PlaybackQueue
 import com.tuneflow.feature.browse.AlbumsScreen
 import org.junit.After
@@ -144,7 +143,7 @@ class ThemesScreenshotTest {
                         .background(MaterialTheme.colorScheme.background),
             ) {
                 TuneFlowSafeArea {
-                    TuneFlowScaledContent(scaleFactor = ScreenScaleOption.Compact.factor) {
+                    TuneFlowScaledContent(scaleFactor = TUNEFLOW_SCREEN_SCALE) {
                         Row(
                             modifier =
                                 Modifier

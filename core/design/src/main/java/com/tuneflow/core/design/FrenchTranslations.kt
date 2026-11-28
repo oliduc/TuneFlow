@@ -19,7 +19,7 @@ internal val FrenchTranslations: Map<String, String> =
         "Package" to "Paquet",
         "Stable" to "Stable",
         "Beta" to "Bêta",
-        "No changelog was published for the latest stable release." to "Aucune note n’accompagne la dernière version stable.",
+        "No changelog was published for this version." to "Aucune note n’accompagne cette version.",
         "Are you sure you want to log out of {0}? Playback will stop and you will return to the sign-in " +
             "screen." to
             "Voulez-vous vraiment déconnecter {0} ? La lecture s’arrêtera et vous reviendrez à l’écran de " +
@@ -28,18 +28,15 @@ internal val FrenchTranslations: Map<String, String> =
             "Voulez-vous vraiment vous déconnecter ? La lecture s’arrêtera et vous reviendrez à l’écran de " +
             "connexion.",
         "Latest release has not been checked yet." to "La dernière version n’a pas encore été vérifiée.",
-        "Checking the latest stable GitHub release…" to "Recherche de la dernière version stable sur GitHub…",
-        "Latest stable release: {0}. Beta builds update manually." to
-            "Dernière version stable : {0}. Les versions bêta se mettent à jour manuellement.",
+        "Checking the latest GitHub release…" to "Recherche de la dernière version sur GitHub…",
         "Update {0} is available." to "La mise à jour {0} est disponible.",
-        "TuneFlow is up to date. Latest stable release: {0}." to "TuneFlow est à jour. Dernière version stable : {0}.",
+        "TuneFlow is up to date. Latest version: {0}." to "TuneFlow est à jour. Dernière version : {0}.",
         "Language" to "Langue",
         "Themes" to "Thèmes",
         "Navigate with cursor up/down to preview. Click a theme to check it, then press Save." to
             "Parcourez avec les flèches haut et bas pour prévisualiser. Cochez un thème, puis choisissez " +
             "Enregistrer.",
         "Tap a theme to check it, then tap Save." to "Touchez un thème pour le cocher, puis touchez Enregistrer.",
-        "Display Scale" to "Taille d’affichage",
         "Motion" to "Animations",
         "Cancel and discard theme preview" to "Annuler et abandonner l’aperçu du thème",
         "Save and apply selected theme" to "Enregistrer et appliquer le thème choisi",
@@ -53,11 +50,7 @@ internal val FrenchTranslations: Map<String, String> =
         "Background" to "Fond",
         "Highlight" to "Mise en valeur",
         "Text" to "Texte",
-        "Display scale {0} {1}%. " to "Taille d’affichage {0} {1} %. ",
         "Selected." to "Sélectionné.",
-        "Full" to "Grande",
-        "Compact" to "Compacte",
-        "Dense" to "Dense",
         "System Default" to "Selon le système",
         "Reduced Motion (On)" to "Animations réduites",
         "Standard Motion (Off)" to "Animations normales",
@@ -318,6 +311,7 @@ internal val FrenchTranslations: Map<String, String> =
         "Paused" to "En pause",
         "Fast-forward 10 seconds" to "Avancer de 10 secondes",
         "Next track" to "Morceau suivant",
+        "Stop" to "Arrêter",
         "Full screen" to "Plein écran",
         "Stop video" to "Arrêter la vidéo",
         "Track List" to "Morceaux",

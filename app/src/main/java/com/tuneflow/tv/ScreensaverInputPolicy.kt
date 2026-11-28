@@ -13,8 +13,12 @@ internal enum class UserInputCategory {
 
 internal enum class ScreensaverKeyAction {
     RecordAndDispatch,
-    WakeAndConsume,
-    WakeAndDispatchMedia,
+    CloseAndConsume,
+    SelectPrevious,
+    SelectNext,
+    Activate,
+    Consume,
+    DispatchMedia,
 }
 
 internal enum class MediaPlaybackAction {
@@ -33,8 +37,22 @@ internal fun resolveScreensaverKeyAction(
 ): ScreensaverKeyAction =
     when {
         !screensaverActive -> ScreensaverKeyAction.RecordAndDispatch
-        isMediaKey(keyCode) -> ScreensaverKeyAction.WakeAndDispatchMedia
-        else -> ScreensaverKeyAction.WakeAndConsume
+        isMediaKey(keyCode) -> ScreensaverKeyAction.DispatchMedia
+        else -> resolveFullScreenKeyAction(keyCode)
+    }
+
+private fun resolveFullScreenKeyAction(keyCode: Int): ScreensaverKeyAction =
+    when (keyCode) {
+        KeyEvent.KEYCODE_DPAD_LEFT -> ScreensaverKeyAction.SelectPrevious
+        KeyEvent.KEYCODE_DPAD_RIGHT -> ScreensaverKeyAction.SelectNext
+        KeyEvent.KEYCODE_DPAD_CENTER,
+        KeyEvent.KEYCODE_ENTER,
+        KeyEvent.KEYCODE_NUMPAD_ENTER,
+        -> ScreensaverKeyAction.Activate
+        KeyEvent.KEYCODE_DPAD_UP,
+        KeyEvent.KEYCODE_DPAD_DOWN,
+        -> ScreensaverKeyAction.Consume
+        else -> ScreensaverKeyAction.CloseAndConsume
     }
 
 internal fun classifyUserInput(keyCode: Int): UserInputCategory =

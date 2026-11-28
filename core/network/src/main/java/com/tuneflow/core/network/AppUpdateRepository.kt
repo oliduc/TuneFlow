@@ -29,6 +29,12 @@ data class AppRelease(
     val releaseNotes: String? = null,
 )
 
+/** Which publications an installed application follows: each one only ever updates to its own kind. */
+enum class UpdateChannel {
+    Stable,
+    Beta,
+}
+
 interface AppUpdateRepository {
     suspend fun latestRelease(): AppRelease
 
@@ -44,7 +50,7 @@ open class AppUpdateException(message: String) : IOException(message)
 class NoPublishedReleaseException : AppUpdateException("No GitHub release has been published yet.")
 
 object AppUpdateRepositoryFactory {
-    fun create(): AppUpdateRepository {
+    fun create(channel: UpdateChannel): AppUpdateRepository {
         val client =
             NetworkFactory.sharedHttpClient()
                 .newBuilder()
@@ -53,6 +59,7 @@ object AppUpdateRepositoryFactory {
         return GitHubAppUpdateRepository(
             api = createGitHubReleaseApi(GITHUB_API_BASE_URL, client),
             client = client,
+            channel = channel,
         )
     }
 }
@@ -68,48 +75,80 @@ fun isNewerAppVersion(
 internal class GitHubAppUpdateRepository(
     private val api: GitHubReleaseApi,
     private val client: OkHttpClient,
+    private val channel: UpdateChannel = UpdateChannel.Stable,
 ) : AppUpdateRepository {
-    override suspend fun latestRelease(): AppRelease {
-        val response =
-            try {
-                api.latestRelease()
-            } catch (error: HttpException) {
-                // GitHub answers "not found" as long as the repository has no release.
-                if (error.code() == HTTP_NOT_FOUND) throw NoPublishedReleaseException()
-                throw error
-            }
+    override suspend fun latestRelease(): AppRelease =
+        when (channel) {
+            UpdateChannel.Stable -> latestStableRelease()
+            UpdateChannel.Beta -> latestBetaRelease()
+        }
+
+    private suspend fun latestStableRelease(): AppRelease {
+        val response = fetchLatestRelease()
         if (response.draft || response.prerelease) {
             throw AppUpdateException("Latest GitHub release is not stable.")
         }
+        return response.toAppRelease(response.tagName.trim().removePrefix("v"))
+    }
 
-        val version = response.tagName.trim().removePrefix("v")
+    private suspend fun fetchLatestRelease(): GitHubReleaseResponse =
+        try {
+            api.latestRelease()
+        } catch (error: HttpException) {
+            // GitHub answers "not found" as long as the repository has no release.
+            throw if (error.code() == HTTP_NOT_FOUND) NoPublishedReleaseException() else error
+        }
+
+    // GitHub's "latest release" never is a prerelease, so the betas are picked from the recent list.
+    private suspend fun latestBetaRelease(): AppRelease {
+        val (version, response) =
+            api.recentReleases()
+                .filter { it.prerelease && !it.draft && it.tagName.startsWith(BETA_TAG_PREFIX) }
+                .mapNotNull { candidate ->
+                    val version = candidate.tagName.removePrefix(BETA_TAG_PREFIX)
+                    SemanticVersion.parse(version)?.let { Triple(it, version, candidate) }
+                }
+                .maxByOrNull { it.first }
+                ?.let { it.second to it.third }
+                ?: throw NoPublishedReleaseException()
+        return response.toAppRelease(version)
+    }
+
+    private fun GitHubReleaseResponse.toAppRelease(version: String): AppRelease {
         if (SemanticVersion.parse(version) == null) {
             throw AppUpdateException("Latest GitHub release has an invalid version.")
         }
-
-        val asset =
-            response.assets.firstOrNull { candidate ->
-                candidate.name.endsWith(APK_EXTENSION, ignoreCase = true) &&
-                    candidate.contentType == APK_CONTENT_TYPE
-            } ?: throw AppUpdateException("Latest GitHub release has no APK asset.")
+        val asset = installableAsset()
         val downloadUrl =
             validatedDownloadUrl(asset.downloadUrl)
                 ?: throw AppUpdateException("Latest GitHub release has an invalid APK URL.")
-        if (asset.size !in 1..MAX_APK_SIZE_BYTES) {
-            throw AppUpdateException("Latest GitHub release has an invalid APK size.")
-        }
-        val sha256 = parseSha256(asset.digest)
-        if (asset.digest != null && sha256 == null) {
-            throw AppUpdateException("Latest GitHub release has invalid checksum metadata.")
-        }
+        val sha256 = asset.checkedSha256()
 
         return AppRelease(
             version = version,
             apkUrl = downloadUrl,
             apkSizeBytes = asset.size,
             sha256 = sha256,
-            releaseNotes = normalizeReleaseNotes(response.body),
+            releaseNotes = normalizeReleaseNotes(body),
         )
+    }
+
+    private fun GitHubReleaseResponse.installableAsset(): GitHubReleaseAsset =
+        assets.firstOrNull { candidate ->
+            candidate.name.endsWith(APK_EXTENSION, ignoreCase = true) &&
+                candidate.contentType == APK_CONTENT_TYPE
+        } ?: throw AppUpdateException("Latest GitHub release has no APK asset.")
+
+    // The checksum is optional, but the announced size and any announced checksum must make sense.
+    private fun GitHubReleaseAsset.checkedSha256(): String? {
+        if (size !in 1..MAX_APK_SIZE_BYTES) {
+            throw AppUpdateException("Latest GitHub release has an invalid APK size.")
+        }
+        val sha256 = parseSha256(digest)
+        if (digest != null && sha256 == null) {
+            throw AppUpdateException("Latest GitHub release has invalid checksum metadata.")
+        }
+        return sha256
     }
 
     override suspend fun downloadApk(
@@ -234,6 +273,14 @@ internal interface GitHubReleaseApi {
     )
     @GET("repos/oliduc/TuneFlow/releases/latest")
     suspend fun latestRelease(): GitHubReleaseResponse
+
+    @Headers(
+        "Accept: application/vnd.github+json",
+        "X-GitHub-Api-Version: 2022-11-28",
+        "User-Agent: TuneFlow-Android",
+    )
+    @GET("repos/oliduc/TuneFlow/releases?per_page=50")
+    suspend fun recentReleases(): List<GitHubReleaseResponse>
 }
 
 internal data class GitHubReleaseResponse(
@@ -367,6 +414,7 @@ private const val GITHUB_API_BASE_URL = "https://api.github.com/"
 private const val GITHUB_DOWNLOAD_HOST = "github.com"
 private const val GITHUB_USER_AGENT = "TuneFlow-Android"
 private const val HTTP_NOT_FOUND = 404
+private const val BETA_TAG_PREFIX = "beta-"
 private const val APK_EXTENSION = ".apk"
 private const val APK_CONTENT_TYPE = "application/vnd.android.package-archive"
 private const val SHA_256 = "SHA-256"

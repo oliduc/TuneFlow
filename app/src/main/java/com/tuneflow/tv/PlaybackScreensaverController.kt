@@ -19,6 +19,7 @@ internal data class PlaybackScreensaverState(
     val lastUserActivityMs: Long,
     val playbackEligible: Boolean = false,
     val active: Boolean = false,
+    val selectedControl: FullScreenControl = FullScreenControl.PlayPause,
 )
 
 internal sealed interface PlaybackScreensaverEvent {
@@ -30,6 +31,9 @@ internal sealed interface PlaybackScreensaverEvent {
 
     /** The full screen button. */
     data object ShowRequested : PlaybackScreensaverEvent
+
+    /** Left or right on the remote control while the view is shown. */
+    data class SelectionMoved(val step: Int) : PlaybackScreensaverEvent
 }
 
 internal fun reducePlaybackScreensaverState(
@@ -40,7 +44,8 @@ internal fun reducePlaybackScreensaverState(
 ): PlaybackScreensaverState =
     when (event) {
         is PlaybackScreensaverEvent.UserActivity ->
-            state.copy(lastUserActivityMs = nowMs, active = false)
+            // Using the buttons keeps the view open; Back and other keys close it.
+            state.copy(lastUserActivityMs = nowMs, active = state.active && event.category.usesFullScreenControls)
         is PlaybackScreensaverEvent.PlaybackEligibilityChanged -> {
             when {
                 !event.eligible ->
@@ -53,17 +58,23 @@ internal fun reducePlaybackScreensaverState(
                     state.copy(
                         lastUserActivityMs = nowMs,
                         playbackEligible = true,
-                        active = false,
                     )
                 else -> state
             }
         }
         PlaybackScreensaverEvent.DeadlineReached -> {
             val idleLongEnough = timeoutMs != null && nowMs - state.lastUserActivityMs >= timeoutMs
-            state.copy(active = state.active || state.playbackEligible && idleLongEnough)
+            val appears = !state.active && state.playbackEligible && idleLongEnough
+            if (appears) state.copy(active = true, selectedControl = FullScreenControl.PlayPause) else state
         }
-        PlaybackScreensaverEvent.ShowRequested -> state.copy(lastUserActivityMs = nowMs, active = true)
+        PlaybackScreensaverEvent.ShowRequested ->
+            state.copy(lastUserActivityMs = nowMs, active = true, selectedControl = FullScreenControl.PlayPause)
+        is PlaybackScreensaverEvent.SelectionMoved ->
+            state.copy(selectedControl = state.selectedControl.moved(event.step))
     }
+
+private val UserInputCategory.usesFullScreenControls: Boolean
+    get() = this != UserInputCategory.Back && this != UserInputCategory.Keyboard
 
 internal class PlaybackScreensaverController(
     private val clock: MonotonicClock = SystemMonotonicClock,
@@ -87,6 +98,14 @@ internal class PlaybackScreensaverController(
 
     fun show() {
         update(PlaybackScreensaverEvent.ShowRequested)
+    }
+
+    fun moveSelection(step: Int) {
+        update(PlaybackScreensaverEvent.SelectionMoved(step))
+    }
+
+    fun dismiss() {
+        onUserActivity(UserInputCategory.Back)
     }
 
     fun remainingDelayMs(): Long? = timeoutMs?.let { (it - (clock.nowMs() - state.value.lastUserActivityMs)).coerceAtLeast(0L) }

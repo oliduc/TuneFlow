@@ -50,6 +50,20 @@ choisissez `beta` et confirmez.
 4. Après quelques minutes, la version apparaît dans
    [Releases](https://github.com/oliduc/TuneFlow/releases).
 
+## Les bêtas
+
+Chaque envoi sur la branche `beta` qui réussit les tests et contrôles publie automatiquement une
+préversion dans [Releases](https://github.com/oliduc/TuneFlow/releases). **TuneFlow Beta** ne se met à
+jour que vers ces préversions, et **TuneFlow** que vers les versions publiées à la main.
+
+La première fois, installez « tuneflow-tv-beta.apk » à la main depuis cette page. Ensuite :
+icône de profil en haut à gauche → **Rechercher une mise à jour**.
+
+Les bêtas utilisent la clé de signature de l'étape 1 dès que les quatre secrets existent. Sans eux,
+elles sont signées avec une clé d'essai que GitHub efface après une semaine sans compilation : il faut
+alors désinstaller la bêta avant d'installer la suivante. Il faut aussi la désinstaller une fois le
+jour où vous ajoutez les secrets.
+
 ## Première installation sur la Freebox
 
 1. Désinstallez l'ancienne application « TuneFlow » (« TuneFlow Beta » peut rester).

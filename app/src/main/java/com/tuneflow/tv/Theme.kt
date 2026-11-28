@@ -81,6 +81,9 @@ fun TuneFlowSafeArea(content: @Composable BoxScope.() -> Unit) {
     )
 }
 
+/** Size of the interface: three quarters of the Android default, to show more at once on a television. */
+const val TUNEFLOW_SCREEN_SCALE = 0.75f
+
 @Composable
 fun TuneFlowScaledContent(
     scaleFactor: Float,

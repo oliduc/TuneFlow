@@ -9,6 +9,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -72,7 +73,6 @@ import com.tuneflow.core.design.fingerTarget
 import com.tuneflow.core.design.tr
 import com.tuneflow.core.design.trMessage
 import com.tuneflow.core.network.PlaylistFavoriteStore
-import com.tuneflow.core.network.ScreenScaleOption
 import com.tuneflow.core.network.TrackFavoriteStore
 import com.tuneflow.core.player.PlaybackQueue
 import com.tuneflow.core.player.QueueItem
@@ -182,7 +182,7 @@ internal fun TuneFlowShellLayout(
                             shape = TuneFlowShapes.surface,
                         ),
             ) {
-                TuneFlowScaledContent(scaleFactor = ScreenScaleOption.Compact.factor) {
+                TuneFlowScaledContent(scaleFactor = TUNEFLOW_SCREEN_SCALE) {
                     Row(
                         modifier = Modifier.fillMaxSize().padding(compactOr(8.dp, 22.dp)),
                     ) {
@@ -274,13 +274,23 @@ internal fun TuneFlowShellLayout(
 
         if (screensaverActive) {
             TuneFlowImmersiveColors {
-                PlaybackScreensaverOverlay(
-                    playbackQueue = playbackQueue,
-                    playbackPositionMs = playbackPositionMs,
-                    lyricsState = lyricsState,
-                    premiumFeaturesEnabled = premiumFeaturesEnabled,
-                    currentTimeText = currentTimeText,
-                )
+                // A touch outside the buttons closes the view and never reaches the screen behind.
+                val dismiss = LocalFullScreenControls.current?.onDismiss
+                Box(
+                    modifier =
+                        Modifier.fillMaxSize().clickable(
+                            interactionSource = remember { MutableInteractionSource() },
+                            indication = null,
+                        ) { dismiss?.invoke() },
+                ) {
+                    PlaybackScreensaverOverlay(
+                        playbackQueue = playbackQueue,
+                        playbackPositionMs = playbackPositionMs,
+                        lyricsState = lyricsState,
+                        premiumFeaturesEnabled = premiumFeaturesEnabled,
+                        currentTimeText = currentTimeText,
+                    )
+                }
             }
         }
 

@@ -5,7 +5,9 @@ import com.tuneflow.core.network.TrackSummary
 import com.tuneflow.core.player.FLAC_AUDIO_MIME_TYPE
 import com.tuneflow.core.player.MPEG_AUDIO_MIME_TYPE
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class PlaybackStreamSelectionTest {
@@ -35,6 +37,29 @@ class PlaybackStreamSelectionTest {
         assertEquals("MP3", item.streamFormatLabel)
         assertEquals(MPEG_AUDIO_MIME_TYPE, item.streamMimeType)
         assertEquals(FLAC_AUDIO_MIME_TYPE, item.directStreamMimeType)
+    }
+
+    @Test
+    fun buttonShowsMp3ForAnMp3TrackAndCannotChangeIt() {
+        val track = track(contentType = "audio/mpeg", suffix = "mp3")
+
+        val item = track.toQueueItem(options, preferDirectWithFallback = true)
+
+        assertEquals("MP3", streamModeLabel(item, preferDirectWithFallback = true))
+        assertFalse(canChangeStreamFormat(item))
+    }
+
+    @Test
+    fun buttonShowsTheFormatActuallyPlayed() {
+        val track = track(contentType = "audio/flac", suffix = "flac")
+
+        val direct = track.toQueueItem(options, preferDirectWithFallback = true)
+        val converted = track.toQueueItem(options, preferDirectWithFallback = false)
+
+        assertEquals("FLAC", streamModeLabel(direct, preferDirectWithFallback = true))
+        assertEquals("MP3", streamModeLabel(converted, preferDirectWithFallback = false))
+        assertTrue(canChangeStreamFormat(direct))
+        assertTrue(canChangeStreamFormat(converted))
     }
 
     private fun track(

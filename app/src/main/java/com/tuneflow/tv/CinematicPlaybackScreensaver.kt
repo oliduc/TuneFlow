@@ -32,11 +32,13 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.tuneflow.core.design.LocalCompactScreen
 import com.tuneflow.core.design.LocalTuneFlowMotion
 import com.tuneflow.core.design.TuneFlowArtwork
 import com.tuneflow.core.design.TuneFlowShapes
 import com.tuneflow.core.design.tr
 import com.tuneflow.core.player.PlaybackQueue
+import com.tuneflow.core.player.QueueItem
 import com.tuneflow.feature.playback.LyricsRenderer
 import com.tuneflow.feature.playback.LyricsUiState
 import com.tuneflow.feature.playback.songProgress
@@ -74,14 +76,6 @@ internal fun CinematicPlaybackScreensaverOverlay(
                 },
             label = "ambient-offset-y",
         )
-    val durationMs = currentItem.durationMs.coerceAtLeast(0L)
-    val progress =
-        if (durationMs > 0L) {
-            (playbackPositionMs.toFloat() / durationMs.toFloat()).coerceIn(0f, 1f)
-        } else {
-            0f
-        }
-
     Box(modifier = Modifier.fillMaxSize().background(Color.Black)) {
         TuneFlowArtwork(
             model = currentItem.artUrl,
@@ -128,84 +122,32 @@ internal fun CinematicPlaybackScreensaverOverlay(
             modifier = Modifier.align(Alignment.TopEnd).padding(top = 44.dp, end = 56.dp),
         )
 
+        val compact = LocalCompactScreen.current
         Row(
             modifier =
                 Modifier
                     .fillMaxSize()
                     .offset(x = offsetX, y = offsetY)
-                    .padding(horizontal = 64.dp, vertical = 60.dp),
-            horizontalArrangement = Arrangement.spacedBy(56.dp),
+                    .padding(
+                        horizontal = if (compact) 32.dp else 64.dp,
+                        vertical = if (compact) 20.dp else 60.dp,
+                    ),
+            horizontalArrangement = Arrangement.spacedBy(if (compact) 24.dp else 56.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Column(
+            NowPlayingSummary(
+                item = currentItem,
+                positionMs = playbackPositionMs,
+                narrow = compact || lyrics != null,
                 modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.Center,
-            ) {
-                TuneFlowArtwork(
-                    model = currentItem.artUrl,
-                    contentDescription = currentItem.title,
-                    width = 286.dp,
-                    height = 286.dp,
-                    modifier = Modifier.size(286.dp).clip(TuneFlowShapes.artwork),
-                    contentScale = ContentScale.Crop,
-                    placeholderText = currentItem.title,
-                    fallbackPainterResId = R.drawable.ic_tuneflow_brand,
-                )
-                Spacer(modifier = Modifier.height(24.dp))
-                Text(
-                    text = currentItem.title,
-                    style = MaterialTheme.typography.displaySmall,
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.onSurface,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                Spacer(modifier = Modifier.height(8.dp))
-                Text(
-                    text = currentItem.artist,
-                    style = MaterialTheme.typography.titleLarge,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                currentItem.album.takeIf(String::isNotBlank)?.let { album ->
-                    Text(
-                        text = album,
-                        style = MaterialTheme.typography.bodyLarge,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                }
-                Spacer(modifier = Modifier.height(20.dp))
-                LinearProgressIndicator(
-                    progress = { progress },
-                    modifier = Modifier.fillMaxWidth().height(5.dp).clip(TuneFlowShapes.progressTrack),
-                    trackColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.52f),
-                )
-                Row(
-                    modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                ) {
-                    Text(
-                        text = ambientFormatTime(playbackPositionMs),
-                        style = MaterialTheme.typography.labelLarge,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                    Text(
-                        text = ambientFormatTime(durationMs),
-                        style = MaterialTheme.typography.labelLarge,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-            }
+            )
 
             if (lyrics != null) {
                 Column(
                     modifier =
                         Modifier
-                            .width(470.dp)
-                            .fillMaxHeight(0.84f)
+                            .width(if (compact) 300.dp else 470.dp)
+                            .fillMaxHeight(if (compact) 1f else 0.84f)
                             .clip(TuneFlowShapes.panel)
                             .background(Color.Black.copy(alpha = 0.30f))
                             .padding(24.dp),
@@ -227,6 +169,96 @@ internal fun CinematicPlaybackScreensaverOverlay(
                 }
             }
         }
+    }
+}
+
+/** The cover with the song beside it, then the progress bar and the playback buttons. */
+@Composable
+private fun NowPlayingSummary(
+    item: QueueItem,
+    positionMs: Long,
+    narrow: Boolean,
+    modifier: Modifier = Modifier,
+) {
+    val compact = LocalCompactScreen.current
+    val artSize =
+        when {
+            compact -> 140.dp
+            narrow -> 220.dp
+            else -> 320.dp
+        }
+    val durationMs = item.durationMs.coerceAtLeast(0L)
+    Column(modifier = modifier, verticalArrangement = Arrangement.Center) {
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(if (compact) 20.dp else 32.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            TuneFlowArtwork(
+                model = item.artUrl,
+                contentDescription = item.title,
+                width = artSize,
+                height = artSize,
+                modifier = Modifier.size(artSize).clip(TuneFlowShapes.artwork),
+                contentScale = ContentScale.Crop,
+                placeholderText = item.title,
+                fallbackPainterResId = R.drawable.ic_tuneflow_brand,
+            )
+            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(
+                    text = item.title,
+                    style =
+                        if (narrow) {
+                            MaterialTheme.typography.headlineMedium
+                        } else {
+                            MaterialTheme.typography.displaySmall
+                        },
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    maxLines = 3,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Text(
+                    text = item.artist,
+                    style = MaterialTheme.typography.titleLarge,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                item.album.takeIf(String::isNotBlank)?.let { album ->
+                    Text(
+                        text = album,
+                        style = MaterialTheme.typography.bodyLarge,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+            }
+        }
+        Spacer(modifier = Modifier.height(if (compact) 12.dp else 28.dp))
+        LinearProgressIndicator(
+            progress = { songProgress(positionMs, durationMs) },
+            modifier = Modifier.fillMaxWidth().height(5.dp).clip(TuneFlowShapes.progressTrack),
+            trackColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.52f),
+        )
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
+        ) {
+            Text(
+                text = ambientFormatTime(positionMs),
+                style = MaterialTheme.typography.labelLarge,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            Text(
+                text = ambientFormatTime(durationMs),
+                style = MaterialTheme.typography.labelLarge,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        FullScreenControlsRow(
+            modifier = Modifier.align(Alignment.CenterHorizontally).padding(top = if (compact) 8.dp else 16.dp),
+        )
     }
 }
 

@@ -37,6 +37,7 @@ Environment variables also supported:
   SIGNING_KEY_PASSWORD
   OUTPUT_PATH
   VERSION_NAME            Version to build, for example 1.9.0
+  BETA_NUMBER             Number of a published beta, for example 12 (beta builds only).
 
 Example:
   scripts/build-local-release.sh
@@ -135,10 +136,15 @@ fi
 version_args=()
 if [[ -n "${VERSION_NAME:-}" ]]; then
     IFS='.' read -r major minor patch <<<"$VERSION_NAME"
-    version_args=(
-        "-PtuneFlowVersionName=$VERSION_NAME"
-        "-PtuneFlowVersionCode=$((major * 1000000 + minor * 1000 + patch))"
-    )
+    version_code=$((major * 1000000 + minor * 1000 + patch))
+    version_args=("-PtuneFlowVersionName=$VERSION_NAME")
+    if [[ "$stable_build" != "true" && -n "${BETA_NUMBER:-}" ]]; then
+        # Android only installs an update whose code is higher: each beta counts upwards,
+        # above the codes of the betas built before they were numbered.
+        version_code=$((2000000 + BETA_NUMBER))
+        version_args+=("-PtuneFlowBetaNumber=$BETA_NUMBER")
+    fi
+    version_args+=("-PtuneFlowVersionCode=$version_code")
 fi
 
 ./gradlew "$build_task" ${version_args[@]+"${version_args[@]}"} --stacktrace

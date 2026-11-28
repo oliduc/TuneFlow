@@ -6,24 +6,23 @@ import org.junit.Test
 
 class ScreensaverInputPolicyTest {
     @Test
-    fun firstNavigationSelectBackAndKeyboardWakeEventIsConsumed() {
-        listOf(
-            KeyEvent.KEYCODE_DPAD_UP,
-            KeyEvent.KEYCODE_DPAD_CENTER,
-            KeyEvent.KEYCODE_BACK,
-            KeyEvent.KEYCODE_A,
-        ).forEach { keyCode ->
-            assertEquals(
-                ScreensaverKeyAction.WakeAndConsume,
-                resolveScreensaverKeyAction(screensaverActive = true, keyCode = keyCode),
-            )
+    fun remoteKeysDriveTheButtonsAndOtherKeysClose() {
+        mapOf(
+            KeyEvent.KEYCODE_DPAD_LEFT to ScreensaverKeyAction.SelectPrevious,
+            KeyEvent.KEYCODE_DPAD_RIGHT to ScreensaverKeyAction.SelectNext,
+            KeyEvent.KEYCODE_DPAD_CENTER to ScreensaverKeyAction.Activate,
+            KeyEvent.KEYCODE_DPAD_UP to ScreensaverKeyAction.Consume,
+            KeyEvent.KEYCODE_BACK to ScreensaverKeyAction.CloseAndConsume,
+            KeyEvent.KEYCODE_A to ScreensaverKeyAction.CloseAndConsume,
+        ).forEach { (keyCode, action) ->
+            assertEquals(action, resolveScreensaverKeyAction(screensaverActive = true, keyCode = keyCode))
         }
     }
 
     @Test
-    fun mediaWakeEventStillDispatchesPlaybackAction() {
+    fun mediaKeyStillDispatchesPlaybackAction() {
         assertEquals(
-            ScreensaverKeyAction.WakeAndDispatchMedia,
+            ScreensaverKeyAction.DispatchMedia,
             resolveScreensaverKeyAction(true, KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE),
         )
         assertEquals(MediaPlaybackAction.Toggle, resolveMediaPlaybackAction(KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE))

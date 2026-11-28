@@ -6,24 +6,18 @@ import org.junit.Test
 
 class AppAboutDialogTest {
     @Test
-    fun stableBuildReportsAvailableUpdate() {
+    fun updateStatusReportsAvailableUpdate() {
         assertEquals(
             "Update 1.3.0 is available.",
-            aboutUpdateStatus(
-                state = AppUpdateCheckUiState.Complete(RELEASE, updateAvailable = true),
-                updatesEnabled = true,
-            ),
+            aboutUpdateStatus(AppUpdateCheckUiState.Complete(RELEASE, updateAvailable = true)),
         )
     }
 
     @Test
-    fun betaBuildExplainsManualUpdates() {
+    fun updateStatusReportsUpToDate() {
         assertEquals(
-            "Latest stable release: 1.3.0. Beta builds update manually.",
-            aboutUpdateStatus(
-                state = AppUpdateCheckUiState.Complete(RELEASE, updateAvailable = true),
-                updatesEnabled = false,
-            ),
+            "TuneFlow is up to date. Latest version: 1.3.0.",
+            aboutUpdateStatus(AppUpdateCheckUiState.Complete(RELEASE, updateAvailable = false)),
         )
     }
 

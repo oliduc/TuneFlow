@@ -144,6 +144,87 @@ class AppUpdateRepositoryTest {
         }
 
     @Test
+    fun betaChannel_picksTheHighestBetaAndIgnoresStableReleases() =
+        runTest {
+            val server = MockWebServer()
+            server.enqueue(
+                MockResponse().setBody(
+                    listOf(
+                        releaseJson("v2.0.0", prerelease = false),
+                        releaseJson("beta-1.9.0-beta.9", prerelease = true),
+                        releaseJson("beta-1.9.0-beta.12", prerelease = true),
+                        releaseJson("nightly", prerelease = true),
+                    ).joinToString(prefix = "[", postfix = "]"),
+                ),
+            )
+            server.start()
+            try {
+                val client = OkHttpClient()
+                val repository =
+                    GitHubAppUpdateRepository(
+                        api = createGitHubReleaseApi(server.url("/").toString(), client),
+                        client = client,
+                        channel = UpdateChannel.Beta,
+                    )
+
+                val release = repository.latestRelease()
+
+                assertEquals("1.9.0-beta.12", release.version)
+                assertEquals("/repos/oliduc/TuneFlow/releases?per_page=50", server.takeRequest().path)
+            } finally {
+                server.shutdown()
+            }
+        }
+
+    @Test
+    fun betaChannel_reportsThatNoBetaIsPublished() =
+        runTest {
+            val server = MockWebServer()
+            server.enqueue(MockResponse().setBody("[" + releaseJson("v2.0.0", prerelease = false) + "]"))
+            server.start()
+            try {
+                val client = OkHttpClient()
+                val repository =
+                    GitHubAppUpdateRepository(
+                        api = createGitHubReleaseApi(server.url("/").toString(), client),
+                        client = client,
+                        channel = UpdateChannel.Beta,
+                    )
+
+                try {
+                    repository.latestRelease()
+                    fail("Expected a list without any beta to be reported")
+                } catch (_: NoPublishedReleaseException) {
+                    // Expected: a stable release is never offered to a beta application.
+                }
+            } finally {
+                server.shutdown()
+            }
+        }
+
+    private fun releaseJson(
+        tag: String,
+        prerelease: Boolean,
+    ): String =
+        """
+        {
+          "tag_name": "$tag",
+          "draft": false,
+          "prerelease": $prerelease,
+          "body": null,
+          "assets": [
+            {
+              "name": "tuneflow-tv-beta.apk",
+              "content_type": "application/vnd.android.package-archive",
+              "browser_download_url": "https://github.com/oliduc/TuneFlow/releases/download/$tag/tuneflow-tv-beta.apk",
+              "size": 2048,
+              "digest": null
+            }
+          ]
+        }
+        """.trimIndent()
+
+    @Test
     fun copyAndVerifyApk_rejectsCorruptDownload() {
         val destination = File.createTempFile("tuneflow-update", ".apk")
         try {

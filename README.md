@@ -58,7 +58,7 @@ TuneFlow checks the latest stable GitHub release on every fresh app launch and o
 
 The installed version is shown below the clock in the navigation rail. Focus the profile badge and press or hold Select to open **About TuneFlow**, where the app shows your signed-in account details, build channel, package, latest release changelog, a **Log Out** button, and a **Check for Updates** button.
 
-Local release testing uses a separate `TuneFlow Beta` package, launcher name, and badged icon/banner. Build it with `scripts/build-local-release.sh`; it can be installed beside stable TuneFlow without replacing stable app data. Automatic stable-release installation is disabled in this local beta package, but its About panel can check and display the latest stable release.
+Release testing uses a separate `TuneFlow Beta` package, launcher name, and badged icon/banner; it can be installed beside stable TuneFlow without replacing stable app data. Each push to the `beta` branch that passes the checks is published as a GitHub prerelease. TuneFlow Beta only updates to those betas, and stable TuneFlow only to stable releases. A local build is made with `scripts/build-local-release.sh`.
 
 ## Login
 

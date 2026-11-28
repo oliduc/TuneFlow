@@ -44,7 +44,7 @@ class PlaybackScreensaverControllerTest {
     }
 
     @Test
-    fun eachInputCategoryResetsTimerAndDismissesImmediately() {
+    fun eachInputResetsTheTimerAndOnlyBackOrKeyboardCloses() {
         UserInputCategory.entries.forEach { category ->
             val clock = FakeMonotonicClock()
             val controller = PlaybackScreensaverController(clock)
@@ -56,9 +56,33 @@ class PlaybackScreensaverControllerTest {
             clock.now += 1L
             controller.onUserActivity(category)
 
-            assertFalse(controller.state.value.active)
+            val closes = category == UserInputCategory.Back || category == UserInputCategory.Keyboard
+            assertEquals(!closes, controller.state.value.active)
             assertEquals(clock.now, controller.state.value.lastUserActivityMs)
         }
+    }
+
+    @Test
+    fun selectionStaysWithinTheButtonsAndStartsOnPlayPause() {
+        val controller = PlaybackScreensaverController(FakeMonotonicClock())
+        controller.show()
+
+        repeat(5) { controller.moveSelection(1) }
+        assertEquals(FullScreenControl.Next, controller.state.value.selectedControl)
+
+        controller.dismiss()
+        controller.show()
+        assertEquals(FullScreenControl.PlayPause, controller.state.value.selectedControl)
+    }
+
+    @Test
+    fun buttonKeepsTheViewOpenWhenPlaybackBecomesEligible() {
+        val controller = PlaybackScreensaverController(FakeMonotonicClock())
+        controller.show()
+
+        controller.onPlaybackEligibilityChanged(true)
+
+        assertTrue(controller.state.value.active)
     }
 
     @Test

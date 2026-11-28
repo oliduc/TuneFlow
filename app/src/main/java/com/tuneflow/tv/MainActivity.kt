@@ -22,7 +22,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -56,12 +55,12 @@ import com.tuneflow.core.network.MotionPreference
 import com.tuneflow.core.network.PlaybackPreferencesStore
 import com.tuneflow.core.network.PlaylistFavoriteStore
 import com.tuneflow.core.network.PlaylistUsageStore
-import com.tuneflow.core.network.ScreenScaleOption
 import com.tuneflow.core.network.SearchHistoryStore
 import com.tuneflow.core.network.SessionStore
 import com.tuneflow.core.network.ThemePreferencesStore
 import com.tuneflow.core.network.TrackFavoriteStore
 import com.tuneflow.core.network.TrackStreamOptions
+import com.tuneflow.core.network.UpdateChannel
 import com.tuneflow.core.player.FLAC_AUDIO_MIME_TYPE
 import com.tuneflow.core.player.MPEG_AUDIO_MIME_TYPE
 import com.tuneflow.core.player.PlaybackQueue
@@ -92,12 +91,10 @@ class MainActivity : ComponentActivity() {
     private val userActivityEvents = MutableSharedFlow<UserInputCategory>(extraBufferCapacity = 32)
     private val wakeConsumedKeyCodes = mutableSetOf<Int>()
     private val videoConsumedKeyCodes = mutableSetOf<Int>()
-    private var consumeWakeTouchGesture = false
     private var videoMediaKeyHandler: ((Int) -> Boolean)? = null
     private var isExternalUpdateFlowInProgress = false
 
-    @Volatile
-    private var screensaverActive = false
+    private val screensaver = PlaybackScreensaverController()
 
     @Suppress("CyclomaticComplexMethod", "LongMethod")
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -122,12 +119,14 @@ class MainActivity : ComponentActivity() {
         val scrobbleReporter = NavidromeScrobbleReporter(sessionStore)
         val appUpdateCoordinator =
             AppUpdateCoordinator(
-                repository = AppUpdateRepositoryFactory.create(),
+                repository =
+                    AppUpdateRepositoryFactory.create(
+                        if (BuildConfig.BETA_CHANNEL) UpdateChannel.Beta else UpdateChannel.Stable,
+                    ),
                 promptStore = SharedPreferencesAppUpdatePromptStore(applicationContext),
                 updateCacheDirectory = File(cacheDir, "updates"),
                 currentVersion = BuildConfig.VERSION_NAME,
                 scope = lifecycleScope,
-                updatesEnabled = BuildConfig.APP_UPDATE_ENABLED,
             )
         playerManager = PlayerGraph.get(applicationContext)
         playerManager.setScrobbleReporter(scrobbleReporter)
@@ -181,7 +180,7 @@ class MainActivity : ComponentActivity() {
                             versionName = BuildConfig.VERSION_NAME,
                             versionCode = BuildConfig.VERSION_CODE,
                             applicationId = BuildConfig.APPLICATION_ID,
-                            channel = if (BuildConfig.APP_UPDATE_ENABLED) "Stable" else "Beta",
+                            channel = if (BuildConfig.BETA_CHANNEL) "Beta" else "Stable",
                         )
                     }
                 val installPermissionLauncher =
@@ -200,7 +199,6 @@ class MainActivity : ComponentActivity() {
                         browseRepository.synchronizeSession(session)
                     }
                 }
-                val screenScaleOption = ScreenScaleOption.Compact
 
                 if (!authState.isLoggedIn) {
                     TuneFlowChromeColors {
@@ -208,7 +206,7 @@ class MainActivity : ComponentActivity() {
                             viewModel = authViewModel,
                             logoResId = R.drawable.ic_tuneflow_brand,
                             backgroundResId = R.drawable.login_background,
-                            screenScaleFactor = screenScaleOption.factor,
+                            screenScaleFactor = TUNEFLOW_SCREEN_SCALE,
                         )
                     }
                 } else {
@@ -225,7 +223,7 @@ class MainActivity : ComponentActivity() {
                         scrobbleReporter = scrobbleReporter,
                         videoOverlayHost = videoOverlayHost,
                         userActivityEvents = userActivityEvents,
-                        onScreensaverActiveChanged = { screensaverActive = it },
+                        screensaver = screensaver,
                         onVideoMediaKeyHandlerChanged = { videoMediaKeyHandler = it },
                         appVersionName = BuildConfig.VERSION_NAME,
                         onOpenAbout = { showAboutDialog = true },
@@ -239,7 +237,6 @@ class MainActivity : ComponentActivity() {
                         accountUsername = currentSession?.username,
                         accountServerUrl = currentSession?.serverUrl,
                         updateCheckState = updateCheckState,
-                        updatesEnabled = BuildConfig.APP_UPDATE_ENABLED,
                         onCheckForUpdates = appUpdateCoordinator::checkNow,
                         onLogout = {
                             showAboutDialog = false
@@ -268,12 +265,6 @@ class MainActivity : ComponentActivity() {
                         onCancelTheme = {
                             previewThemeId = null
                             showSettingsDialog = false
-                        },
-                        currentScreenScale = screenScaleOption,
-                        onScreenScaleSelected = { scale ->
-                            lifecycleScope.launch {
-                                playbackPreferencesStore.setScreenScale(scale)
-                            }
                         },
                         currentMotionPreference = motionPreference,
                         onMotionPreferenceSelected = { preference ->
@@ -375,32 +366,50 @@ class MainActivity : ComponentActivity() {
             event.action != KeyEvent.ACTION_DOWN -> super.dispatchKeyEvent(event)
             else -> {
                 userActivityEvents.tryEmit(classifyUserInput(event.keyCode))
-                when (resolveScreensaverKeyAction(screensaverActive, event.keyCode)) {
-                    ScreensaverKeyAction.RecordAndDispatch -> dispatchVideoMediaKeyOrSystem(event)
-                    ScreensaverKeyAction.WakeAndConsume -> {
-                        screensaverActive = false
-                        wakeConsumedKeyCodes += event.keyCode
-                        true
-                    }
-                    ScreensaverKeyAction.WakeAndDispatchMedia -> {
-                        screensaverActive = false
-                        if (videoMediaKeyHandler?.invoke(event.keyCode) == true) {
-                            videoConsumedKeyCodes += event.keyCode
-                            true
-                        } else if (handleScreensaverMediaKey(event.keyCode)) {
-                            wakeConsumedKeyCodes += event.keyCode
-                            true
-                        } else {
-                            super.dispatchKeyEvent(event)
-                        }
-                    }
-                }
+                handleKeyDown(event)
             }
         }
     }
 
+    private fun handleKeyDown(event: KeyEvent): Boolean {
+        val state = screensaver.state.value
+        return when (val action = resolveScreensaverKeyAction(state.active, event.keyCode)) {
+            ScreensaverKeyAction.RecordAndDispatch -> dispatchVideoMediaKeyOrSystem(event)
+            ScreensaverKeyAction.DispatchMedia -> dispatchFullScreenMediaKey(event)
+            else -> {
+                applyFullScreenKey(action, state.selectedControl)
+                wakeConsumedKeyCodes += event.keyCode
+                true
+            }
+        }
+    }
+
+    private fun applyFullScreenKey(
+        action: ScreensaverKeyAction,
+        selected: FullScreenControl,
+    ) {
+        when (action) {
+            ScreensaverKeyAction.CloseAndConsume -> screensaver.dismiss()
+            ScreensaverKeyAction.SelectPrevious -> screensaver.moveSelection(-1)
+            ScreensaverKeyAction.SelectNext -> screensaver.moveSelection(1)
+            ScreensaverKeyAction.Activate -> performFullScreenControl(selected, playerManager, screensaver)
+            else -> Unit
+        }
+    }
+
+    @SuppressLint("RestrictedApi")
+    private fun dispatchFullScreenMediaKey(event: KeyEvent): Boolean =
+        if (videoMediaKeyHandler?.invoke(event.keyCode) == true) {
+            videoConsumedKeyCodes += event.keyCode
+            true
+        } else if (handleScreensaverMediaKey(event.keyCode)) {
+            wakeConsumedKeyCodes += event.keyCode
+            true
+        } else {
+            super.dispatchKeyEvent(event)
+        }
+
     private fun monitorAppUpdates(appUpdateCoordinator: AppUpdateCoordinator) {
-        if (!BuildConfig.APP_UPDATE_ENABLED) return
         lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.STARTED) {
                 appUpdateCoordinator.monitor()
@@ -408,26 +417,10 @@ class MainActivity : ComponentActivity() {
         }
     }
 
-    override fun dispatchTouchEvent(event: MotionEvent): Boolean =
-        when {
-            consumeWakeTouchGesture -> {
-                if (event.actionMasked == MotionEvent.ACTION_UP || event.actionMasked == MotionEvent.ACTION_CANCEL) {
-                    consumeWakeTouchGesture = false
-                }
-                true
-            }
-            event.actionMasked != MotionEvent.ACTION_DOWN -> super.dispatchTouchEvent(event)
-            else -> {
-                userActivityEvents.tryEmit(UserInputCategory.Touch)
-                if (screensaverActive) {
-                    screensaverActive = false
-                    consumeWakeTouchGesture = true
-                    true
-                } else {
-                    super.dispatchTouchEvent(event)
-                }
-            }
-        }
+    override fun dispatchTouchEvent(event: MotionEvent): Boolean {
+        if (event.actionMasked == MotionEvent.ACTION_DOWN) userActivityEvents.tryEmit(UserInputCategory.Touch)
+        return super.dispatchTouchEvent(event)
+    }
 
     private fun handleScreensaverMediaKey(keyCode: Int): Boolean =
         when (resolveMediaPlaybackAction(keyCode)) {
@@ -585,6 +578,15 @@ internal fun com.tuneflow.core.network.TrackSummary.toQueueItem(
     )
 }
 
+/** The format actually played, which differs from the preference for an MP3 track or after a fallback. */
+internal fun streamModeLabel(
+    item: QueueItem?,
+    preferDirectWithFallback: Boolean,
+): String = item?.streamFormatLabel ?: if (preferDirectWithFallback) "FLAC" else "MP3"
+
+/** An MP3 original has no other format to offer: the button then leaves the preference alone. */
+internal fun canChangeStreamFormat(item: QueueItem?): Boolean = item?.directStreamFormatLabel != "MP3"
+
 private fun com.tuneflow.core.network.TrackSummary.directStreamMimeType(): String? {
     val normalizedContentType = contentType?.trim()?.lowercase(Locale.ROOT)
     return when (normalizedContentType) {
@@ -666,7 +668,6 @@ private fun rememberPlaybackScreensaverState(
     playbackState: com.tuneflow.feature.playback.NowPlayingUiState,
     videoVisible: Boolean,
     userActivityEvents: Flow<UserInputCategory>,
-    onActiveChanged: (Boolean) -> Unit,
     controller: PlaybackScreensaverController,
 ): PlaybackScreensaverState {
     val context = LocalContext.current
@@ -675,21 +676,11 @@ private fun rememberPlaybackScreensaverState(
         initialValue = FullScreenDelay.OneMinute,
     )
     val state by controller.state.collectAsStateWithLifecycle()
+    // Once shown, the view stays during a pause so that playback can be resumed from it.
     val playbackEligible =
         !videoVisible &&
             playbackState.queue.currentItem != null &&
-            (
-                playbackState.isPlaying ||
-                    (state.active && playbackState.playbackStatus.expectedToPlay)
-            )
-
-    SideEffect {
-        onActiveChanged(state.active)
-    }
-
-    DisposableEffect(Unit) {
-        onDispose { onActiveChanged(false) }
-    }
+            (playbackState.isPlaying || state.active)
 
     LaunchedEffect(userActivityEvents) {
         userActivityEvents.collect { category -> controller.onUserActivity(category) }
@@ -758,7 +749,7 @@ private fun TuneFlowShell(
     scrobbleReporter: com.tuneflow.core.player.ScrobbleReporter,
     videoOverlayHost: FrameLayout,
     userActivityEvents: Flow<UserInputCategory>,
-    onScreensaverActiveChanged: (Boolean) -> Unit,
+    screensaver: PlaybackScreensaverController,
     onVideoMediaKeyHandlerChanged: (((Int) -> Boolean)?) -> Unit,
     appVersionName: String,
     onOpenAbout: () -> Unit,
@@ -810,14 +801,12 @@ private fun TuneFlowShell(
         }
         onDispose { onVideoMediaKeyHandlerChanged(null) }
     }
-    val screensaver = remember { PlaybackScreensaverController() }
     val screensaverState =
         rememberPlaybackScreensaverState(
             controller = screensaver,
             playbackState = playbackState,
             videoVisible = videoState.hasVisiblePlayer,
             userActivityEvents = userActivityEvents,
-            onActiveChanged = onScreensaverActiveChanged,
         )
     ObserveVideoLifecycle(videoViewModel)
     val session by sessionStore.sessionFlow.collectAsStateWithLifecycle(initialValue = null)
@@ -894,6 +883,7 @@ private fun TuneFlowShell(
     )
 
     fun cycleStreamMode() {
+        if (!canChangeStreamFormat(playbackState.queue.currentItem)) return
         scope.launch {
             cyclePlaybackStreamMode(
                 queue = playbackState.queue,
@@ -952,7 +942,17 @@ private fun TuneFlowShell(
     val showFullScreen = {
         if (playbackState.queue.currentItem != null && !videoState.hasVisiblePlayer) screensaver.show()
     }
-    CompositionLocalProvider(LocalFullScreenRequest provides showFullScreen) {
+    val fullScreenControls =
+        FullScreenControlsState(
+            selected = screensaverState.selectedControl,
+            isPlaying = playbackState.isPlaying,
+            onControl = { control -> performFullScreenControl(control, playerManager, screensaver) },
+            onDismiss = screensaver::dismiss,
+        )
+    CompositionLocalProvider(
+        LocalFullScreenRequest provides showFullScreen,
+        LocalFullScreenControls provides fullScreenControls,
+    ) {
         TuneFlowShellLayout(
             currentSection = shellState.currentSection,
             currentDestination = shellState.currentDestination,
@@ -981,7 +981,7 @@ private fun TuneFlowShell(
             videoOverlayHost = videoOverlayHost,
             preselectedPlaylistId = shellState.preselectedPlaylistId,
             focusRestoreTarget = shellState.pendingFocusRestore,
-            streamModeLabel = if (preferDirectWithFallback) "FLAC" else "MP3",
+            streamModeLabel = streamModeLabel(playbackState.queue.currentItem, preferDirectWithFallback),
             autoFocusNowPlayingTransport = shellState.autoFocusNowPlayingTransport,
             onSectionSelected = navigationActions::openSection,
             onNowPlaying = navigationActions::openNowPlaying,

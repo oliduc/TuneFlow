@@ -39,7 +39,7 @@ android {
         versionCode = tuneFlowVersionCode
         versionName = tuneFlowVersionName
 
-        buildConfigField("boolean", "APP_UPDATE_ENABLED", "true")
+        buildConfigField("boolean", "BETA_CHANNEL", "false")
         buildConfigField("boolean", "PREMIUM_FEATURES_ENABLED", "true")
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
@@ -91,11 +91,17 @@ android {
         create("betaRelease") {
             initWith(getByName("release"))
             applicationIdSuffix = ".beta"
-            versionNameSuffix = "-beta"
-            signingConfig = signingConfigs.getByName("debug")
+            // "-beta.12" for a published beta, so that the application can tell a newer one apart.
+            versionNameSuffix =
+                "-beta" + providers.gradleProperty("tuneFlowBetaNumber").map { ".$it" }.getOrElse("")
+            // The personal key when it is provided, otherwise the test key of the machine.
+            signingConfig =
+                signingConfigs.getByName(
+                    if (System.getenv("SIGNING_STORE_FILE").isNullOrBlank()) "debug" else "release",
+                )
             matchingFallbacks += listOf("release")
             resValue("string", "app_name", "TuneFlow Beta")
-            buildConfigField("boolean", "APP_UPDATE_ENABLED", "false")
+            buildConfigField("boolean", "BETA_CHANNEL", "true")
         }
     }
 

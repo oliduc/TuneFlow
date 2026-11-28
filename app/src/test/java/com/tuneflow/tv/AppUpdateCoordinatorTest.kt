@@ -54,7 +54,7 @@ class AppUpdateCoordinatorTest {
         }
 
     @Test
-    fun manualBetaCheckBypassesThrottleAndSnoozeWithoutOfferingStableApk() =
+    fun manualCheckBypassesThrottleAndSnooze() =
         runTest {
             val repository = FakeUpdateRepository(RELEASE)
             val store =
@@ -62,16 +62,13 @@ class AppUpdateCoordinatorTest {
                     recordSuccessfulCheck(999L)
                     snooze(10_000L)
                 }
-            val coordinator = coordinator(repository, store, nowMs = 1_000L, updatesEnabled = false)
+            val coordinator = coordinator(repository, store, nowMs = 1_000L)
 
             coordinator.checkNow()
             runCurrent()
 
             assertEquals(1, repository.checkCount)
-            assertEquals(AppUpdateUiState.Hidden, coordinator.state.value)
-            val result = coordinator.checkState.value as AppUpdateCheckUiState.Complete
-            assertEquals(RELEASE, result.release)
-            assertTrue(result.updateAvailable)
+            assertTrue(coordinator.state.value is AppUpdateUiState.Available)
         }
 
     @Test
@@ -159,13 +156,11 @@ class AppUpdateCoordinatorTest {
         repository: AppUpdateRepository,
         store: AppUpdatePromptStore,
         nowMs: Long,
-        updatesEnabled: Boolean = true,
-    ): AppUpdateCoordinator = coordinator(repository, store, updatesEnabled) { nowMs }
+    ): AppUpdateCoordinator = coordinator(repository, store) { nowMs }
 
     private fun kotlinx.coroutines.test.TestScope.coordinator(
         repository: AppUpdateRepository,
         store: AppUpdatePromptStore,
-        updatesEnabled: Boolean = true,
         currentTimeMs: () -> Long,
     ): AppUpdateCoordinator =
         AppUpdateCoordinator(
@@ -174,7 +169,6 @@ class AppUpdateCoordinatorTest {
             updateCacheDirectory = File(System.getProperty("java.io.tmpdir"), "tuneflow-update-test"),
             currentVersion = "1.2.0",
             scope = backgroundScope,
-            updatesEnabled = updatesEnabled,
             currentTimeMs = currentTimeMs,
         )
 }

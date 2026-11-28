@@ -59,7 +59,6 @@ internal data class AppBuildInfo(
 internal fun AppAboutDialog(
     buildInfo: AppBuildInfo,
     updateCheckState: AppUpdateCheckUiState,
-    updatesEnabled: Boolean,
     onCheckForUpdates: () -> Unit,
     onDismiss: () -> Unit,
     accountUsername: String? = null,
@@ -150,7 +149,7 @@ internal fun AppAboutDialog(
                         AppAccountDetails(accountUsername, accountServerUrl)
                     }
                     Text(
-                        text = aboutUpdateStatus(updateCheckState, updatesEnabled),
+                        text = aboutUpdateStatus(updateCheckState),
                         style = MaterialTheme.typography.bodyLarge,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
@@ -256,7 +255,7 @@ private fun LatestReleaseNotes(updateCheckState: AppUpdateCheckUiState) {
     val notes = release.releaseNotes
     if (notes.isNullOrBlank()) {
         Text(
-            text = tr("No changelog was published for the latest stable release."),
+            text = tr("No changelog was published for this version."),
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
@@ -275,18 +274,14 @@ internal fun aboutLogoutConfirmationMessage(accountUsername: String?): String =
         tr("Are you sure you want to log out? Playback will stop and you will return to the sign-in screen.")
     }
 
-internal fun aboutUpdateStatus(
-    state: AppUpdateCheckUiState,
-    updatesEnabled: Boolean,
-): String =
+internal fun aboutUpdateStatus(state: AppUpdateCheckUiState): String =
     when (state) {
         AppUpdateCheckUiState.Idle -> tr("Latest release has not been checked yet.")
-        AppUpdateCheckUiState.Checking -> tr("Checking the latest stable GitHub release…")
+        AppUpdateCheckUiState.Checking -> tr("Checking the latest GitHub release…")
         is AppUpdateCheckUiState.Failed -> trMessage(state.message)
         is AppUpdateCheckUiState.Complete ->
             when {
-                !updatesEnabled -> tr("Latest stable release: {0}. Beta builds update manually.", state.release.version)
                 state.updateAvailable -> tr("Update {0} is available.", state.release.version)
-                else -> tr("TuneFlow is up to date. Latest stable release: {0}.", state.release.version)
+                else -> tr("TuneFlow is up to date. Latest version: {0}.", state.release.version)
             }
     }

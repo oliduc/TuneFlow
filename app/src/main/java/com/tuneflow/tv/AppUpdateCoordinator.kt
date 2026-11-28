@@ -95,7 +95,6 @@ internal class AppUpdateCoordinator(
     private val updateCacheDirectory: File,
     private val currentVersion: String,
     private val scope: CoroutineScope,
-    private val updatesEnabled: Boolean = true,
     private val currentTimeMs: () -> Long = System::currentTimeMillis,
 ) {
     private val mutableState = MutableStateFlow<AppUpdateUiState>(AppUpdateUiState.Hidden)
@@ -185,7 +184,6 @@ internal class AppUpdateCoordinator(
         userInitiated: Boolean,
     ) {
         if (
-            updatesEnabled &&
             updateAvailable &&
             mutableState.value == AppUpdateUiState.Hidden &&
             (userInitiated || release.version !in promptedVersions)
