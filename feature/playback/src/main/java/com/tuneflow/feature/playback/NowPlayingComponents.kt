@@ -68,6 +68,7 @@ import com.tuneflow.core.design.TuneFlowActionSurface
 import com.tuneflow.core.design.TuneFlowArtwork
 import com.tuneflow.core.design.TuneFlowShapes
 import com.tuneflow.core.design.animateTuneFlowFocusScale
+import com.tuneflow.core.design.focusOutline
 import com.tuneflow.core.design.tr
 import com.tuneflow.core.design.trMessage
 import com.tuneflow.core.network.TrackFavoriteState
@@ -571,16 +572,7 @@ private fun VideoPreferenceToggleButton(
                         MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.22f)
                     },
                 )
-                .border(
-                    width = if (focused) 2.dp else 1.dp,
-                    color =
-                        if (focused) {
-                            MaterialTheme.colorScheme.primary
-                        } else {
-                            MaterialTheme.colorScheme.outline.copy(alpha = 0.20f)
-                        },
-                    shape = TuneFlowShapes.button,
-                )
+                .focusOutline(focused, TuneFlowShapes.button, restingColor = MaterialTheme.colorScheme.outline.copy(alpha = 0.20f))
                 .semantics(mergeDescendants = true) {
                     contentDescription = tr("Prefer videos in playlist")
                     stateDescription = if (checked) tr("On") else tr("Off")

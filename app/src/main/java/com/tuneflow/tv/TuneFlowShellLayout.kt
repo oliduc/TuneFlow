@@ -69,7 +69,9 @@ import com.tuneflow.core.design.TuneFlowChromeColors
 import com.tuneflow.core.design.TuneFlowImmersiveColors
 import com.tuneflow.core.design.TuneFlowShapes
 import com.tuneflow.core.design.compactOr
+import com.tuneflow.core.design.currentPageBar
 import com.tuneflow.core.design.fingerTarget
+import com.tuneflow.core.design.focusOutline
 import com.tuneflow.core.design.tr
 import com.tuneflow.core.design.trMessage
 import com.tuneflow.core.network.PlaylistFavoriteStore
@@ -504,16 +506,7 @@ private fun ProfileHeader(
                         Color.Transparent
                     },
                 )
-                .border(
-                    width = if (focused) 2.dp else 1.dp,
-                    color =
-                        if (focused) {
-                            MaterialTheme.colorScheme.onSurface
-                        } else {
-                            MaterialTheme.colorScheme.outline.copy(alpha = 0.12f)
-                        },
-                    shape = TuneFlowShapes.row,
-                )
+                .focusOutline(focused, TuneFlowShapes.row, restingColor = MaterialTheme.colorScheme.outline.copy(alpha = 0.12f))
                 .onPreviewKeyEvent { event ->
                     when (
                         profileAboutKeyAction(
@@ -648,6 +641,7 @@ private fun NavRailItem(
         modifier =
             Modifier
                 .fillMaxWidth()
+                .currentPageBar(selected, MaterialTheme.colorScheme.primary)
                 .semantics {
                     role = Role.Tab
                     this.selected = selected
@@ -720,16 +714,8 @@ internal fun NowPlayingRailWidget(
                         MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.22f)
                     },
                 )
-                .border(
-                    width = if (focused) 2.dp else 1.dp,
-                    color =
-                        when {
-                            focused -> MaterialTheme.colorScheme.onSurface
-                            selected -> MaterialTheme.colorScheme.primary.copy(alpha = 0.55f)
-                            else -> MaterialTheme.colorScheme.outline.copy(alpha = 0.18f)
-                        },
-                    shape = TuneFlowShapes.card,
-                )
+                .focusOutline(focused, TuneFlowShapes.card, restingColor = MaterialTheme.colorScheme.outline.copy(alpha = 0.18f))
+                .currentPageBar(selected, MaterialTheme.colorScheme.primary)
                 .then(if (interactive) Modifier.clickable(onClick = onClick) else Modifier)
                 .semantics(mergeDescendants = true) {
                     role = Role.Button

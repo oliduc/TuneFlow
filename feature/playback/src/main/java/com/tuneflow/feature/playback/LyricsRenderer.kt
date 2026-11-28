@@ -41,6 +41,7 @@ import androidx.compose.ui.unit.dp
 import com.tuneflow.core.design.LocalCompactScreen
 import com.tuneflow.core.design.LocalTuneFlowMotion
 import com.tuneflow.core.design.TuneFlowShapes
+import com.tuneflow.core.design.focusOutline
 import com.tuneflow.core.design.tr
 import kotlinx.coroutines.launch
 import android.view.KeyEvent as AndroidKeyEvent
@@ -164,6 +165,7 @@ private fun LyricLineRow(
                 .fillMaxWidth()
                 .padding(top = if (line.startsStanza) STANZA_SPACING else 0.dp)
                 .onFocusChanged { focused = it.hasFocus }
+                .focusOutline(focused, TuneFlowShapes.row)
                 .then(if (interactive) Modifier.focusable() else Modifier)
                 .padding(horizontal = 14.dp, vertical = 5.dp),
         style =

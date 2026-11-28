@@ -74,6 +74,7 @@ import coil.compose.AsyncImage
 import com.tuneflow.core.design.LocalTuneFlowMotion
 import com.tuneflow.core.design.Translations
 import com.tuneflow.core.design.TuneFlowActionSurface
+import com.tuneflow.core.design.focusOutline
 import com.tuneflow.core.design.tr
 import com.tuneflow.core.design.trMessage
 import kotlinx.coroutines.delay
@@ -859,10 +860,10 @@ private fun VideoCandidateRow(
                 .background(
                     if (focused) MaterialTheme.colorScheme.primary.copy(alpha = 0.28f) else Color.Transparent,
                 )
-                .border(
-                    if (focused) 2.dp else 1.dp,
-                    if (focused) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline.copy(alpha = 0.20f),
+                .focusOutline(
+                    focused,
                     MaterialTheme.shapes.medium,
+                    restingColor = MaterialTheme.colorScheme.outline.copy(alpha = 0.20f),
                 )
                 .clickable(role = Role.Button, onClick = onClick)
                 .semantics(mergeDescendants = true) {

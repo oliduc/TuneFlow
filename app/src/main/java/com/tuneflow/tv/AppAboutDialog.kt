@@ -46,6 +46,7 @@ import androidx.compose.ui.window.DialogProperties
 import com.tuneflow.core.design.LocalCompactScreen
 import com.tuneflow.core.design.TuneFlowShapes
 import com.tuneflow.core.design.fingerTarget
+import com.tuneflow.core.design.focusRing
 import com.tuneflow.core.design.tr
 import com.tuneflow.core.design.trMessage
 
@@ -123,13 +124,13 @@ internal fun AppAboutDialog(
                             OutlinedButton(
                                 onClick = { showLogoutConfirmation = false },
                                 shape = TuneFlowShapes.row,
-                                modifier = Modifier.fingerTarget().focusRequester(cancelLogoutFocusRequester),
+                                modifier = Modifier.fingerTarget().focusRing(TuneFlowShapes.row).focusRequester(cancelLogoutFocusRequester),
                             ) {
                                 Text(tr("Cancel"))
                             }
                             Button(
                                 onClick = onLogout,
-                                modifier = Modifier.fingerTarget(),
+                                modifier = Modifier.fingerTarget().focusRing(TuneFlowShapes.row),
                                 shape = TuneFlowShapes.row,
                                 colors =
                                     ButtonDefaults.buttonColors(
@@ -174,7 +175,7 @@ internal fun AppAboutDialog(
                         ) {
                             OutlinedButton(
                                 onClick = { showLogoutConfirmation = true },
-                                modifier = Modifier.fingerTarget(),
+                                modifier = Modifier.fingerTarget().focusRing(TuneFlowShapes.row),
                                 shape = TuneFlowShapes.row,
                             ) {
                                 Text(tr("Log Out"))
@@ -182,7 +183,7 @@ internal fun AppAboutDialog(
                             if (onOpenSettings != null) {
                                 OutlinedButton(
                                     onClick = onOpenSettings,
-                                    modifier = Modifier.fingerTarget(),
+                                    modifier = Modifier.fingerTarget().focusRing(TuneFlowShapes.row),
                                     shape = TuneFlowShapes.row,
                                 ) {
                                     Icon(
@@ -199,7 +200,7 @@ internal fun AppAboutDialog(
                                 onClick = onDismiss,
                                 shape = TuneFlowShapes.row,
                                 modifier =
-                                    Modifier.fingerTarget().then(
+                                    Modifier.fingerTarget().focusRing(TuneFlowShapes.row).then(
                                         if (checking) Modifier.focusRequester(primaryFocusRequester) else Modifier,
                                     ),
                             ) {
@@ -210,7 +211,7 @@ internal fun AppAboutDialog(
                                 enabled = !checking,
                                 shape = TuneFlowShapes.row,
                                 modifier =
-                                    Modifier.fingerTarget().then(
+                                    Modifier.fingerTarget().focusRing(TuneFlowShapes.row).then(
                                         if (checking) Modifier else Modifier.focusRequester(primaryFocusRequester),
                                     ),
                             ) {

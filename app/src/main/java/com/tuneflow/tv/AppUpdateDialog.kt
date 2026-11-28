@@ -41,6 +41,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.tuneflow.core.design.TuneFlowShapes
+import com.tuneflow.core.design.focusRing
 import com.tuneflow.core.design.tr
 import com.tuneflow.core.design.trMessage
 import kotlinx.coroutines.launch
@@ -130,6 +131,7 @@ internal fun AppReleaseNotes(releaseNotes: String) {
             Modifier
                 .fillMaxWidth()
                 .heightIn(max = RELEASE_NOTES_MAX_HEIGHT)
+                .focusRing(TuneFlowShapes.row)
                 .verticalScroll(scrollState)
                 .focusable()
                 .onKeyEvent { event ->
@@ -212,7 +214,10 @@ private fun UpdateDialogActions(
         OutlinedButton(
             onClick = onLater,
             shape = TuneFlowShapes.row,
-            modifier = if (action == null) Modifier.focusRequester(primaryFocusRequester) else Modifier,
+            modifier =
+                Modifier
+                    .focusRing(TuneFlowShapes.row)
+                    .then(if (action == null) Modifier.focusRequester(primaryFocusRequester) else Modifier),
         ) {
             Text(tr("Later"))
         }
@@ -225,7 +230,7 @@ private fun UpdateDialogActions(
                         UpdatePrimaryAction.Retry -> onRetry
                     },
                 shape = TuneFlowShapes.row,
-                modifier = Modifier.focusRequester(primaryFocusRequester),
+                modifier = Modifier.focusRing(TuneFlowShapes.row).focusRequester(primaryFocusRequester),
             ) {
                 Text(tr(action.label))
             }

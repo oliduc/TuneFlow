@@ -61,6 +61,7 @@ import com.tuneflow.core.design.TuneFlowShapes
 import com.tuneflow.core.design.TuneFlowThemeDefinition
 import com.tuneflow.core.design.TuneFlowThemes
 import com.tuneflow.core.design.fingerTarget
+import com.tuneflow.core.design.focusOutline
 import com.tuneflow.core.design.tr
 import com.tuneflow.core.network.MotionPreference
 
@@ -326,16 +327,7 @@ private fun ThemeSelectionCard(
                         else -> MaterialTheme.colorScheme.surfaceContainerLow
                     },
                 )
-                .border(
-                    width = if (focused) 2.dp else 1.dp,
-                    color =
-                        when {
-                            focused -> MaterialTheme.colorScheme.onSurface
-                            isChecked -> MaterialTheme.colorScheme.primary
-                            else -> MaterialTheme.colorScheme.outline.copy(alpha = 0.20f)
-                        },
-                    shape = TuneFlowShapes.row,
-                )
+                .focusOutline(focused, TuneFlowShapes.row, restingColor = MaterialTheme.colorScheme.outline.copy(alpha = 0.20f))
                 .onFocusChanged { focusState ->
                     focused = focusState.isFocused
                     if (focusState.isFocused) {
@@ -522,16 +514,7 @@ private fun MotionSelectionChip(
                         else -> MaterialTheme.colorScheme.surfaceContainerLow
                     },
                 )
-                .border(
-                    width = if (focused) 2.dp else 1.dp,
-                    color =
-                        when {
-                            focused -> MaterialTheme.colorScheme.onSurface
-                            isSelected -> MaterialTheme.colorScheme.primary
-                            else -> MaterialTheme.colorScheme.outline.copy(alpha = 0.20f)
-                        },
-                    shape = TuneFlowShapes.row,
-                )
+                .focusOutline(focused, TuneFlowShapes.row, restingColor = MaterialTheme.colorScheme.outline.copy(alpha = 0.20f))
                 .onFocusChanged {
                     focused = it.isFocused
                     if (it.isFocused) {

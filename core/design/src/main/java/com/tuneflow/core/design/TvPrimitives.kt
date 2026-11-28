@@ -6,7 +6,6 @@ import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.Box
@@ -138,33 +137,6 @@ private fun TuneFlowFocusableSurface(
                 },
             label = "tv-focus-background",
         )
-    val borderColor by
-        animateColorAsState(
-            targetValue =
-                when {
-                    focused -> MaterialTheme.colorScheme.onSurface
-                    selected -> MaterialTheme.colorScheme.primary.copy(alpha = 0.55f)
-                    else -> MaterialTheme.colorScheme.outline.copy(alpha = 0.20f)
-                },
-            animationSpec =
-                if (motion.enabled) {
-                    tween(durationMillis = motion.focusGainDurationMs, easing = FastOutSlowInEasing)
-                } else {
-                    snap()
-                },
-            label = "tv-focus-border-color",
-        )
-    val borderWidth by
-        animateDpAsState(
-            targetValue = if (focused) 2.dp else 1.dp,
-            animationSpec =
-                if (motion.enabled) {
-                    tween(durationMillis = motion.focusGainDurationMs, easing = FastOutSlowInEasing)
-                } else {
-                    snap()
-                },
-            label = "tv-focus-border-width",
-        )
 
     Box(
         modifier =
@@ -179,7 +151,7 @@ private fun TuneFlowFocusableSurface(
                 .alpha(if (enabled) 1f else 0.48f)
                 .clip(shape)
                 .background(backgroundColor)
-                .border(borderWidth, borderColor, shape)
+                .focusOutline(focused, shape, restingColor = MaterialTheme.colorScheme.outline.copy(alpha = 0.20f))
                 .onFocusChanged {
                     focused = it.hasFocus
                     onFocusedChange(it.hasFocus)
@@ -223,12 +195,7 @@ fun TuneFlowTrackRow(
         )
     val indicatorWidth by
         animateDpAsState(
-            targetValue =
-                when {
-                    focused -> 3.dp
-                    selected -> 2.dp
-                    else -> 0.dp
-                },
+            targetValue = if (selected) 4.dp else 0.dp,
             animationSpec =
                 if (motion.enabled) {
                     tween(durationMillis = motion.focusGainDurationMs, easing = FastOutSlowInEasing)
@@ -245,11 +212,7 @@ fun TuneFlowTrackRow(
                 .height(height)
                 .clip(TuneFlowShapes.row)
                 .background(backgroundColor)
-                .border(
-                    width = 2.dp,
-                    color = if (focused) MaterialTheme.colorScheme.onSurface else Color.Transparent,
-                    shape = TuneFlowShapes.row,
-                )
+                .focusOutline(focused, TuneFlowShapes.row)
                 .onFocusChanged {
                     focused = it.hasFocus
                     onFocusedChange(it.hasFocus)

@@ -1,7 +1,6 @@
 package com.tuneflow.tv
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -23,6 +22,7 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.tuneflow.core.design.fingerTarget
+import com.tuneflow.core.design.focusOutline
 import com.tuneflow.core.design.tr
 import com.tuneflow.core.player.TvPlayerManager
 import com.tuneflow.feature.video.R as VideoR
@@ -89,7 +89,7 @@ internal fun FullScreenControlsRow(modifier: Modifier = Modifier) {
                         .background(
                             if (highlighted) MaterialTheme.colorScheme.primary else Color.White.copy(alpha = 0.14f),
                         )
-                        .border(1.dp, Color.White.copy(alpha = 0.30f), CircleShape)
+                        .focusOutline(highlighted, CircleShape, restingColor = Color.White.copy(alpha = 0.30f))
                         .semantics { selected = highlighted }
                         .clickable(role = Role.Button) { state.onControl(control) },
                 contentAlignment = Alignment.Center,

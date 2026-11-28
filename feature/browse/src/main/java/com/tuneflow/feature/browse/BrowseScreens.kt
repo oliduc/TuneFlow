@@ -13,7 +13,6 @@ import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.Arrangement
@@ -93,9 +92,11 @@ import com.tuneflow.core.design.TrackFavoriteButton
 import com.tuneflow.core.design.TrackRowFocusTarget
 import com.tuneflow.core.design.TuneFlowActionSurface
 import com.tuneflow.core.design.TuneFlowArtwork
+import com.tuneflow.core.design.TuneFlowFocusColor
 import com.tuneflow.core.design.TuneFlowShapes
 import com.tuneflow.core.design.TuneFlowTrackRow
 import com.tuneflow.core.design.animateTuneFlowFocusScale
+import com.tuneflow.core.design.focusOutline
 import com.tuneflow.core.design.shimmerEffect
 import com.tuneflow.core.design.tr
 import com.tuneflow.core.design.trCount
@@ -1984,16 +1985,7 @@ private fun SearchDisplayField(
                 }
                 .clip(TuneFlowShapes.field)
                 .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.34f))
-                .border(
-                    width = if (focused) 2.dp else 1.dp,
-                    color =
-                        if (focused) {
-                            MaterialTheme.colorScheme.primary
-                        } else {
-                            MaterialTheme.colorScheme.outline
-                        },
-                    shape = TuneFlowShapes.field,
-                )
+                .focusOutline(focused, TuneFlowShapes.field, restingColor = MaterialTheme.colorScheme.outline)
                 .onFocusChanged { onFocusedChange(it.hasFocus) }
                 .focusable()
                 .clickable(onClick = onClick)
@@ -2044,7 +2036,7 @@ private fun searchFieldFocusDirection(key: Key): FocusDirection? {
 @Composable
 private fun searchFieldColors() =
     OutlinedTextFieldDefaults.colors(
-        focusedBorderColor = MaterialTheme.colorScheme.primary,
+        focusedBorderColor = TuneFlowFocusColor,
         unfocusedBorderColor = MaterialTheme.colorScheme.outline,
         focusedLabelColor = MaterialTheme.colorScheme.primary,
         unfocusedLabelColor = MaterialTheme.colorScheme.onSurfaceVariant,

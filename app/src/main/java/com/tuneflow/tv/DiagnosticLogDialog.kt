@@ -41,6 +41,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.tuneflow.core.design.TuneFlowShapes
+import com.tuneflow.core.design.focusRing
 import com.tuneflow.core.design.tr
 import kotlinx.coroutines.launch
 
@@ -97,6 +98,7 @@ internal fun DiagnosticLogDialog(
                         Modifier
                             .fillMaxWidth()
                             .weight(1f)
+                            .focusRing(TuneFlowShapes.row)
                             .verticalScroll(scrollState)
                             .focusable()
                             .onKeyEvent { event ->
@@ -115,6 +117,7 @@ internal fun DiagnosticLogDialog(
                 )
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     OutlinedButton(
+                        modifier = Modifier.focusRing(TuneFlowShapes.row),
                         onClick = {
                             onCopy()
                             copied = true
@@ -123,12 +126,20 @@ internal fun DiagnosticLogDialog(
                     ) {
                         Text(if (copied) tr("Copied") else tr("Copy"))
                     }
-                    OutlinedButton(onClick = onShare, shape = TuneFlowShapes.row) { Text(tr("Share")) }
-                    OutlinedButton(onClick = onClear, shape = TuneFlowShapes.row) { Text(tr("Clear")) }
+                    OutlinedButton(
+                        modifier = Modifier.focusRing(TuneFlowShapes.row),
+                        onClick = onShare,
+                        shape = TuneFlowShapes.row,
+                    ) { Text(tr("Share")) }
+                    OutlinedButton(
+                        modifier = Modifier.focusRing(TuneFlowShapes.row),
+                        onClick = onClear,
+                        shape = TuneFlowShapes.row,
+                    ) { Text(tr("Clear")) }
                     Button(
                         onClick = onDismiss,
                         shape = TuneFlowShapes.row,
-                        modifier = Modifier.focusRequester(closeFocusRequester),
+                        modifier = Modifier.focusRing(TuneFlowShapes.row).focusRequester(closeFocusRequester),
                     ) {
                         Text(tr("Close"))
                     }
