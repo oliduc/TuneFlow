@@ -74,7 +74,7 @@ fun CurrentlyPlayingIndicator(
     Canvas(
         modifier =
             modifier.semantics {
-                contentDescription = if (isPlaying) "Currently playing" else "Playback paused"
+                contentDescription = if (isPlaying) tr("Currently playing") else tr("Playback paused")
             },
     ) {
         val totalWidth = size.width

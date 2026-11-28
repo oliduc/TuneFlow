@@ -72,6 +72,8 @@ import com.tuneflow.core.design.TrackRowFocusTarget
 import com.tuneflow.core.design.TuneFlowActionSurface
 import com.tuneflow.core.design.TuneFlowShapes
 import com.tuneflow.core.design.TuneFlowTrackRow
+import com.tuneflow.core.design.tr
+import com.tuneflow.core.design.trMessage
 import com.tuneflow.core.design.trackRowFocusDestination
 import com.tuneflow.core.network.TrackFavoriteState
 import com.tuneflow.core.network.TrackFavoriteStore
@@ -314,7 +316,7 @@ fun NowPlayingScreen(
                 when (activePanel) {
                     NowPlayingPanel.TrackList ->
                         QueuePanel(
-                            title = "Track List",
+                            title = tr("Track List"),
                             playlistName = state.queue.sourcePlaylistName,
                             state = state,
                             onSelectTrack = videoViewModel::playFromIndex,
@@ -672,7 +674,8 @@ private fun QueueRow(
                     .then(externalRowFocusRequester?.let { Modifier.focusRequester(it) } ?: Modifier)
                     .semantics(mergeDescendants = true) {
                         role = Role.Button
-                        contentDescription = "Track: $title by $subtitle.${if (isCurrent) " Currently playing." else ""}"
+                        contentDescription =
+                            tr("Track: {0} by {1}.", title, subtitle) + if (isCurrent) tr(" Currently playing.") else ""
                     }
                     .onPreviewKeyEvent { event ->
                         if (event.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
@@ -820,13 +823,13 @@ internal fun PlaybackStatusCard(
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Text(
-            text = message,
+            text = trMessage(message),
             style = MaterialTheme.typography.bodyLarge,
             color = MaterialTheme.colorScheme.onSurface,
         )
         if (onRetry != null) {
             PlaybackTextButton(
-                label = "Retry",
+                label = tr("Retry"),
                 accent = true,
                 onClick = onRetry,
                 modifier = Modifier.width(156.dp),

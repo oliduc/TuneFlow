@@ -64,6 +64,8 @@ import com.tuneflow.core.design.TuneFlowArtwork
 import com.tuneflow.core.design.TuneFlowChromeColors
 import com.tuneflow.core.design.TuneFlowImmersiveColors
 import com.tuneflow.core.design.TuneFlowShapes
+import com.tuneflow.core.design.tr
+import com.tuneflow.core.design.trMessage
 import com.tuneflow.core.network.PlaylistFavoriteStore
 import com.tuneflow.core.network.ScreenScaleOption
 import com.tuneflow.core.network.TrackFavoriteStore
@@ -264,7 +266,7 @@ internal fun TuneFlowShellLayout(
         )
 
         FavoriteFeedbackBanner(
-            message = favoriteErrorMessage,
+            message = favoriteErrorMessage?.let { trMessage(it) },
             modifier =
                 Modifier
                     .align(Alignment.BottomCenter)
@@ -437,22 +439,22 @@ internal fun NavRail(
         )
 
         NavRailItem(
-            label = "Home",
+            label = tr("Home"),
             selected = currentSection == NavSection.Home && !isNowPlayingActive,
             onClick = { onSectionSelected(NavSection.Home) },
         )
         NavRailItem(
-            label = "Albums",
+            label = tr("Albums"),
             selected = currentSection == NavSection.Albums && !isNowPlayingActive,
             onClick = { onSectionSelected(NavSection.Albums) },
         )
         NavRailItem(
-            label = "Playlists",
+            label = tr("Playlists"),
             selected = currentSection == NavSection.Playlists && !isNowPlayingActive,
             onClick = { onSectionSelected(NavSection.Playlists) },
         )
         NavRailItem(
-            label = "Search",
+            label = tr("Search"),
             selected = currentSection == NavSection.Search && !isNowPlayingActive,
             onClick = { onSectionSelected(NavSection.Search) },
         )
@@ -539,8 +541,8 @@ private fun ProfileHeader(
                 .semantics {
                     role = Role.Button
                     contentDescription =
-                        "User profile: ${username.ifBlank { "TuneFlow" }}. " +
-                        "App version $appVersionName. Select or hold for app information and log out."
+                        tr("User profile: {0}. ", username.ifBlank { "TuneFlow" }) +
+                        tr("App version {0}. Select or hold for app information and log out.", appVersionName)
                     onClick {
                         onOpenAbout()
                         true
@@ -635,7 +637,8 @@ private fun NavRailItem(
                 .semantics {
                     role = Role.Tab
                     this.selected = selected
-                    contentDescription = "$label navigation tab. ${if (selected) "Selected." else ""}"
+                    contentDescription =
+                        tr("{0} navigation tab. ", label) + if (selected) tr("Selected.") else ""
                 },
         selected = selected,
         shape = TuneFlowShapes.row,
@@ -712,11 +715,11 @@ internal fun NowPlayingRailWidget(
                     role = Role.Button
                     contentDescription =
                         if (currentItem != null) {
-                            "Now Playing: ${currentItem.title} by ${currentItem.artist}. Select to open player."
+                            tr("Now Playing: {0} by {1}. Select to open player.", currentItem.title, currentItem.artist)
                         } else {
-                            "Now Playing: Nothing playing."
+                            tr("Now Playing: Nothing playing.")
                         }
-                    stateDescription = "${railFormatTime(positionMs)} of ${railFormatTime(durationMs)}"
+                    stateDescription = tr("{0} of {1}", railFormatTime(positionMs), railFormatTime(durationMs))
                 }
                 .padding(10.dp),
     ) {
@@ -725,7 +728,7 @@ internal fun NowPlayingRailWidget(
             verticalArrangement = Arrangement.spacedBy(6.dp),
         ) {
             Text(
-                text = "Now Playing",
+                text = tr("Now Playing"),
                 style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold),
                 color = if (active) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
                 maxLines = 1,
@@ -739,7 +742,7 @@ internal fun NowPlayingRailWidget(
             )
 
             RailMarqueeText(
-                text = currentItem?.title ?: "Nothing playing",
+                text = currentItem?.title ?: tr("Nothing playing"),
                 style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
                 color = MaterialTheme.colorScheme.onSurface,
             )
@@ -846,7 +849,7 @@ private fun PlaybackScreensaverOverlay(
                 verticalArrangement = Arrangement.spacedBy(16.dp),
             ) {
                 Text(
-                    text = "Lyrics",
+                    text = tr("Lyrics"),
                     style = MaterialTheme.typography.headlineMedium,
                     color = MaterialTheme.colorScheme.onSurface,
                 )
@@ -924,7 +927,7 @@ private fun RailArtworkViewport(
                 height = 92.dp,
                 modifier = Modifier.fillMaxSize(),
                 contentScale = ContentScale.Crop,
-                placeholderText = currentItem?.title ?: "Nothing playing",
+                placeholderText = currentItem?.title ?: tr("Nothing playing"),
                 fallbackPainterResId = R.drawable.ic_tuneflow_brand,
             )
         }

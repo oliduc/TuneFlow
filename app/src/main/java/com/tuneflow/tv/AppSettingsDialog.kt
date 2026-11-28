@@ -41,6 +41,7 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.role
@@ -50,11 +51,15 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import com.tuneflow.core.design.AppLanguage
+import com.tuneflow.core.design.LanguageStore
 import com.tuneflow.core.design.ThemePreviewColors
+import com.tuneflow.core.design.Translations
 import com.tuneflow.core.design.TuneFlowActionSurface
 import com.tuneflow.core.design.TuneFlowShapes
 import com.tuneflow.core.design.TuneFlowThemeDefinition
 import com.tuneflow.core.design.TuneFlowThemes
+import com.tuneflow.core.design.tr
 import com.tuneflow.core.network.MotionPreference
 import com.tuneflow.core.network.ScreenScaleOption
 
@@ -111,20 +116,22 @@ internal fun AppSettingsDialog(
                     verticalArrangement = Arrangement.spacedBy(14.dp),
                 ) {
                     Text(
-                        text = "Settings",
+                        text = tr("Settings"),
                         style = MaterialTheme.typography.headlineMedium,
                         fontWeight = FontWeight.SemiBold,
                         color = MaterialTheme.colorScheme.onSurface,
                     )
 
+                    LanguageSection(onFocus = { onPreviewTheme(selectedThemeId) })
+
                     Text(
-                        text = "Themes",
+                        text = tr("Themes"),
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.SemiBold,
                         color = MaterialTheme.colorScheme.onSurface,
                     )
                     Text(
-                        text = "Navigate with cursor up/down to preview. Click a theme to check it, then press Save.",
+                        text = tr("Navigate with cursor up/down to preview. Click a theme to check it, then press Save."),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -158,7 +165,7 @@ internal fun AppSettingsDialog(
                     if (onScreenScaleSelected != null) {
                         Spacer(Modifier.height(4.dp))
                         Text(
-                            text = "Display Scale",
+                            text = tr("Display Scale"),
                             style = MaterialTheme.typography.titleSmall,
                             fontWeight = FontWeight.SemiBold,
                             color = MaterialTheme.colorScheme.onSurface,
@@ -186,7 +193,7 @@ internal fun AppSettingsDialog(
                     if (onMotionPreferenceSelected != null) {
                         Spacer(Modifier.height(4.dp))
                         Text(
-                            text = "Motion",
+                            text = tr("Motion"),
                             style = MaterialTheme.typography.titleSmall,
                             fontWeight = FontWeight.SemiBold,
                             color = MaterialTheme.colorScheme.onSurface,
@@ -227,11 +234,11 @@ internal fun AppSettingsDialog(
                                     .onFocusChanged { if (it.isFocused) onPreviewTheme(selectedThemeId) }
                                     .semantics {
                                         role = Role.Button
-                                        contentDescription = "Cancel and discard theme preview"
+                                        contentDescription = tr("Cancel and discard theme preview")
                                     },
                         ) {
                             Text(
-                                text = "Cancel",
+                                text = tr("Cancel"),
                                 style = MaterialTheme.typography.titleSmall,
                                 fontWeight = FontWeight.SemiBold,
                                 color = MaterialTheme.colorScheme.onSurface,
@@ -248,11 +255,11 @@ internal fun AppSettingsDialog(
                                     .onFocusChanged { if (it.isFocused) onPreviewTheme(selectedThemeId) }
                                     .semantics {
                                         role = Role.Button
-                                        contentDescription = "Save and apply selected theme"
+                                        contentDescription = tr("Save and apply selected theme")
                                     },
                         ) {
                             Text(
-                                text = "Save",
+                                text = tr("Save"),
                                 style = MaterialTheme.typography.titleSmall,
                                 fontWeight = FontWeight.Bold,
                                 color = MaterialTheme.colorScheme.onPrimary,
@@ -260,6 +267,40 @@ internal fun AppSettingsDialog(
                         }
                     }
                 }
+            }
+        }
+    }
+}
+
+@Composable
+private fun LanguageSection(onFocus: () -> Unit) {
+    val context = LocalContext.current
+    Text(
+        text = tr("Language"),
+        style = MaterialTheme.typography.titleMedium,
+        fontWeight = FontWeight.SemiBold,
+        color = MaterialTheme.colorScheme.onSurface,
+    )
+    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        AppLanguage.entries.forEach { language ->
+            val isSelected = language == Translations.language
+            TuneFlowActionSurface(
+                onClick = { LanguageStore.select(context, language) },
+                selected = isSelected,
+                shape = TuneFlowShapes.row,
+                contentPadding = PaddingValues(horizontal = 18.dp, vertical = 10.dp),
+                onFocusedChange = { if (it) onFocus() },
+                modifier =
+                    Modifier.semantics(mergeDescendants = true) {
+                        role = Role.RadioButton
+                        selected = isSelected
+                    },
+            ) {
+                Text(
+                    text = if (isSelected) "✓ ${language.nativeName}" else language.nativeName,
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = MaterialTheme.colorScheme.onSurface,
+                )
             }
         }
     }
@@ -313,9 +354,9 @@ private fun ThemeSelectionCard(
                     role = Role.Checkbox
                     selected = isChecked
                     contentDescription =
-                        "${theme.displayName} theme. ${theme.description}. " +
-                        (if (isChecked) "Checked. " else "Unchecked. ") +
-                        (if (isApplied) "Currently applied." else "")
+                        tr("{0} theme. {1}. ", tr(theme.displayName), tr(theme.description)) +
+                        (if (isChecked) tr("Checked. ") else tr("Unchecked. ")) +
+                        (if (isApplied) tr("Currently applied.") else "")
                 }
                 .focusable()
                 .padding(horizontal = 16.dp, vertical = 12.dp),
@@ -332,7 +373,7 @@ private fun ThemeSelectionCard(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text(
-                    text = theme.displayName,
+                    text = tr(theme.displayName),
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.SemiBold,
                     color = MaterialTheme.colorScheme.onSurface,
@@ -340,7 +381,7 @@ private fun ThemeSelectionCard(
                 ThemeStatusBadge(isApplied = isApplied, isChecked = isChecked)
             }
             Text(
-                text = theme.description,
+                text = tr(theme.description),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -402,7 +443,7 @@ private fun ThemeStatusBadge(
                     .padding(horizontal = 8.dp, vertical = 2.dp),
         ) {
             Text(
-                text = "Active",
+                text = tr("Active"),
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onPrimaryContainer,
                 fontWeight = FontWeight.Medium,
@@ -417,7 +458,7 @@ private fun ThemeStatusBadge(
                     .padding(horizontal = 8.dp, vertical = 2.dp),
         ) {
             Text(
-                text = "Checked",
+                text = tr("Checked"),
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurface,
                 fontWeight = FontWeight.Medium,
@@ -436,9 +477,9 @@ private fun ThemeColorSwatches(
         horizontalArrangement = Arrangement.spacedBy(6.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        SwatchCircle(color = previewColors.background, label = "Background")
-        SwatchCircle(color = previewColors.highlight, label = "Highlight")
-        SwatchCircle(color = previewColors.text, label = "Text")
+        SwatchCircle(color = previewColors.background, label = tr("Background"))
+        SwatchCircle(color = previewColors.highlight, label = tr("Highlight"))
+        SwatchCircle(color = previewColors.text, label = tr("Text"))
     }
 }
 
@@ -499,14 +540,16 @@ private fun ScaleSelectionChip(
                 .semantics {
                     role = Role.RadioButton
                     selected = isSelected
-                    contentDescription = "Display scale ${option.name} ${option.percent}%. ${if (isSelected) "Selected." else ""}"
+                    contentDescription =
+                        tr("Display scale {0} {1}%. ", tr(option.name), option.percent) +
+                        if (isSelected) tr("Selected.") else ""
                 }
                 .focusable()
                 .padding(horizontal = 14.dp, vertical = 8.dp),
         contentAlignment = Alignment.Center,
     ) {
         Text(
-            text = "${option.name} (${option.percent}%)",
+            text = "${tr(option.name)} (${option.percent}%)",
             style = MaterialTheme.typography.bodyMedium,
             color =
                 if (isSelected) {
@@ -528,9 +571,9 @@ private fun MotionSelectionChip(
     var focused by remember { mutableStateOf(false) }
     val label =
         when (option) {
-            MotionPreference.System -> "System Default"
-            MotionPreference.Always -> "Reduced Motion (On)"
-            MotionPreference.Never -> "Standard Motion (Off)"
+            MotionPreference.System -> tr("System Default")
+            MotionPreference.Always -> tr("Reduced Motion (On)")
+            MotionPreference.Never -> tr("Standard Motion (Off)")
         }
 
     Box(
@@ -564,7 +607,7 @@ private fun MotionSelectionChip(
                 .semantics {
                     role = Role.RadioButton
                     selected = isSelected
-                    contentDescription = "$label. ${if (isSelected) "Selected." else ""}"
+                    contentDescription = "$label. ${if (isSelected) tr("Selected.") else ""}"
                 }
                 .focusable()
                 .padding(horizontal = 14.dp, vertical = 8.dp),

@@ -31,6 +31,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.tuneflow.core.design.TuneFlowShapes
+import com.tuneflow.core.design.tr
+import com.tuneflow.core.design.trMessage
 import com.tuneflow.feature.video.normalizePreferredVideoServiceUrl
 
 @Composable
@@ -64,12 +66,12 @@ internal fun PreferredVideoServiceDialog(
                 verticalArrangement = Arrangement.spacedBy(16.dp),
             ) {
                 Text(
-                    text = "Preferred video service",
+                    text = tr("Preferred video service"),
                     style = MaterialTheme.typography.headlineMedium,
                     color = MaterialTheme.colorScheme.onSurface,
                 )
                 Text(
-                    text = "Enter the LAN address of the TuneFlow Docker service. Example: http://192.168.0.128:8090",
+                    text = tr("Enter the LAN address of the TuneFlow Docker service. Example: http://192.168.0.128:8090"),
                     style = MaterialTheme.typography.bodyLarge,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -79,12 +81,12 @@ internal fun PreferredVideoServiceDialog(
                         draftUrl = it
                         error = null
                     },
-                    label = { Text("Service URL") },
+                    label = { Text(tr("Service URL")) },
                     placeholder = { Text("http://192.168.0.128:8090") },
                     singleLine = true,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
                     isError = error != null,
-                    supportingText = error?.let { message -> ({ Text(message) }) },
+                    supportingText = error?.let { message -> ({ Text(trMessage(message)) }) },
                     shape = TuneFlowShapes.row,
                     modifier =
                         Modifier
@@ -92,7 +94,7 @@ internal fun PreferredVideoServiceDialog(
                             .focusRequester(urlFocusRequester),
                 )
                 Text(
-                    text = "No authentication. Use only on a trusted LAN. Leaving it disabled keeps normal video search available.",
+                    text = tr("No authentication. Use only on a trusted LAN. Leaving it disabled keeps normal video search available."),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -104,7 +106,7 @@ internal fun PreferredVideoServiceDialog(
                         onClick = onDismiss,
                         shape = TuneFlowShapes.row,
                     ) {
-                        Text("Cancel")
+                        Text(tr("Cancel"))
                     }
                     OutlinedButton(
                         onClick = {
@@ -113,7 +115,7 @@ internal fun PreferredVideoServiceDialog(
                         },
                         shape = TuneFlowShapes.row,
                     ) {
-                        Text("Disable")
+                        Text(tr("Disable"))
                     }
                     Button(
                         onClick = {
@@ -127,7 +129,7 @@ internal fun PreferredVideoServiceDialog(
                         },
                         shape = TuneFlowShapes.row,
                     ) {
-                        Text("Save")
+                        Text(tr("Save"))
                     }
                 }
             }

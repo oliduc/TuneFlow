@@ -37,6 +37,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.tuneflow.core.design.LocalTuneFlowMotion
 import com.tuneflow.core.design.TuneFlowShapes
+import com.tuneflow.core.design.tr
 import kotlinx.coroutines.launch
 import android.view.KeyEvent as AndroidKeyEvent
 
@@ -162,7 +163,7 @@ internal fun LyricsPanel(
                 )
                 .semantics {
                     liveRegion = LiveRegionMode.Polite
-                    contentDescription = if (lyrics.synchronized) "Synchronized lyrics" else "Unsynchronized lyrics"
+                    contentDescription = if (lyrics.synchronized) tr("Synchronized lyrics") else tr("Unsynchronized lyrics")
                 }
                 .onPreviewKeyEvent { event ->
                     if (event.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
@@ -190,12 +191,12 @@ internal fun LyricsPanel(
             horizontalArrangement = Arrangement.SpaceBetween,
         ) {
             Text(
-                text = "Lyrics",
+                text = tr("Lyrics"),
                 style = MaterialTheme.typography.headlineSmall,
                 color = MaterialTheme.colorScheme.onSurface,
             )
             PlaybackTextButton(
-                label = "Follow",
+                label = tr("Follow"),
                 accent = autoFollow,
                 onClick = { autoFollow = true },
                 modifier = Modifier.width(104.dp).height(44.dp),

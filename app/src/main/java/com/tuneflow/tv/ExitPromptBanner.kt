@@ -22,6 +22,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.tuneflow.core.design.LocalTuneFlowMotion
 import com.tuneflow.core.design.TuneFlowShapes
+import com.tuneflow.core.design.tr
 
 @Composable
 internal fun ExitPromptBanner(
@@ -61,7 +62,7 @@ internal fun ExitPromptBanner(
                     .padding(horizontal = 18.dp, vertical = 12.dp),
         ) {
             Text(
-                text = "Press back again to exit",
+                text = tr("Press back again to exit"),
                 style = MaterialTheme.typography.bodyLarge,
                 color = MaterialTheme.colorScheme.onSurface,
                 fontWeight = FontWeight.Medium,

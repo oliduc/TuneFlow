@@ -62,6 +62,8 @@ import com.tuneflow.core.design.LocalTuneFlowMotion
 import com.tuneflow.core.design.TuneFlowActionSurface
 import com.tuneflow.core.design.TuneFlowShapes
 import com.tuneflow.core.design.animateTuneFlowFocusScale
+import com.tuneflow.core.design.tr
+import com.tuneflow.core.design.trMessage
 
 private enum class LoginFieldKey { ServerUrl, Username, Password }
 
@@ -116,7 +118,7 @@ fun LoginScreen(
                     ) {
                         Image(
                             painter = painterResource(id = logoResId),
-                            contentDescription = "TuneFlow logo",
+                            contentDescription = tr("TuneFlow logo"),
                             colorFilter = ColorFilter.colorMatrix(ColorMatrix().apply { setToSaturation(0f) }),
                             modifier =
                                 Modifier
@@ -147,7 +149,7 @@ fun LoginScreen(
                         verticalArrangement = Arrangement.spacedBy(12.dp),
                     ) {
                         Text(
-                            text = "Sign in",
+                            text = tr("Sign in"),
                             style = MaterialTheme.typography.headlineMedium,
                             color = MaterialTheme.colorScheme.onSurface,
                         )
@@ -155,7 +157,7 @@ fun LoginScreen(
                         LoginField(
                             value = state.serverUrl,
                             onValueChange = viewModel::updateServerUrl,
-                            label = "Navidrome URL",
+                            label = tr("Navidrome URL"),
                             placeholder = "http://192.168.1.10:4533",
                             editing = editingField == LoginFieldKey.ServerUrl,
                             onEditingChange = { isEditing ->
@@ -167,8 +169,8 @@ fun LoginScreen(
                         LoginField(
                             value = state.username,
                             onValueChange = viewModel::updateUsername,
-                            label = "Username",
-                            placeholder = "Your Navidrome user",
+                            label = tr("Username"),
+                            placeholder = tr("Your Navidrome user"),
                             editing = editingField == LoginFieldKey.Username,
                             onEditingChange = { isEditing ->
                                 editingField = if (isEditing) LoginFieldKey.Username else null
@@ -178,8 +180,8 @@ fun LoginScreen(
                         LoginField(
                             value = state.password,
                             onValueChange = viewModel::updatePassword,
-                            label = "Password",
-                            placeholder = "Password",
+                            label = tr("Password"),
+                            placeholder = tr("Password"),
                             keyboardType = KeyboardType.Password,
                             obscure = true,
                             editing = editingField == LoginFieldKey.Password,
@@ -190,7 +192,7 @@ fun LoginScreen(
 
                         if (state.error != null) {
                             Text(
-                                text = state.error.orEmpty(),
+                                text = trMessage(state.error.orEmpty()),
                                 color = MaterialTheme.colorScheme.error,
                                 style = MaterialTheme.typography.bodyLarge,
                             )
@@ -200,7 +202,7 @@ fun LoginScreen(
                             onClick = viewModel::login,
                             enabled = !state.isLoading,
                         ) {
-                            Text(if (state.isLoading) "Signing in..." else "Login")
+                            Text(if (state.isLoading) tr("Signing in...") else tr("Login"))
                         }
                     }
                 }

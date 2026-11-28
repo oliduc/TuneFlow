@@ -32,12 +32,12 @@ fun TrackFavoriteButton(
                 .size(48.dp)
                 .semantics {
                     role = Role.Button
-                    contentDescription = if (isFavorite) "Remove from favorites" else "Add to favorites"
+                    contentDescription = if (isFavorite) tr("Remove from favorites") else tr("Add to favorites")
                     stateDescription =
                         when {
-                            isPending -> "Updating"
-                            isFavorite -> "Favorited"
-                            else -> "Not favorited"
+                            isPending -> tr("Updating")
+                            isFavorite -> tr("Favorited")
+                            else -> tr("Not favorited")
                         }
                 },
     ) {

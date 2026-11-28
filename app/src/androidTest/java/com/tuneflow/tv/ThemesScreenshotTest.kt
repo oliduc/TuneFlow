@@ -15,13 +15,17 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.unit.dp
+import com.tuneflow.core.design.AppLanguage
+import com.tuneflow.core.design.Translations
 import com.tuneflow.core.design.TuneFlowChromeColors
 import com.tuneflow.core.design.TuneFlowShapes
 import com.tuneflow.core.design.TuneFlowThemes
 import com.tuneflow.core.network.ScreenScaleOption
 import com.tuneflow.core.player.PlaybackQueue
 import com.tuneflow.feature.browse.AlbumsScreen
+import org.junit.After
 import org.junit.Rule
 import org.junit.Test
 
@@ -29,6 +33,30 @@ import org.junit.Test
 class ThemesScreenshotTest {
     @get:Rule
     val rule = createAndroidComposeRule<ComponentActivity>()
+
+    @After
+    fun restoreEnglish() {
+        Translations.language = AppLanguage.English
+    }
+
+    @Test
+    fun french_albums() {
+        Translations.language = AppLanguage.French
+        albums("rouge", "french-albums", albumPrefix = "Album : ")
+    }
+
+    @Test
+    fun french_homeBanner() {
+        Translations.language = AppLanguage.French
+        homeBanner("bleu", "french-home")
+    }
+
+    @Test
+    fun french_settings() {
+        Translations.language = AppLanguage.French
+        settings("default", "french-settings")
+        rule.onNodeWithText("Paramètres").assertExists()
+    }
 
     @Test
     fun rouge_albums() = albums("rouge")
@@ -48,7 +76,11 @@ class ThemesScreenshotTest {
     @Test
     fun bleu_settings() = settings("bleu")
 
-    private fun albums(themeId: String) {
+    private fun albums(
+        themeId: String,
+        name: String = "theme-$themeId-albums",
+        albumPrefix: String = "Album: ",
+    ) {
         val viewModel = albumsViewModel()
         rule.setContent {
             Frame(themeId) {
@@ -56,12 +88,15 @@ class ThemesScreenshotTest {
             }
         }
         rule.waitUntil(TIMEOUT_MS) {
-            rule.onAllNodes(hasContentDescription("Album: ", substring = true)).fetchSemanticsNodes().isNotEmpty()
+            rule.onAllNodes(hasContentDescription(albumPrefix, substring = true)).fetchSemanticsNodes().isNotEmpty()
         }
-        capture("theme-$themeId-albums")
+        capture(name)
     }
 
-    private fun homeBanner(themeId: String) {
+    private fun homeBanner(
+        themeId: String,
+        name: String = "theme-$themeId-home",
+    ) {
         rule.setContent {
             Frame(themeId) {
                 Column(verticalArrangement = Arrangement.spacedBy(18.dp)) {
@@ -76,10 +111,13 @@ class ThemesScreenshotTest {
                 }
             }
         }
-        capture("theme-$themeId-home")
+        capture(name)
     }
 
-    private fun settings(themeId: String) {
+    private fun settings(
+        themeId: String,
+        name: String = "theme-$themeId-settings",
+    ) {
         rule.setContent {
             Frame(themeId) {
                 AppSettingsDialog(
@@ -90,7 +128,7 @@ class ThemesScreenshotTest {
                 )
             }
         }
-        capture("theme-$themeId-settings")
+        capture(name)
     }
 
     @Composable

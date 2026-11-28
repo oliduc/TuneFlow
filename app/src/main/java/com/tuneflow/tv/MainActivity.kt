@@ -39,8 +39,10 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.tuneflow.core.design.LanguageStore
 import com.tuneflow.core.design.TuneFlowChromeColors
 import com.tuneflow.core.design.TuneFlowThemes
+import com.tuneflow.core.design.tr
 import com.tuneflow.core.network.AccessibilityPreferencesStore
 import com.tuneflow.core.network.AppUpdateRepositoryFactory
 import com.tuneflow.core.network.DataStoreSessionProvider
@@ -139,6 +141,8 @@ class MainActivity : ComponentActivity() {
                 clipChildren = true
                 clipToPadding = true
             }
+
+        LanguageStore.load(applicationContext)
 
         setContent {
             val currentThemeId by themePreferencesStore.currentThemeIdFlow.collectAsStateWithLifecycle(
@@ -908,7 +912,7 @@ private fun TuneFlowShell(
                         id = historyEntry.trackId,
                         title = historyEntry.title,
                         artist = historyEntry.publisher,
-                        album = "Recently Played Videos",
+                        album = tr("Recently Played Videos"),
                         artUrl = historyEntry.thumbnailUrl,
                         streamUrl = if (preferDirectWithFallback) streamOptions.directUrl else streamOptions.fallbackMp3Url,
                         fallbackStreamUrl = if (preferDirectWithFallback) streamOptions.fallbackMp3Url else null,
@@ -924,7 +928,7 @@ private fun TuneFlowShell(
                 items = queueItems,
                 startIndex = startIndex,
                 sourcePlaylistId = "video-history",
-                sourcePlaylistName = "Recently Played Videos",
+                sourcePlaylistName = tr("Recently Played Videos"),
                 playWhenReady = false,
             )
             videoViewModel.playHistory(entry)

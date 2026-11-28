@@ -16,8 +16,8 @@ enum class TuneFlowThemeId(
     PlainDark(rawId = "plain_dark", displayName = "Plain Dark"),
     BananaBob(rawId = "bananabob", displayName = "bananabob"),
     Matrix(rawId = "matrix", displayName = "Matrix"),
-    Rouge(rawId = "rouge", displayName = "Rouge"),
-    Bleu(rawId = "bleu", displayName = "Bleu"),
+    Rouge(rawId = "rouge", displayName = "Red"),
+    Bleu(rawId = "bleu", displayName = "Blue"),
     ;
 
     companion object {
@@ -522,7 +522,7 @@ object TuneFlowThemes {
     val Rouge =
         TuneFlowThemeDefinition(
             id = TuneFlowThemeId.Rouge,
-            displayName = "Rouge",
+            displayName = "Red",
             description = "Bright red frame with white and rose cards",
             colorScheme = RougeScheme,
             previewColors =
@@ -538,7 +538,7 @@ object TuneFlowThemes {
     val Bleu =
         TuneFlowThemeDefinition(
             id = TuneFlowThemeId.Bleu,
-            displayName = "Bleu",
+            displayName = "Blue",
             description = "Bright blue frame with white and lavender cards",
             colorScheme = BleuScheme,
             previewColors =

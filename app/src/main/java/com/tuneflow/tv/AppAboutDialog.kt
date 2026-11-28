@@ -42,6 +42,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.tuneflow.core.design.TuneFlowShapes
+import com.tuneflow.core.design.tr
+import com.tuneflow.core.design.trMessage
 
 internal data class AppBuildInfo(
     val appName: String,
@@ -90,7 +92,7 @@ internal fun AppAboutDialog(
             ) {
                 if (showLogoutConfirmation) {
                     Text(
-                        text = "Log Out of TuneFlow?",
+                        text = tr("Log Out of TuneFlow?"),
                         style = MaterialTheme.typography.headlineMedium,
                         fontWeight = FontWeight.SemiBold,
                         color = MaterialTheme.colorScheme.onSurface,
@@ -109,7 +111,7 @@ internal fun AppAboutDialog(
                             shape = TuneFlowShapes.row,
                             modifier = Modifier.focusRequester(cancelLogoutFocusRequester),
                         ) {
-                            Text("Cancel")
+                            Text(tr("Cancel"))
                         }
                         Button(
                             onClick = onLogout,
@@ -120,12 +122,12 @@ internal fun AppAboutDialog(
                                     contentColor = MaterialTheme.colorScheme.onError,
                                 ),
                         ) {
-                            Text("Log Out")
+                            Text(tr("Log Out"))
                         }
                     }
                 } else {
                     Text(
-                        text = "About ${buildInfo.appName}",
+                        text = tr("About {0}", buildInfo.appName),
                         style = MaterialTheme.typography.headlineMedium,
                         fontWeight = FontWeight.SemiBold,
                         color = MaterialTheme.colorScheme.onSurface,
@@ -151,7 +153,7 @@ internal fun AppAboutDialog(
                             onClick = { showLogoutConfirmation = true },
                             shape = TuneFlowShapes.row,
                         ) {
-                            Text("Log Out")
+                            Text(tr("Log Out"))
                         }
                         if (onOpenSettings != null) {
                             OutlinedButton(
@@ -164,7 +166,7 @@ internal fun AppAboutDialog(
                                     modifier = Modifier.size(18.dp),
                                 )
                                 Spacer(Modifier.width(8.dp))
-                                Text("Settings")
+                                Text(tr("Settings"))
                             }
                         }
                         Spacer(Modifier.weight(1f))
@@ -173,7 +175,7 @@ internal fun AppAboutDialog(
                             shape = TuneFlowShapes.row,
                             modifier = if (checking) Modifier.focusRequester(primaryFocusRequester) else Modifier,
                         ) {
-                            Text("Close")
+                            Text(tr("Close"))
                         }
                         Button(
                             onClick = onCheckForUpdates,
@@ -181,7 +183,7 @@ internal fun AppAboutDialog(
                             shape = TuneFlowShapes.row,
                             modifier = if (checking) Modifier else Modifier.focusRequester(primaryFocusRequester),
                         ) {
-                            Text(if (checking) "Checking…" else "Check for Updates")
+                            Text(if (checking) tr("Checking…") else tr("Check for Updates"))
                         }
                     }
                 }
@@ -204,10 +206,10 @@ private fun AppAccountDetails(
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
         if (!username.isNullOrBlank()) {
-            AppBuildDetailRow("Account", username)
+            AppBuildDetailRow(tr("Account"), username)
         }
         if (!serverUrl.isNullOrBlank()) {
-            AppBuildDetailRow("Server", serverUrl)
+            AppBuildDetailRow(tr("Server"), serverUrl)
         }
     }
 }
@@ -215,10 +217,10 @@ private fun AppAccountDetails(
 @Composable
 private fun AppBuildDetails(buildInfo: AppBuildInfo) {
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        AppBuildDetailRow("Version", buildInfo.versionName)
-        AppBuildDetailRow("Version code", buildInfo.versionCode.toString())
-        AppBuildDetailRow("Channel", buildInfo.channel)
-        AppBuildDetailRow("Package", buildInfo.applicationId)
+        AppBuildDetailRow(tr("Version"), buildInfo.versionName)
+        AppBuildDetailRow(tr("Version code"), buildInfo.versionCode.toString())
+        AppBuildDetailRow(tr("Channel"), tr(buildInfo.channel))
+        AppBuildDetailRow(tr("Package"), buildInfo.applicationId)
     }
 }
 
@@ -248,7 +250,7 @@ private fun LatestReleaseNotes(updateCheckState: AppUpdateCheckUiState) {
     val notes = release.releaseNotes
     if (notes.isNullOrBlank()) {
         Text(
-            text = "No changelog was published for the latest stable release.",
+            text = tr("No changelog was published for the latest stable release."),
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
@@ -259,9 +261,12 @@ private fun LatestReleaseNotes(updateCheckState: AppUpdateCheckUiState) {
 
 internal fun aboutLogoutConfirmationMessage(accountUsername: String?): String =
     if (!accountUsername.isNullOrBlank()) {
-        "Are you sure you want to log out of $accountUsername? Playback will stop and you will return to the sign-in screen."
+        tr(
+            "Are you sure you want to log out of {0}? Playback will stop and you will return to the sign-in screen.",
+            accountUsername,
+        )
     } else {
-        "Are you sure you want to log out? Playback will stop and you will return to the sign-in screen."
+        tr("Are you sure you want to log out? Playback will stop and you will return to the sign-in screen.")
     }
 
 internal fun aboutUpdateStatus(
@@ -269,13 +274,13 @@ internal fun aboutUpdateStatus(
     updatesEnabled: Boolean,
 ): String =
     when (state) {
-        AppUpdateCheckUiState.Idle -> "Latest release has not been checked yet."
-        AppUpdateCheckUiState.Checking -> "Checking the latest stable GitHub release…"
-        is AppUpdateCheckUiState.Failed -> state.message
+        AppUpdateCheckUiState.Idle -> tr("Latest release has not been checked yet.")
+        AppUpdateCheckUiState.Checking -> tr("Checking the latest stable GitHub release…")
+        is AppUpdateCheckUiState.Failed -> trMessage(state.message)
         is AppUpdateCheckUiState.Complete ->
             when {
-                !updatesEnabled -> "Latest stable release: ${state.release.version}. Beta builds update manually."
-                state.updateAvailable -> "Update ${state.release.version} is available."
-                else -> "TuneFlow is up to date. Latest stable release: ${state.release.version}."
+                !updatesEnabled -> tr("Latest stable release: {0}. Beta builds update manually.", state.release.version)
+                state.updateAvailable -> tr("Update {0} is available.", state.release.version)
+                else -> tr("TuneFlow is up to date. Latest stable release: {0}.", state.release.version)
             }
     }

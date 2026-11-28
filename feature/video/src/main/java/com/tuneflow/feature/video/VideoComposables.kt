@@ -72,7 +72,10 @@ import androidx.compose.ui.unit.IntRect
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
 import com.tuneflow.core.design.LocalTuneFlowMotion
+import com.tuneflow.core.design.Translations
 import com.tuneflow.core.design.TuneFlowActionSurface
+import com.tuneflow.core.design.tr
+import com.tuneflow.core.design.trMessage
 import kotlinx.coroutines.delay
 import java.text.NumberFormat
 
@@ -310,7 +313,7 @@ private fun NativeVideoControlsOverlay(
                     trackColor = Color.White.copy(alpha = 0.18f),
                 )
                 Text(
-                    text = "Loading video…",
+                    text = tr("Loading video…"),
                     style = MaterialTheme.typography.titleMedium,
                     color = Color.White,
                 )
@@ -344,7 +347,7 @@ private fun NativeVideoControlsOverlay(
                 ) {
                     VideoControlIconButton(
                         iconResId = R.drawable.smarttube_ic_rewind,
-                        contentDescription = "Rewind 10 seconds",
+                        contentDescription = tr("Rewind 10 seconds"),
                         onClick = {
                             player.seekTo((positionMs - NATIVE_SEEK_MS).coerceAtLeast(0L))
                             activityToken += 1
@@ -357,7 +360,7 @@ private fun NativeVideoControlsOverlay(
                             } else {
                                 R.drawable.smarttube_ic_play
                             },
-                        contentDescription = if (playerState is NativeVideoPlayerState.Playing) "Pause" else "Play",
+                        contentDescription = if (playerState is NativeVideoPlayerState.Playing) tr("Pause") else tr("Play"),
                         accent = true,
                         onClick = {
                             if (playerState is NativeVideoPlayerState.Playing) player.pause() else player.play()
@@ -367,7 +370,7 @@ private fun NativeVideoControlsOverlay(
                     )
                     VideoControlIconButton(
                         iconResId = R.drawable.smarttube_ic_fast_forward,
-                        contentDescription = "Fast-forward 10 seconds",
+                        contentDescription = tr("Fast-forward 10 seconds"),
                         onClick = {
                             player.seekTo((positionMs + NATIVE_SEEK_MS).coerceAtMost(durationMs.coerceAtLeast(positionMs)))
                             activityToken += 1
@@ -376,7 +379,7 @@ private fun NativeVideoControlsOverlay(
                     if (controls.qualities.isNotEmpty()) {
                         VideoTextButton(
                             label =
-                                "HQ  ${controls.qualities.firstOrNull { it.id == controls.selectedQualityId }?.label ?: "Auto"}",
+                                "HQ  ${tr(controls.qualities.firstOrNull { it.id == controls.selectedQualityId }?.label ?: "Auto")}",
                             enabled = true,
                             accent = false,
                             onClick = {
@@ -391,7 +394,7 @@ private fun NativeVideoControlsOverlay(
                         VideoTextButton(
                             label =
                                 controls.captions.firstOrNull { it.id == controls.selectedCaptionId }
-                                    ?.let { "CC  ${it.label}" } ?: "CC  Off",
+                                    ?.let { tr("CC  {0}", it.label) } ?: tr("CC  Off"),
                             enabled = true,
                             accent = false,
                             onClick = {
@@ -411,7 +414,7 @@ private fun NativeVideoControlsOverlay(
                     }
                     Box(modifier = Modifier.weight(1f))
                     VideoTextButton(
-                        label = "Choose video",
+                        label = tr("Choose video"),
                         enabled = true,
                         accent = false,
                         onClick = onChooseAnother,
@@ -419,12 +422,12 @@ private fun NativeVideoControlsOverlay(
                     )
                     VideoControlIconButton(
                         iconResId = R.drawable.smarttube_ic_fullscreen_exit,
-                        contentDescription = "Exit full screen",
+                        contentDescription = tr("Exit full screen"),
                         onClick = onExitFullscreen,
                     )
                     VideoControlIconButton(
                         iconResId = R.drawable.smarttube_ic_stop,
-                        contentDescription = "Stop video",
+                        contentDescription = tr("Stop video"),
                         onClick = onStop,
                     )
                 }
@@ -432,7 +435,7 @@ private fun NativeVideoControlsOverlay(
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         controls.qualities.forEach { option ->
                             VideoTextButton(
-                                label = option.label,
+                                label = tr(option.label),
                                 enabled = true,
                                 accent = option.id == controls.selectedQualityId,
                                 onClick = {
@@ -452,7 +455,7 @@ private fun NativeVideoControlsOverlay(
                     ) {
                         item {
                             VideoTextButton(
-                                label = "Off",
+                                label = tr("Off"),
                                 enabled = true,
                                 accent = controls.selectedCaptionId == null,
                                 onClick = {
@@ -468,7 +471,7 @@ private fun NativeVideoControlsOverlay(
                             key = { index, option -> "${option.id}:$index" },
                         ) { _, option ->
                             VideoTextButton(
-                                label = option.label,
+                                label = tr(option.label),
                                 enabled = true,
                                 accent = option.id == controls.selectedCaptionId,
                                 onClick = {
@@ -581,11 +584,11 @@ fun VideoActionButton(
 ) {
     val contentDescription =
         when (state) {
-            is VideoUiState.Searching -> "Searching for video"
-            is VideoUiState.Loading -> "Choose another video"
-            is VideoUiState.Playing -> "Choose another video"
-            is VideoUiState.Candidates -> "Choose video"
-            else -> "Play video"
+            is VideoUiState.Searching -> tr("Searching for video")
+            is VideoUiState.Loading -> tr("Choose another video")
+            is VideoUiState.Playing -> tr("Choose another video")
+            is VideoUiState.Candidates -> tr("Choose video")
+            else -> tr("Play video")
         }
     VideoControlIconButton(
         iconResId = R.drawable.smarttube_ic_video,
@@ -636,12 +639,12 @@ fun VideoCandidateLoadingPanel(modifier: Modifier = Modifier) {
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Text(
-            text = "Finding YouTube videos",
+            text = tr("Finding YouTube videos"),
             style = MaterialTheme.typography.headlineSmall,
             color = MaterialTheme.colorScheme.onSurface,
         )
         Text(
-            text = "Searching for the best matches…",
+            text = tr("Searching for the best matches…"),
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
@@ -717,12 +720,12 @@ fun VideoCandidatePicker(
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Text(
-            text = "Choose a YouTube video",
+            text = tr("Choose a YouTube video"),
             style = MaterialTheme.typography.headlineSmall,
             color = Color.White,
         )
         Text(
-            text = "${candidates.size} matches. Select one to play full screen.",
+            text = tr("{0} matches. Select one to play full screen.", candidates.size),
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
@@ -770,21 +773,23 @@ fun VideoDisclosureOverlay(
             verticalArrangement = Arrangement.spacedBy(18.dp),
         ) {
             Text(
-                text = "Use YouTube video?",
+                text = tr("Use YouTube video?"),
                 style = MaterialTheme.typography.headlineMedium,
                 color = MaterialTheme.colorScheme.onSurface,
             )
             Text(
                 text =
-                    "TuneFlow sends this song's artist, title, album, duration, and your device/network " +
-                        "information to YouTube for search and playback. Navidrome credentials, server URL, " +
-                        "queue, and listening history are not sent. YouTube controls, branding, links, and ads remain visible.",
+                    tr(
+                        "TuneFlow sends this song's artist, title, album, duration, and your device/network " +
+                            "information to YouTube for search and playback. Navidrome credentials, server URL, " +
+                            "queue, and listening history are not sent. YouTube controls, branding, links, and ads remain visible.",
+                    ),
                 style = MaterialTheme.typography.bodyLarge,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
                 VideoTextButton(
-                    label = "Continue",
+                    label = tr("Continue"),
                     enabled = true,
                     accent = true,
                     requestFocusId = 1L,
@@ -792,7 +797,7 @@ fun VideoDisclosureOverlay(
                     modifier = Modifier.width(150.dp).height(48.dp),
                 )
                 VideoTextButton(
-                    label = "Cancel",
+                    label = tr("Cancel"),
                     enabled = true,
                     accent = false,
                     onClick = onCancel,
@@ -821,13 +826,13 @@ fun VideoErrorCard(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(
-            text = message,
+            text = trMessage(message),
             modifier = Modifier.weight(1f),
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onErrorContainer,
         )
         VideoTextButton(
-            label = "Retry",
+            label = tr("Retry"),
             enabled = true,
             accent = false,
             requestFocusId = 1L,
@@ -863,7 +868,12 @@ private fun VideoCandidateRow(
                 .semantics(mergeDescendants = true) {
                     role = Role.Button
                     contentDescription =
-                        "Video: ${candidate.title} by ${candidate.publisher}, duration ${formatVideoDuration(candidate.durationMs)}"
+                        tr(
+                            "Video: {0} by {1}, duration {2}",
+                            candidate.title,
+                            candidate.publisher,
+                            formatVideoDuration(candidate.durationMs),
+                        )
                 }
                 .padding(8.dp),
         horizontalArrangement = Arrangement.spacedBy(10.dp),
@@ -984,4 +994,5 @@ private fun formatVideoDuration(durationMs: Long): String {
     return "%d:%02d".format(seconds / 60L, seconds % 60L)
 }
 
-private fun formatVideoViewCount(viewCount: Long): String = "${NumberFormat.getIntegerInstance().format(viewCount.coerceAtLeast(0L))} views"
+private fun formatVideoViewCount(viewCount: Long): String =
+    tr("{0} views", NumberFormat.getIntegerInstance(Translations.language.locale).format(viewCount.coerceAtLeast(0L)))

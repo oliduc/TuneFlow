@@ -63,6 +63,9 @@ import com.tuneflow.core.design.TuneFlowArtwork
 import com.tuneflow.core.design.TuneFlowChromeColors
 import com.tuneflow.core.design.TuneFlowFocusableCard
 import com.tuneflow.core.design.TuneFlowShapes
+import com.tuneflow.core.design.tr
+import com.tuneflow.core.design.trCount
+import com.tuneflow.core.design.trMessage
 import com.tuneflow.core.network.AlbumSummary
 import com.tuneflow.core.network.ArtistSummary
 import com.tuneflow.core.network.FavoritesBundle
@@ -215,14 +218,14 @@ fun HomeScreen(
         if (state.shuffleError != null) {
             item(key = "shuffle-error") {
                 FavoriteFeedbackBanner(
-                    message = state.shuffleError,
+                    message = state.shuffleError?.let { trMessage(it) },
                     modifier = Modifier.padding(horizontal = 24.dp),
                 )
             }
         }
 
         if (state.videoHistory.isNotEmpty()) {
-            item(key = "video-history-heading") { SectionHeading("Recently played videos") }
+            item(key = "video-history-heading") { SectionHeading(tr("Recently played videos")) }
             item(key = "video-history-row") {
                 HomeContentRow(
                     items = state.visibleVideoHistory,
@@ -237,7 +240,7 @@ fun HomeScreen(
             }
         }
 
-        item(key = "favorites-heading") { SectionHeading("Favorites") }
+        item(key = "favorites-heading") { SectionHeading(tr("Favorites")) }
         item(key = "favorites-row") {
             FavoriteRail(
                 favorites = visibleFavorites,
@@ -263,13 +266,13 @@ fun HomeScreen(
             HomeRailFeedback(
                 rail = state.rail(HomeCategoryKind.Favorites),
                 isEmpty = visibleFavorites.albums.isEmpty() && visibleFavorites.tracks.isEmpty(),
-                emptyMessage = "No favorite albums or tracks.",
+                emptyMessage = tr("No favorite albums or tracks."),
             ) {
                 viewModel.loadMoreRail(HomeCategoryKind.Favorites)
             }
         }
 
-        item(key = "recently-played-heading") { SectionHeading("Recently Played") }
+        item(key = "recently-played-heading") { SectionHeading(tr("Recently Played")) }
         item(key = "recently-played-row") {
             HomeContentRow(
                 items = state.recentlyPlayedAlbums,
@@ -304,11 +307,11 @@ fun HomeScreen(
             HomeRailFeedback(
                 rail = state.rail(HomeCategoryKind.RecentlyPlayed),
                 isEmpty = state.recentlyPlayedAlbums.isEmpty(),
-                emptyMessage = "No recently played albums.",
+                emptyMessage = tr("No recently played albums."),
             ) { viewModel.loadMoreRail(HomeCategoryKind.RecentlyPlayed) }
         }
 
-        item(key = "recently-added-heading") { SectionHeading("Recently Added") }
+        item(key = "recently-added-heading") { SectionHeading(tr("Recently Added")) }
         item(key = "recently-added-row") {
             val albums = state.recentlyAddedAlbums.ifEmpty { state.recentAlbums }
             HomeContentRow(
@@ -357,7 +360,7 @@ fun HomeScreen(
             HomeRailFeedback(
                 rail = railState,
                 isEmpty = albums.isEmpty(),
-                emptyMessage = "No recently added albums.",
+                emptyMessage = tr("No recently added albums."),
             ) {
                 if (state.rail(HomeCategoryKind.RecentlyAdded).error != null) {
                     viewModel.loadMoreRail(HomeCategoryKind.RecentlyAdded)
@@ -367,7 +370,7 @@ fun HomeScreen(
             }
         }
 
-        item(key = "artists-heading") { SectionHeading("Artists") }
+        item(key = "artists-heading") { SectionHeading(tr("Artists")) }
         item(key = "artists-row") {
             HomeContentRow(
                 items = state.artists,
@@ -402,10 +405,10 @@ fun HomeScreen(
             HomeRailFeedback(
                 rail = state.rail(HomeCategoryKind.Artists),
                 isEmpty = state.artists.isEmpty(),
-                emptyMessage = "No artists found.",
+                emptyMessage = tr("No artists found."),
             ) { viewModel.loadMoreRail(HomeCategoryKind.Artists) }
         }
-        item(key = "playlists-heading") { SectionHeading("Playlists") }
+        item(key = "playlists-heading") { SectionHeading(tr("Playlists")) }
         item(key = "playlists-row") {
             HomeContentRow(
                 items = state.playlists,
@@ -440,10 +443,10 @@ fun HomeScreen(
             HomeRailFeedback(
                 rail = state.rail(HomeCategoryKind.Playlists),
                 isEmpty = state.playlists.isEmpty(),
-                emptyMessage = "No playlists found.",
+                emptyMessage = tr("No playlists found."),
             ) { viewModel.loadMoreRail(HomeCategoryKind.Playlists) }
         }
-        item(key = "quick-actions-heading") { SectionHeading("Quick Actions") }
+        item(key = "quick-actions-heading") { SectionHeading(tr("Quick Actions")) }
         item(key = "quick-actions-row") {
             LazyRow(
                 modifier = Modifier.focusGroup(),
@@ -451,28 +454,28 @@ fun HomeScreen(
             ) {
                 item {
                     ActionCard(
-                        title = "Search",
+                        title = tr("Search"),
                         onClick = onOpenSearch,
                         modifier = Modifier.homeBottomBoundaryItem(),
                     )
                 }
                 item {
                     ActionCard(
-                        title = "Browse Albums",
+                        title = tr("Browse Albums"),
                         onClick = onOpenAlbums,
                         modifier = Modifier.homeBottomBoundaryItem(),
                     )
                 }
                 item {
                     ActionCard(
-                        title = "All Playlists",
+                        title = tr("All Playlists"),
                         onClick = { onOpenPlaylists(null) },
                         modifier = Modifier.homeBottomBoundaryItem(),
                     )
                 }
                 item {
                     ActionCard(
-                        title = if (preferredVideoServiceUrl.isBlank()) "Video Service: Off" else "Video Service",
+                        title = if (preferredVideoServiceUrl.isBlank()) tr("Video Service: Off") else tr("Video Service"),
                         onClick = { showPreferredVideoServiceDialog = true },
                         modifier = Modifier.homeBottomBoundaryItem(),
                     )
@@ -626,7 +629,7 @@ private fun <T> HomeContentRow(
                 ShowAllCard(onClick = {
                     pagingInitiated = true
                     onLoadMore()
-                }, label = "Load more")
+                }, label = tr("Load more"))
             }
         }
         item(key = "show-all") {
@@ -639,7 +642,7 @@ private fun <T> HomeContentRow(
 private fun HomeRailFeedback(
     rail: HomeRailUiState,
     isEmpty: Boolean,
-    emptyMessage: String = "No items in this rail.",
+    emptyMessage: String = tr("No items in this rail."),
     onRetry: () -> Unit,
 ) {
     Row(
@@ -653,10 +656,10 @@ private fun HomeRailFeedback(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (rail.error != null) {
-            Text(rail.error, color = MaterialTheme.colorScheme.error)
-            HeroActionButton(label = "Retry", onClick = onRetry)
+            Text(trMessage(rail.error), color = MaterialTheme.colorScheme.error)
+            HeroActionButton(label = tr("Retry"), onClick = onRetry)
         } else if (rail.isLoading) {
-            Text(if (rail.isLoaded) "Loading more…" else "Loading…", color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(if (rail.isLoaded) tr("Loading more…") else tr("Loading…"), color = MaterialTheme.colorScheme.onSurfaceVariant)
         } else if (rail.isLoaded && isEmpty) {
             Text(emptyMessage, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
@@ -717,12 +720,12 @@ internal fun HomeHero(
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 Text(
-                    text = if (currentItem != null) "Continue Listening" else "Welcome to TuneFlow",
+                    text = if (currentItem != null) tr("Continue Listening") else tr("Welcome to TuneFlow"),
                     style = MaterialTheme.typography.labelLarge,
                     color = MaterialTheme.colorScheme.primary,
                 )
                 Text(
-                    text = currentItem?.title ?: "Make time for music.",
+                    text = currentItem?.title ?: tr("Make time for music."),
                     style = MaterialTheme.typography.displaySmall,
                     color = MaterialTheme.colorScheme.onSurface,
                     maxLines = 2,
@@ -731,7 +734,7 @@ internal fun HomeHero(
                 Text(
                     text =
                         currentItem?.let { "${it.artist} • ${it.album}" }
-                            ?: "Find an old favourite or play something new.",
+                            ?: tr("Find an old favourite or play something new."),
                     style = MaterialTheme.typography.bodyLarge,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1,
@@ -739,18 +742,18 @@ internal fun HomeHero(
                 )
                 Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                     HeroActionButton(
-                        label = if (currentItem != null) "Resume" else "Find music",
+                        label = if (currentItem != null) tr("Resume") else tr("Find music"),
                         accent = true,
                         onClick = onPrimaryAction,
                         modifier = primaryActionModifier,
                     )
                     HeroActionButton(
-                        label = if (isShuffling) "Shuffling…" else "Shuffle Library",
+                        label = if (isShuffling) tr("Shuffling…") else tr("Shuffle Library"),
                         enabled = !isShuffling,
                         onClick = onShuffleLibrary,
                     )
                     HeroActionButton(
-                        label = "Browse Albums",
+                        label = tr("Browse Albums"),
                         onClick = onSecondaryAction,
                     )
                 }
@@ -802,7 +805,7 @@ private fun HeroActionButton(
                 .semantics {
                     role = Role.Button
                     if (!enabled) {
-                        stateDescription = "Disabled"
+                        stateDescription = tr("Disabled")
                     }
                 },
         accent = accent,
@@ -879,7 +882,7 @@ private fun FavoriteRail(
                 ShowAllCard(onClick = {
                     pagingInitiated = true
                     onLoadMore()
-                }, label = "Load more")
+                }, label = tr("Load more"))
             }
         }
         item(key = "show-all") {
@@ -899,7 +902,7 @@ private fun FavoriteTrackCard(
                 .width(196.dp)
                 .semantics(mergeDescendants = true) {
                     role = Role.Button
-                    contentDescription = "Track: ${track.title} by ${track.artist}"
+                    contentDescription = tr("Track: {0} by {1}", track.title, track.artist)
                 },
         onClick = onClick,
     ) {
@@ -951,7 +954,7 @@ private fun HomeVideoCard(
                 .width(280.dp)
                 .semantics(mergeDescendants = true) {
                     role = Role.Button
-                    contentDescription = "Video: ${video.title} by ${video.publisher}"
+                    contentDescription = tr("Video: {0} by {1}", video.title, video.publisher)
                 },
         onClick = onClick,
     ) {
@@ -1004,7 +1007,8 @@ private fun HomeArtistCard(
                 .width(208.dp)
                 .semantics(mergeDescendants = true) {
                     role = Role.Button
-                    contentDescription = "Artist: ${artist.name}, ${artist.albumCount} ${if (artist.albumCount == 1) "album" else "albums"}"
+                    contentDescription =
+                        tr("Artist: {0}, {1}", artist.name, trCount(artist.albumCount, "{0} album", "{0} albums"))
                 },
         onClick = onClick,
     ) {
@@ -1035,7 +1039,7 @@ private fun HomeArtistCard(
                 overflow = TextOverflow.Ellipsis,
             )
             Text(
-                text = "${artist.albumCount} albums",
+                text = trCount(artist.albumCount, "{0} album", "{0} albums"),
                 style = MaterialTheme.typography.bodyLarge,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -1066,7 +1070,7 @@ private fun HomeAlbumCard(
                 .width(196.dp)
                 .semantics(mergeDescendants = true) {
                     role = Role.Button
-                    contentDescription = "Album: ${album.title} by ${album.artist}"
+                    contentDescription = tr("Album: {0} by {1}", album.title, album.artist)
                 },
         onClick = onClick,
     ) {
@@ -1119,7 +1123,8 @@ private fun HomePlaylistCard(
                 .width(236.dp)
                 .semantics(mergeDescendants = true) {
                     role = Role.Button
-                    contentDescription = "Playlist: ${playlist.name}, ${playlist.songCount} ${if (playlist.songCount == 1) "track" else "tracks"}"
+                    contentDescription =
+                        tr("Playlist: {0}, {1}", playlist.name, trCount(playlist.songCount, "{0} track", "{0} tracks"))
                 },
         onClick = onClick,
     ) {
@@ -1140,7 +1145,7 @@ private fun HomePlaylistCard(
                     overflow = TextOverflow.Ellipsis,
                 )
                 Text(
-                    text = "${playlist.songCount} tracks",
+                    text = trCount(playlist.songCount, "{0} track", "{0} tracks"),
                     style = MaterialTheme.typography.bodyLarge,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -1234,7 +1239,7 @@ private fun ActionCard(
 private fun ShowAllCard(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
-    label: String = "Show all",
+    label: String = tr("Show all"),
 ) {
     FocusCard(
         modifier =

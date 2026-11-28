@@ -97,6 +97,9 @@ import com.tuneflow.core.design.TuneFlowShapes
 import com.tuneflow.core.design.TuneFlowTrackRow
 import com.tuneflow.core.design.animateTuneFlowFocusScale
 import com.tuneflow.core.design.shimmerEffect
+import com.tuneflow.core.design.tr
+import com.tuneflow.core.design.trCount
+import com.tuneflow.core.design.trMessage
 import com.tuneflow.core.design.trackRowFocusDestination
 import com.tuneflow.core.network.AlbumSummary
 import com.tuneflow.core.network.ArtistSummary
@@ -158,7 +161,7 @@ fun AlbumsScreen(
     }
 
     Column(modifier = modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-        SectionTitle(title = "Albums")
+        SectionTitle(title = tr("Albums"))
         // Kept outside the content states so the focused choice survives a reload.
         AlbumSortBar(
             selected = state.sort,
@@ -250,12 +253,12 @@ private fun AlbumSortBar(
                 contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp),
                 modifier =
                     Modifier.semantics(mergeDescendants = true) {
-                        contentDescription = "Sort albums by ${sort.label}"
+                        contentDescription = tr("Sort albums by {0}", tr(sort.label))
                         this.selected = isSelected
                     },
             ) {
                 Text(
-                    text = if (isSelected) "✓ ${sort.label}" else sort.label,
+                    text = if (isSelected) "✓ ${tr(sort.label)}" else tr(sort.label),
                     color = MaterialTheme.colorScheme.onSurface,
                     style = MaterialTheme.typography.bodyLarge,
                     maxLines = 1,
@@ -292,7 +295,7 @@ fun AlbumDetailScreen(
     when {
         state.isLoading -> AlbumDetailSkeleton(modifier = modifier)
         state.error != null -> ErrorState(modifier = modifier, message = state.error.orEmpty())
-        state.album == null -> ErrorState(modifier = modifier, message = "No album data")
+        state.album == null -> ErrorState(modifier = modifier, message = tr("No album data"))
         else -> {
             val album = state.album!!
             Row(
@@ -343,14 +346,14 @@ fun AlbumDetailScreen(
                     Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                         BrowseActionButton(
                             onClick = { onPlayAlbum(album.tracks, 0) },
-                            contentDescription = "Play album",
+                            contentDescription = tr("Play album"),
                             modifier = Modifier.focusRequester(playAlbumFocusRequester),
                         ) {
                             BrowsePlayIcon()
                         }
                         BrowseActionButton(
                             onClick = { onShuffleAlbum(album.tracks) },
-                            contentDescription = "Shuffle album",
+                            contentDescription = tr("Shuffle album"),
                         ) {
                             BrowseShuffleIcon()
                         }
@@ -430,7 +433,7 @@ fun ArtistDetailScreen(
     when {
         state.isLoading -> ArtistDetailSkeleton(modifier = modifier)
         state.error != null -> ErrorState(modifier = modifier, message = state.error.orEmpty())
-        state.artist == null -> ErrorState(modifier = modifier, message = "No artist data")
+        state.artist == null -> ErrorState(modifier = modifier, message = tr("No artist data"))
         else -> {
             val artist = state.artist!!
             Column(
@@ -488,7 +491,7 @@ fun ArtistDetailScreen(
                                 color = MaterialTheme.colorScheme.onSurface,
                             )
                             Text(
-                                text = "${artist.albumCount} albums",
+                                text = trCount(artist.albumCount, "{0} album", "{0} albums"),
                                 style = MaterialTheme.typography.titleLarge,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
@@ -497,7 +500,7 @@ fun ArtistDetailScreen(
                 }
 
                 SectionTitle(
-                    title = "Albums",
+                    title = tr("Albums"),
                 )
                 LazyRow(
                     state = artistAlbumListState,
@@ -654,7 +657,7 @@ fun PlaylistsScreen(
                     .fillMaxSize(),
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
-            SectionTitle(title = "Playlists")
+            SectionTitle(title = tr("Playlists"))
 
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -664,9 +667,9 @@ fun PlaylistsScreen(
                 SearchField(
                     value = query,
                     onValueChange = { query = it },
-                    label = { Text("Filter playlists") },
-                    placeholder = { Text("Playlist name") },
-                    emptyDisplayText = "Playlist name",
+                    label = { Text(tr("Filter playlists")) },
+                    placeholder = { Text(tr("Playlist name")) },
+                    emptyDisplayText = tr("Playlist name"),
                     editing = editingQuery,
                     onEditingChange = { editingQuery = it },
                     requestFocusOnDisplay = requestSearchFocus,
@@ -678,9 +681,9 @@ fun PlaylistsScreen(
                     isFavorite = favoritesOnly,
                     contentDescription =
                         if (favoritesOnly) {
-                            "Show all playlists"
+                            tr("Show all playlists")
                         } else {
-                            "Show favorite playlists"
+                            tr("Show favorite playlists")
                         },
                     onClick = { favoritesOnly = !favoritesOnly },
                     modifier = Modifier.size(64.dp),
@@ -700,9 +703,9 @@ fun PlaylistsScreen(
                             Text(
                                 text =
                                     if (favoritesOnly) {
-                                        "No favorite playlists match your filter."
+                                        tr("No favorite playlists match your filter.")
                                     } else {
-                                        "No playlists match your filter."
+                                        tr("No playlists match your filter.")
                                     },
                                 style = MaterialTheme.typography.bodyLarge,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -790,21 +793,26 @@ fun PlaylistsScreen(
                     color = MaterialTheme.colorScheme.onSurface,
                 )
                 Text(
-                    text = "${selected.tracks.size} tracks • ${formatTotalDuration(state.selectedDurationSec)}",
+                    text =
+                        tr(
+                            "{0} • {1}",
+                            trCount(selected.tracks.size, "{0} track", "{0} tracks"),
+                            formatTotalDuration(state.selectedDurationSec),
+                        ),
                     style = MaterialTheme.typography.titleMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     BrowseActionButton(
                         onClick = { onPlayTracks(selected.id, selected.name, selected.tracks, 0) },
-                        contentDescription = "Play playlist",
+                        contentDescription = tr("Play playlist"),
                         modifier = Modifier.focusRequester(playPlaylistFocusRequester),
                     ) {
                         BrowsePlayIcon()
                     }
                     BrowseActionButton(
                         onClick = { onShuffleTracks(selected.id, selected.name, selected.tracks) },
-                        contentDescription = "Shuffle playlist",
+                        contentDescription = tr("Shuffle playlist"),
                     ) {
                         BrowseShuffleIcon()
                     }
@@ -862,7 +870,7 @@ fun PlaylistsScreen(
                     ErrorState(message = state.error.orEmpty())
                 } else {
                     Text(
-                        text = "Select a playlist to inspect tracks and start playback.",
+                        text = tr("Select a playlist to inspect tracks and start playback."),
                         style = MaterialTheme.typography.titleLarge,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -937,7 +945,7 @@ fun SearchScreen(
         modifier = modifier.fillMaxSize(),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
-        SectionTitle(title = "Search")
+        SectionTitle(title = tr("Search"))
 
         SearchField(
             value = query,
@@ -945,8 +953,8 @@ fun SearchScreen(
                 query = it
                 viewModel.onQueryChanged(it)
             },
-            label = { Text("Search your library") },
-            placeholder = { Text("Artist, album, or track") },
+            label = { Text(tr("Search your library")) },
+            placeholder = { Text(tr("Artist, album, or track")) },
             editing = editingQuery,
             onEditingChange = { editingQuery = it },
             displayFocusRequesterOverride = searchFocusRequester,
@@ -957,7 +965,7 @@ fun SearchScreen(
         }
         if (state.error != null) {
             Text(
-                text = state.error.orEmpty(),
+                text = trMessage(state.error.orEmpty()),
                 color = MaterialTheme.colorScheme.error,
                 style = MaterialTheme.typography.bodyLarge,
                 modifier = Modifier.semantics { liveRegion = LiveRegionMode.Assertive },
@@ -970,7 +978,7 @@ fun SearchScreen(
             contentPadding = PaddingValues(bottom = 48.dp),
         ) {
             if (query.isBlank() && state.recentQueries.isNotEmpty()) {
-                item { SectionTitle(title = "Recent Queries") }
+                item { SectionTitle(title = tr("Recent Queries")) }
                 item {
                     LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                         items(state.recentQueries, key = { it }) { recentQuery ->
@@ -984,7 +992,7 @@ fun SearchScreen(
             }
 
             if (query.isNotBlank() && state.suggestions.isNotEmpty()) {
-                item { SectionTitle(title = "Suggestions") }
+                item { SectionTitle(title = tr("Suggestions")) }
                 item {
                     LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                         items(state.suggestions, key = { it }) { suggestion ->
@@ -998,7 +1006,7 @@ fun SearchScreen(
             }
 
             if (state.result.artists.isNotEmpty()) {
-                item { SectionTitle(title = "Artists") }
+                item { SectionTitle(title = tr("Artists")) }
                 item {
                     LazyRow(
                         state = searchArtistRowState,
@@ -1024,7 +1032,7 @@ fun SearchScreen(
             }
 
             if (state.result.albums.isNotEmpty()) {
-                item { SectionTitle(title = "Albums") }
+                item { SectionTitle(title = tr("Albums")) }
                 item {
                     LazyRow(
                         state = searchAlbumRowState,
@@ -1050,7 +1058,7 @@ fun SearchScreen(
             }
 
             if (state.result.tracks.isNotEmpty()) {
-                item { SectionTitle(title = "Tracks") }
+                item { SectionTitle(title = tr("Tracks")) }
                 itemsIndexed(state.result.tracks, key = { _, track -> track.id }) { index, track ->
                     PremiumListRow(
                         trackId = track.id,
@@ -1157,7 +1165,7 @@ fun HomeCategoryScreen(
         modifier = modifier.fillMaxSize(),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
-        SectionTitle(title = state.title)
+        SectionTitle(title = tr(state.title))
 
         SearchField(
             value = query,
@@ -1165,7 +1173,7 @@ fun HomeCategoryScreen(
                 query = it
                 viewModel.onQueryChanged(it)
             },
-            label = { Text("Search ${state.title.lowercase()}") },
+            label = { Text(tr("Search {0}", tr(state.title).lowercase())) },
             placeholder = { Text(searchPlaceholderFor(category)) },
             editing = editingQuery,
             onEditingChange = { editingQuery = it },
@@ -1285,7 +1293,7 @@ private fun FavoritesCategoryResults(
     }
 
     if (albums.isEmpty() && tracks.isEmpty()) {
-        EmptyCategoryResults(message = "No favorites match your search.")
+        EmptyCategoryResults(message = tr("No favorites match your search."))
         return
     }
 
@@ -1295,7 +1303,7 @@ private fun FavoritesCategoryResults(
         contentPadding = PaddingValues(bottom = 48.dp),
     ) {
         if (albums.isNotEmpty()) {
-            item { SectionTitle(title = "Albums") }
+            item { SectionTitle(title = tr("Albums")) }
             itemsIndexed(albums, key = { _, album -> album.id }) { index, album ->
                 PremiumAlbumRow(
                     album = album,
@@ -1316,7 +1324,7 @@ private fun FavoritesCategoryResults(
         }
 
         if (tracks.isNotEmpty()) {
-            item { SectionTitle(title = "Tracks") }
+            item { SectionTitle(title = tr("Tracks")) }
             itemsIndexed(tracks, key = { _, track -> track.id }) { index, track ->
                 val favoriteState = favoriteStates[track.id] ?: TrackFavoriteState(isFavorite = false)
                 PremiumListRow(
@@ -1369,7 +1377,7 @@ private fun ArtistCategoryResults(
     }
 
     if (artists.isEmpty()) {
-        EmptyCategoryResults(message = "No artists match your search.")
+        EmptyCategoryResults(message = tr("No artists match your search."))
         return
     }
 
@@ -1419,7 +1427,7 @@ private fun AlbumCategoryResults(
     }
 
     if (albums.isEmpty()) {
-        EmptyCategoryResults(message = "No albums match your search.")
+        EmptyCategoryResults(message = tr("No albums match your search."))
         return
     }
 
@@ -1469,7 +1477,7 @@ private fun PlaylistCategoryResults(
     }
 
     if (playlists.isEmpty()) {
-        EmptyCategoryResults(message = "No playlists match your search.")
+        EmptyCategoryResults(message = tr("No playlists match your search."))
         return
     }
 
@@ -1519,13 +1527,13 @@ private fun EmptyCategoryResults(message: String) {
 
 private fun searchPlaceholderFor(category: HomeCategoryKind): String {
     return when (category) {
-        HomeCategoryKind.Favorites -> "Album, artist, or track"
-        HomeCategoryKind.Artists -> "Artist name"
+        HomeCategoryKind.Favorites -> tr("Album, artist, or track")
+        HomeCategoryKind.Artists -> tr("Artist name")
         HomeCategoryKind.Albums,
         HomeCategoryKind.RecentlyPlayed,
         HomeCategoryKind.RecentlyAdded,
-        -> "Album or artist"
-        HomeCategoryKind.Playlists -> "Playlist name"
+        -> tr("Album or artist")
+        HomeCategoryKind.Playlists -> tr("Playlist name")
     }
 }
 
@@ -1563,7 +1571,8 @@ private fun PremiumArtistRow(
                 .fillMaxWidth()
                 .semantics(mergeDescendants = true) {
                     role = Role.Button
-                    contentDescription = "Artist: ${artist.name}, ${artist.albumCount} albums"
+                    contentDescription =
+                        tr("Artist: {0}, {1}", artist.name, trCount(artist.albumCount, "{0} album", "{0} albums"))
                 },
         shape = TuneFlowShapes.row,
         onClick = onClick,
@@ -1602,7 +1611,7 @@ private fun PremiumArtistRow(
                     overflow = TextOverflow.Ellipsis,
                 )
                 Text(
-                    text = "${artist.albumCount} albums",
+                    text = trCount(artist.albumCount, "{0} album", "{0} albums"),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -1623,7 +1632,7 @@ private fun PremiumAlbumRow(
                 .fillMaxWidth()
                 .semantics(mergeDescendants = true) {
                     role = Role.Button
-                    contentDescription = "Album: ${album.title} by ${album.artist}"
+                    contentDescription = tr("Album: {0} by {1}", album.title, album.artist)
                 },
         shape = TuneFlowShapes.row,
         onClick = onClick,
@@ -1700,7 +1709,13 @@ private fun PremiumPlaylistRow(
                     .then(modifier)
                     .semantics(mergeDescendants = true) {
                         role = Role.Button
-                        contentDescription = "Playlist: ${playlist.name}, ${playlist.songCount} tracks, ${formatTotalDuration(playlist.durationSec)}"
+                        contentDescription =
+                            tr(
+                                "Playlist: {0}, {1}, {2}",
+                                playlist.name,
+                                trCount(playlist.songCount, "{0} track", "{0} tracks"),
+                                formatTotalDuration(playlist.durationSec),
+                            )
                     }
                     .onPreviewKeyEvent { event ->
                         if (
@@ -1748,7 +1763,12 @@ private fun PremiumPlaylistRow(
                         )
                     }
                     Text(
-                        text = "${playlist.songCount} tracks • ${formatTotalDuration(playlist.durationSec)}",
+                        text =
+                            tr(
+                                "{0} • {1}",
+                                trCount(playlist.songCount, "{0} track", "{0} tracks"),
+                                formatTotalDuration(playlist.durationSec),
+                            ),
                         style = MaterialTheme.typography.bodyMedium,
                         color =
                             if (isCurrentlyPlaying) {
@@ -1766,9 +1786,9 @@ private fun PremiumPlaylistRow(
                 isFavorite = it,
                 contentDescription =
                     if (it) {
-                        "Remove ${playlist.name} from favorites"
+                        tr("Remove {0} from favorites", playlist.name)
                     } else {
-                        "Add ${playlist.name} to favorites"
+                        tr("Add {0} to favorites", playlist.name)
                     },
                 onClick = onToggleFavorite,
                 modifier =
@@ -1802,7 +1822,7 @@ private fun SearchField(
     requestFocusOnDisplay: Boolean = false,
     onRequestFocusConsumed: () -> Unit = {},
     displayFocusRequesterOverride: FocusRequester? = null,
-    emptyDisplayText: String = "Artist, album, or track",
+    emptyDisplayText: String = tr("Artist, album, or track"),
     modifier: Modifier = Modifier,
 ) {
     val focusManager = LocalFocusManager.current
@@ -2046,7 +2066,7 @@ private fun SearchArtistCard(
                 .width(172.dp)
                 .semantics(mergeDescendants = true) {
                     role = Role.Button
-                    contentDescription = "Artist: ${artist.name}"
+                    contentDescription = tr("Artist: {0}", artist.name)
                 },
         onClick = onClick,
     ) {
@@ -2099,7 +2119,7 @@ private fun PremiumAlbumCard(
                 .semantics(mergeDescendants = true) {
                     role = Role.Button
                     contentDescription =
-                        "Album: ${album.title} by ${album.artist}" + (year?.let { ", $it" } ?: "")
+                        tr("Album: {0} by {1}", album.title, album.artist) + (year?.let { ", $it" } ?: "")
                 },
         onClick = onClick,
     ) {
@@ -2170,7 +2190,8 @@ private fun PremiumListRow(
                     .then(rowFocusRequester?.let { Modifier.focusRequester(it) } ?: Modifier)
                     .semantics(mergeDescendants = true) {
                         role = Role.Button
-                        contentDescription = "Track: $title by $subtitle${if (trailing != null) ", $trailing" else ""}"
+                        contentDescription =
+                            tr("Track: {0} by {1}", title, subtitle) + if (trailing != null) ", $trailing" else ""
                     }
                     .onPreviewKeyEvent { event ->
                         if (
@@ -2311,7 +2332,7 @@ private fun PlaylistFavoriteButton(
             modifier.semantics {
                 role = Role.Button
                 this.contentDescription = contentDescription
-                stateDescription = if (isFavorite) "Selected" else "Not selected"
+                stateDescription = if (isFavorite) tr("Selected") else tr("Not selected")
             },
         selected = isFavorite,
         contentPadding = PaddingValues(0.dp),
@@ -2446,7 +2467,7 @@ private fun BrowseActionButton(
 private fun BrowsePlayIcon(modifier: Modifier = Modifier) {
     BrowseActionIcon(
         drawableRes = R.drawable.browse_play_action,
-        contentDescription = "Play",
+        contentDescription = tr("Play"),
         modifier = modifier,
     )
 }
@@ -2455,7 +2476,7 @@ private fun BrowsePlayIcon(modifier: Modifier = Modifier) {
 private fun BrowseShuffleIcon(modifier: Modifier = Modifier) {
     BrowseActionIcon(
         drawableRes = R.drawable.browse_shuffle_action,
-        contentDescription = "Shuffle",
+        contentDescription = tr("Shuffle"),
         modifier = modifier,
     )
 }
@@ -2667,7 +2688,7 @@ private fun ArtistDetailSkeleton(modifier: Modifier = Modifier) {
         )
         TextLineSkeleton(widthFraction = 0.28f, height = 34.dp)
         TextLineSkeleton(widthFraction = 0.18f, height = 28.dp)
-        SectionTitle(title = "Albums")
+        SectionTitle(title = tr("Albums"))
         LazyRow(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
             items(6) {
                 AlbumCardSkeleton()
@@ -2696,7 +2717,7 @@ private fun SearchResultsSkeleton() {
         verticalArrangement = Arrangement.spacedBy(24.dp),
         contentPadding = PaddingValues(bottom = 48.dp),
     ) {
-        item { SectionTitle(title = "Suggestions") }
+        item { SectionTitle(title = tr("Suggestions")) }
         item {
             LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 items(4) {
@@ -2704,7 +2725,7 @@ private fun SearchResultsSkeleton() {
                 }
             }
         }
-        item { SectionTitle(title = "Albums") }
+        item { SectionTitle(title = tr("Albums")) }
         item {
             LazyRow(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
                 items(5) {
@@ -2712,7 +2733,7 @@ private fun SearchResultsSkeleton() {
                 }
             }
         }
-        item { SectionTitle(title = "Tracks") }
+        item { SectionTitle(title = tr("Tracks")) }
         items(6) {
             ListRowSkeleton()
         }
@@ -2732,7 +2753,7 @@ private fun ErrorState(
         contentAlignment = Alignment.Center,
     ) {
         Text(
-            text = message,
+            text = trMessage(message),
             color = MaterialTheme.colorScheme.error,
             style = MaterialTheme.typography.titleMedium,
         )

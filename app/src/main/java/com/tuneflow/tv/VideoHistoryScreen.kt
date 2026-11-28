@@ -29,6 +29,7 @@ import com.tuneflow.core.design.InitialFocusEffect
 import com.tuneflow.core.design.TuneFlowArtwork
 import com.tuneflow.core.design.TuneFlowFocusableCard
 import com.tuneflow.core.design.TuneFlowShapes
+import com.tuneflow.core.design.tr
 import com.tuneflow.feature.video.VideoHistoryEntry
 
 @Composable
@@ -52,12 +53,12 @@ internal fun VideoHistoryScreen(
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Text(
-                text = "Recently played videos",
+                text = tr("Recently played videos"),
                 style = MaterialTheme.typography.headlineMedium,
                 color = MaterialTheme.colorScheme.onSurface,
             )
             Text(
-                text = if (history.size == 1) "1 played video" else "${history.size} played videos",
+                text = if (history.size == 1) tr("1 played video") else tr("{0} played videos", history.size),
                 style = MaterialTheme.typography.bodyLarge,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )

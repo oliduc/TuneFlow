@@ -41,6 +41,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.tuneflow.core.design.TuneFlowShapes
+import com.tuneflow.core.design.tr
+import com.tuneflow.core.design.trMessage
 import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
 
@@ -114,7 +116,7 @@ internal fun AppReleaseNotes(releaseNotes: String) {
     val scrollState = rememberScrollState()
     val scope = rememberCoroutineScope()
     Text(
-        text = "What's new",
+        text = tr("What's new"),
         style = MaterialTheme.typography.titleMedium,
         fontWeight = FontWeight.SemiBold,
         color = MaterialTheme.colorScheme.onSurface,
@@ -182,7 +184,7 @@ private fun DownloadProgress(progress: Float) {
             Modifier
                 .fillMaxWidth()
                 .semantics {
-                    contentDescription = "Download progress $percent percent"
+                    contentDescription = tr("Download progress {0} percent", percent)
                 },
     )
     Text(
@@ -211,7 +213,7 @@ private fun UpdateDialogActions(
             shape = TuneFlowShapes.row,
             modifier = if (action == null) Modifier.focusRequester(primaryFocusRequester) else Modifier,
         ) {
-            Text("Later")
+            Text(tr("Later"))
         }
         if (action != null) {
             Button(
@@ -224,7 +226,7 @@ private fun UpdateDialogActions(
                 shape = TuneFlowShapes.row,
                 modifier = Modifier.focusRequester(primaryFocusRequester),
             ) {
-                Text(action.label)
+                Text(tr(action.label))
             }
         }
     }
@@ -249,27 +251,27 @@ private enum class UpdatePrimaryAction(val label: String) {
 
 private fun AppUpdateUiState.title(): String =
     when (this) {
-        is AppUpdateUiState.Available -> "Update Available"
-        is AppUpdateUiState.PermissionRequired -> "Allow TuneFlow Updates"
-        is AppUpdateUiState.Downloading -> "Downloading TuneFlow ${release.version}"
-        is AppUpdateUiState.ReadyToInstall -> "Preparing Update"
-        is AppUpdateUiState.Failed -> "Update Failed"
+        is AppUpdateUiState.Available -> tr("Update Available")
+        is AppUpdateUiState.PermissionRequired -> tr("Allow TuneFlow Updates")
+        is AppUpdateUiState.Downloading -> tr("Downloading TuneFlow {0}", release.version)
+        is AppUpdateUiState.ReadyToInstall -> tr("Preparing Update")
+        is AppUpdateUiState.Failed -> tr("Update Failed")
         AppUpdateUiState.Hidden -> ""
     }
 
 private fun AppUpdateUiState.message(): String =
     when (this) {
         is AppUpdateUiState.Available ->
-            "TuneFlow ${release.version} is available. Would you like to update now?"
+            tr("TuneFlow {0} is available. Would you like to update now?", release.version)
         is AppUpdateUiState.PermissionRequired ->
             if (permissionWasDenied) {
-                "TuneFlow still needs permission to install apps. Enable it in device settings, then return."
+                tr("TuneFlow still needs permission to install apps. Enable it in device settings, then return.")
             } else {
-                "Allow TuneFlow to install apps from this source, then return to continue the update."
+                tr("Allow TuneFlow to install apps from this source, then return to continue the update.")
             }
-        is AppUpdateUiState.Downloading -> "Keep TuneFlow open while the signed release APK downloads."
-        is AppUpdateUiState.ReadyToInstall -> "Opening the Android package installer."
-        is AppUpdateUiState.Failed -> message
+        is AppUpdateUiState.Downloading -> tr("Keep TuneFlow open while the signed release APK downloads.")
+        is AppUpdateUiState.ReadyToInstall -> tr("Opening the Android package installer.")
+        is AppUpdateUiState.Failed -> trMessage(message)
         AppUpdateUiState.Hidden -> ""
     }
 

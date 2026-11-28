@@ -35,6 +35,7 @@ import androidx.compose.ui.unit.dp
 import com.tuneflow.core.design.LocalTuneFlowMotion
 import com.tuneflow.core.design.TuneFlowArtwork
 import com.tuneflow.core.design.TuneFlowShapes
+import com.tuneflow.core.design.tr
 import com.tuneflow.core.player.PlaybackQueue
 import com.tuneflow.feature.playback.LyricsRenderer
 import com.tuneflow.feature.playback.LyricsUiState
@@ -210,7 +211,7 @@ internal fun CinematicPlaybackScreensaverOverlay(
                     verticalArrangement = Arrangement.spacedBy(16.dp),
                 ) {
                     Text(
-                        text = "Lyrics",
+                        text = tr("Lyrics"),
                         style = MaterialTheme.typography.headlineMedium,
                         color = MaterialTheme.colorScheme.onSurface,
                     )

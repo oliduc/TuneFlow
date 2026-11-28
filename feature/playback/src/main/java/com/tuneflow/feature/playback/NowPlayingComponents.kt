@@ -63,6 +63,8 @@ import com.tuneflow.core.design.TuneFlowActionSurface
 import com.tuneflow.core.design.TuneFlowArtwork
 import com.tuneflow.core.design.TuneFlowShapes
 import com.tuneflow.core.design.animateTuneFlowFocusScale
+import com.tuneflow.core.design.tr
+import com.tuneflow.core.design.trMessage
 import com.tuneflow.core.network.TrackFavoriteState
 import com.tuneflow.core.player.PlaybackMode
 import com.tuneflow.core.player.QueueItem
@@ -102,7 +104,7 @@ private fun VideoMiniViewport(onBoundsChanged: (IntRect) -> Unit) {
         contentAlignment = Alignment.Center,
     ) {
         Text(
-            text = "Loading YouTube...",
+            text = tr("Loading YouTube..."),
             style = MaterialTheme.typography.bodyLarge,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
@@ -202,7 +204,7 @@ internal fun NowPlayingPrimaryColumn(
         }
         (videoState as? VideoUiState.Unavailable)?.let { unavailable ->
             Text(
-                text = unavailable.message,
+                text = trMessage(unavailable.message),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -315,7 +317,7 @@ internal fun TrackMetadata(
     ) { targetItem ->
         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Text(
-                text = targetItem?.title ?: "Nothing playing",
+                text = targetItem?.title ?: tr("Nothing playing"),
                 style = MaterialTheme.typography.headlineLarge,
                 color = MaterialTheme.colorScheme.onSurface,
                 maxLines = 1,
@@ -353,7 +355,7 @@ internal fun playlistContextLabel(playlistName: String?): String? =
     playlistName
         ?.trim()
         ?.takeIf(String::isNotEmpty)
-        ?.let { "Playlist • $it" }
+        ?.let { tr("Playlist • {0}", it) }
 
 @Composable
 internal fun StreamBadge(label: String) {
@@ -384,7 +386,7 @@ internal fun StreamModeButton(
                 .focusRequester(focusRequester)
                 .semantics {
                     role = Role.Button
-                    contentDescription = "Audio stream format: $label. Select to switch format."
+                    contentDescription = tr("Audio stream format: {0}. Select to switch format.", label)
                 },
         contentPadding = PaddingValues(0.dp),
         contentAlignment = Alignment.Center,
@@ -523,8 +525,8 @@ private fun VideoPreferenceToggleButton(
                     shape = TuneFlowShapes.button,
                 )
                 .semantics(mergeDescendants = true) {
-                    contentDescription = "Prefer videos in playlist"
-                    stateDescription = if (checked) "On" else "Off"
+                    contentDescription = tr("Prefer videos in playlist")
+                    stateDescription = if (checked) tr("On") else tr("Off")
                 }
                 .toggleable(
                     value = checked,
@@ -543,7 +545,7 @@ private fun VideoPreferenceToggleButton(
             tint = MaterialTheme.colorScheme.onSurface,
         )
         Text(
-            text = if (checked) "ON" else "OFF",
+            text = if (checked) tr("ON") else tr("OFF"),
             style = MaterialTheme.typography.labelMedium,
             color = MaterialTheme.colorScheme.onSurface,
         )
@@ -589,12 +591,12 @@ private fun PlaybackModeIconButton(
 
     VideoControlIconButton(
         iconResId = iconRes,
-        contentDescription = "Playback mode",
+        contentDescription = tr("Playback mode"),
         stateDescription =
             when (playbackMode) {
-                PlaybackMode.Default -> "Normal"
-                PlaybackMode.Shuffle -> "Shuffle"
-                PlaybackMode.Loop -> "Repeat"
+                PlaybackMode.Default -> tr("Normal")
+                PlaybackMode.Shuffle -> tr("Shuffle")
+                PlaybackMode.Loop -> tr("Repeat")
             },
         accent = active,
         onClick = onClick,
@@ -611,8 +613,8 @@ private fun QueueToggleIconButton(
 ) {
     VideoControlIconButton(
         iconResId = if (active) R.drawable.tracklist_enabled else R.drawable.tracklist_disabled,
-        contentDescription = "Track list",
-        stateDescription = if (active) "Expanded" else "Collapsed",
+        contentDescription = tr("Track list"),
+        stateDescription = if (active) tr("Expanded") else tr("Collapsed"),
         accent = active,
         onClick = onClick,
         modifier = Modifier.size(44.dp),
@@ -630,8 +632,8 @@ private fun LyricsToggleButton(
 ) {
     VideoControlIconButton(
         iconResId = R.drawable.ic_lyrics,
-        contentDescription = "Lyrics",
-        stateDescription = if (active) "Expanded" else "Collapsed",
+        contentDescription = tr("Lyrics"),
+        stateDescription = if (active) tr("Expanded") else tr("Collapsed"),
         accent = active,
         onClick = onClick,
         modifier = Modifier.size(44.dp),
@@ -656,7 +658,7 @@ internal fun PlaybackProgress(
         verticalArrangement = Arrangement.spacedBy(8.dp),
         modifier =
             Modifier.semantics {
-                stateDescription = "${formatTime(positionMs)} of ${formatTime(durationMs)}"
+                stateDescription = tr("{0} of {1}", formatTime(positionMs), formatTime(durationMs))
             },
     ) {
         LinearProgressIndicator(
@@ -705,13 +707,13 @@ internal fun TransportControls(
     ) {
         VideoControlIconButton(
             iconResId = if (videoActive) VideoR.drawable.smarttube_ic_rewind else VideoR.drawable.smarttube_ic_skip_previous,
-            contentDescription = if (videoActive) "Rewind 10 seconds" else "Previous track",
+            contentDescription = if (videoActive) tr("Rewind 10 seconds") else tr("Previous track"),
             onClick = onPrevious,
         )
         VideoControlIconButton(
             iconResId = if (isPlaying) VideoR.drawable.smarttube_ic_pause else VideoR.drawable.smarttube_ic_play,
-            contentDescription = if (isPlaying) "Pause" else "Play",
-            stateDescription = if (isPlaying) "Playing" else "Paused",
+            contentDescription = if (isPlaying) tr("Pause") else tr("Play"),
+            stateDescription = if (isPlaying) tr("Playing") else tr("Paused"),
             onClick = onTogglePlayPause,
             accent = true,
             modifier = Modifier.size(width = 64.dp, height = 50.dp),
@@ -720,19 +722,19 @@ internal fun TransportControls(
         )
         VideoControlIconButton(
             iconResId = if (videoActive) VideoR.drawable.smarttube_ic_fast_forward else VideoR.drawable.smarttube_ic_skip_next,
-            contentDescription = if (videoActive) "Fast-forward 10 seconds" else "Next track",
+            contentDescription = if (videoActive) tr("Fast-forward 10 seconds") else tr("Next track"),
             onClick = onNext,
         )
         if (videoActive) {
             VideoControlIconButton(
                 iconResId = VideoR.drawable.smarttube_ic_fullscreen,
-                contentDescription = "Full screen",
+                contentDescription = tr("Full screen"),
                 onClick = onEnterFullscreen,
                 requestFocusId = videoFocusRequestId,
             )
             VideoControlIconButton(
                 iconResId = VideoR.drawable.smarttube_ic_stop,
-                contentDescription = "Stop video",
+                contentDescription = tr("Stop video"),
                 onClick = onStopVideo,
             )
         }
