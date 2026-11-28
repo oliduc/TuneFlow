@@ -12,7 +12,8 @@
         android:required="true" />
 
     <application
-        android:allowBackup="true"
+        android:allowBackup="false"
+        android:dataExtractionRules="@xml/data_extraction_rules"
         android:banner="@drawable/tv_banner_brand"
         android:icon="@drawable/ic_tuneflow_brand"
         android:roundIcon="@drawable/ic_tuneflow_brand"

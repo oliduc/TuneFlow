@@ -22,16 +22,16 @@ val stableReleaseBuildRequested =
 
 val tuneFlowVersionName =
     providers.gradleProperty("tuneFlowVersionName")
-        .getOrElse("1.2.0")
+        .getOrElse("1.9.0")
 val tuneFlowVersionCode =
     providers.gradleProperty("tuneFlowVersionCode")
         .map(String::toInt)
-        .getOrElse(1_002_000)
+        .getOrElse(1_009_000)
 
 val preferredVideoServiceUrl =
     providers.gradleProperty("preferredVideoServiceUrl")
         .orElse(providers.environmentVariable("PREFERRED_VIDEO_SERVICE_URL"))
-        .getOrElse("http://192.168.0.128:8090")
+        .getOrElse("")
         .replace("\\", "\\\\")
         .replace("\"", "\\\"")
 

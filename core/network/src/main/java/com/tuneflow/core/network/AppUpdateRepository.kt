@@ -6,6 +6,7 @@ import kotlinx.coroutines.withContext
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.ResponseBody
+import retrofit2.HttpException
 import retrofit2.Retrofit
 import retrofit2.converter.gson.GsonConverterFactory
 import retrofit2.http.GET
@@ -38,7 +39,9 @@ interface AppUpdateRepository {
     )
 }
 
-class AppUpdateException(message: String) : IOException(message)
+open class AppUpdateException(message: String) : IOException(message)
+
+class NoPublishedReleaseException : AppUpdateException("No GitHub release has been published yet.")
 
 object AppUpdateRepositoryFactory {
     fun create(): AppUpdateRepository {
@@ -67,7 +70,14 @@ internal class GitHubAppUpdateRepository(
     private val client: OkHttpClient,
 ) : AppUpdateRepository {
     override suspend fun latestRelease(): AppRelease {
-        val response = api.latestRelease()
+        val response =
+            try {
+                api.latestRelease()
+            } catch (error: HttpException) {
+                // GitHub answers "not found" as long as the repository has no release.
+                if (error.code() == HTTP_NOT_FOUND) throw NoPublishedReleaseException()
+                throw error
+            }
         if (response.draft || response.prerelease) {
             throw AppUpdateException("Latest GitHub release is not stable.")
         }
@@ -222,7 +232,7 @@ internal interface GitHubReleaseApi {
         "X-GitHub-Api-Version: 2022-11-28",
         "User-Agent: TuneFlow-Android",
     )
-    @GET("repos/Venkatpandey/TuneFlow/releases/latest")
+    @GET("repos/oliduc/TuneFlow/releases/latest")
     suspend fun latestRelease(): GitHubReleaseResponse
 }
 
@@ -356,6 +366,7 @@ private val SEMANTIC_VERSION_REGEX =
 private const val GITHUB_API_BASE_URL = "https://api.github.com/"
 private const val GITHUB_DOWNLOAD_HOST = "github.com"
 private const val GITHUB_USER_AGENT = "TuneFlow-Android"
+private const val HTTP_NOT_FOUND = 404
 private const val APK_EXTENSION = ".apk"
 private const val APK_CONTENT_TYPE = "application/vnd.android.package-archive"
 private const val SHA_256 = "SHA-256"

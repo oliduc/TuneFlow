@@ -4,6 +4,7 @@ import android.content.Context
 import com.tuneflow.core.network.AppRelease
 import com.tuneflow.core.network.AppUpdateException
 import com.tuneflow.core.network.AppUpdateRepository
+import com.tuneflow.core.network.NoPublishedReleaseException
 import com.tuneflow.core.network.isNewerAppVersion
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -159,16 +160,23 @@ internal class AppUpdateCoordinator(
             } catch (error: CancellationException) {
                 mutableCheckState.value = previousCheckState
                 throw error
+            } catch (_: NoPublishedReleaseException) {
+                recordFailedCheck(now, userInitiated, previousCheckState, NO_RELEASE_MESSAGE)
             } catch (_: Exception) {
-                lastFailedCheckAtMs = now
-                mutableCheckState.value =
-                    if (userInitiated) {
-                        AppUpdateCheckUiState.Failed(MANUAL_CHECK_ERROR)
-                    } else {
-                        previousCheckState
-                    }
+                recordFailedCheck(now, userInitiated, previousCheckState, MANUAL_CHECK_ERROR)
             }
         }
+    }
+
+    private fun recordFailedCheck(
+        now: Long,
+        userInitiated: Boolean,
+        previousCheckState: AppUpdateCheckUiState,
+        message: String,
+    ) {
+        lastFailedCheckAtMs = now
+        mutableCheckState.value =
+            if (userInitiated) AppUpdateCheckUiState.Failed(message) else previousCheckState
     }
 
     private fun offerUpdateIfAvailable(
@@ -333,4 +341,5 @@ private const val PREFERENCES_NAME = "app_update_preferences"
 private const val LAST_SUCCESSFUL_CHECK_KEY = "last_successful_check_at"
 private const val SNOOZE_UNTIL_KEY = "update_prompt_snooze_until"
 private const val GENERIC_DOWNLOAD_ERROR = "Download failed. Check the connection and try again."
+private const val NO_RELEASE_MESSAGE = "No version has been published yet."
 private const val MANUAL_CHECK_ERROR = "Could not check for updates. Check the connection and try again."

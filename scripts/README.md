@@ -57,22 +57,16 @@ Stable output:
 
 - `dist/tuneflow-tv.apk`
 
-## GitHub Secrets For Release
+## GitHub Secrets For Publication
 
-Repository secrets required by `.github/workflows/release.yml`:
+Repository secrets required by `.github/workflows/publish.yml`:
 
 - `SIGNING_STORE_BASE64`
 - `SIGNING_STORE_PASSWORD`
 - `SIGNING_KEY_ALIAS`
 - `SIGNING_KEY_PASSWORD`
 
-`SIGNING_STORE_BASE64` is the base64-encoded keystore file.
-
-Example:
-
-```bash
-base64 -i release.keystore | tr -d '\n'
-```
+`SIGNING_STORE_BASE64` is the base64-encoded keystore file. The step-by-step guide (in French) is [docs/PUBLIER.md](../docs/PUBLIER.md).
 
 ## CI
 
@@ -92,18 +86,18 @@ Checks:
 
 Workflow:
 
-- `.github/workflows/release.yml`
+- `.github/workflows/publish.yml`, started by hand from the `beta` branch
 
 Behavior:
 
-- builds signed release APK
-- derives `versionName` and monotonic Android `versionCode` from the stable `vMAJOR.MINOR.PATCH` tag
-- verifies APK signature with `apksigner`
-- publishes fixed asset name `tuneflow-tv.apk`
+- runs unit tests, ktlint and detekt
+- numbers the version with `scripts/next-version.sh` (1.9.0, then one patch above the last tag)
+- builds the signed release APK and verifies it with `apksigner`
+- publishes the fixed asset name `tuneflow-tv.apk`
 
 Stable download URL:
 
-- [https://github.com/Venkatpandey/TuneFlow/releases/latest/download/tuneflow-tv.apk](https://github.com/Venkatpandey/TuneFlow/releases/latest/download/tuneflow-tv.apk)
+- [https://github.com/oliduc/TuneFlow/releases/latest/download/tuneflow-tv.apk](https://github.com/oliduc/TuneFlow/releases/latest/download/tuneflow-tv.apk)
 
 ## Troubleshooting
 

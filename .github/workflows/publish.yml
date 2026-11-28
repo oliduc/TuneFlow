@@ -1,0 +1,95 @@
+name: Publish
+
+# Started by hand (Actions > Publish > Run workflow): builds the current state of
+# the beta branch, signs it and publishes the release the application offers.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: publish
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Only publish the beta branch
+        run: test "$GITHUB_REF" = "refs/heads/beta" || { echo "::error::Choose the beta branch."; exit 1; }
+
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Check that the signing key is configured
+        env:
+          SIGNING_STORE_BASE64: ${{ secrets.SIGNING_STORE_BASE64 }}
+          SIGNING_STORE_PASSWORD: ${{ secrets.SIGNING_STORE_PASSWORD }}
+          SIGNING_KEY_ALIAS: ${{ secrets.SIGNING_KEY_ALIAS }}
+          SIGNING_KEY_PASSWORD: ${{ secrets.SIGNING_KEY_PASSWORD }}
+        run: |
+          missing=0
+          for name in SIGNING_STORE_BASE64 SIGNING_STORE_PASSWORD SIGNING_KEY_ALIAS SIGNING_KEY_PASSWORD; do
+            if [ -z "${!name}" ]; then
+              echo "::error::Missing repository secret $name (see docs/PUBLIER.md)"
+              missing=1
+            fi
+          done
+          exit $missing
+
+      - name: Setup Java
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v6
+
+      - name: Tests and code checks
+        run: ./gradlew testDebugUnitTest ktlintCheck detekt --continue --stacktrace
+
+      - name: Choose the version number
+        id: version
+        run: echo "name=$(./scripts/next-version.sh)" >> "$GITHUB_OUTPUT"
+
+      - name: Build the signed application
+        env:
+          SIGNING_STORE_BASE64: ${{ secrets.SIGNING_STORE_BASE64 }}
+          SIGNING_STORE_PASSWORD: ${{ secrets.SIGNING_STORE_PASSWORD }}
+          SIGNING_KEY_ALIAS: ${{ secrets.SIGNING_KEY_ALIAS }}
+          SIGNING_KEY_PASSWORD: ${{ secrets.SIGNING_KEY_PASSWORD }}
+          VERSION_NAME: ${{ steps.version.outputs.name }}
+        run: |
+          export SIGNING_STORE_FILE="$RUNNER_TEMP/release.keystore"
+          trap 'rm -f "$SIGNING_STORE_FILE"' EXIT
+          echo "$SIGNING_STORE_BASE64" | base64 --decode > "$SIGNING_STORE_FILE"
+          ./scripts/build-local-release.sh --stable --output "$GITHUB_WORKSPACE/tuneflow-tv.apk"
+
+      - name: Verify the signature
+        run: |
+          APKSIGNER="$(find "$ANDROID_HOME/build-tools" -type f -name apksigner | sort -V | tail -n1)"
+          "$APKSIGNER" verify --print-certs tuneflow-tv.apk
+
+      - name: Write the release notes
+        run: |
+          previous="$(git describe --tags --abbrev=0 --match 'v*' HEAD 2>/dev/null || true)"
+          if [ -n "$previous" ]; then
+            git log "$previous"..HEAD --no-merges --pretty=format:"- %s" -n 40 > notes.md
+          else
+            git log --no-merges --pretty=format:"- %s" -n 20 > notes.md
+          fi
+
+      - name: Publish the release
+        uses: softprops/action-gh-release@v3
+        with:
+          tag_name: v${{ steps.version.outputs.name }}
+          target_commitish: ${{ github.sha }}
+          name: TuneFlow ${{ steps.version.outputs.name }}
+          body_path: notes.md
+          files: tuneflow-tv.apk
+          fail_on_unmatched_files: true

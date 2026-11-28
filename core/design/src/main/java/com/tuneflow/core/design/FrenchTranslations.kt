@@ -74,6 +74,7 @@ internal val FrenchTranslations: Map<String, String> =
         "Bright blue frame with white and lavender cards" to "Cadre bleu vif, cartes blanches et lavande",
         "Install permission settings are unavailable on this device." to
             "Le réglage d’autorisation d’installation n’existe pas sur cet appareil.",
+        "No version has been published yet." to "Aucune version n’a encore été publiée.",
         "Download failed. Check the connection and try again." to "Échec du téléchargement. Vérifiez la connexion et réessayez.",
         "Could not check for updates. Check the connection and try again." to
             "Impossible de rechercher une mise à jour. Vérifiez la connexion et réessayez.",
@@ -154,8 +155,8 @@ internal val FrenchTranslations: Map<String, String> =
         "Auto" to "Auto",
         "Highest supported" to "La meilleure possible",
         "Preferred video service" to "Service vidéo préféré",
-        "Enter the LAN address of the TuneFlow Docker service. Example: http://192.168.0.128:8090" to
-            "Saisissez l’adresse locale du service TuneFlow (Docker). Exemple : http://192.168.0.128:8090",
+        "Enter the LAN address of the TuneFlow Docker service. Example: http://192.168.1.10:8090" to
+            "Saisissez l’adresse locale du service TuneFlow (Docker). Exemple : http://192.168.1.10:8090",
         "Service URL" to "Adresse du service",
         "No authentication. Use only on a trusted LAN. Leaving it disabled keeps normal video search " +
             "available." to

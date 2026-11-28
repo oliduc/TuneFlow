@@ -36,6 +36,7 @@ Environment variables also supported:
   SIGNING_KEY_ALIAS
   SIGNING_KEY_PASSWORD
   OUTPUT_PATH
+  VERSION_NAME            Version to build, for example 1.9.0
 
 Example:
   scripts/build-local-release.sh
@@ -131,7 +132,16 @@ if [[ "$do_clean" == "true" ]]; then
     ./gradlew clean
 fi
 
-./gradlew "$build_task" --stacktrace
+version_args=()
+if [[ -n "${VERSION_NAME:-}" ]]; then
+    IFS='.' read -r major minor patch <<<"$VERSION_NAME"
+    version_args=(
+        "-PtuneFlowVersionName=$VERSION_NAME"
+        "-PtuneFlowVersionCode=$((major * 1000000 + minor * 1000 + patch))"
+    )
+fi
+
+./gradlew "$build_task" ${version_args[@]+"${version_args[@]}"} --stacktrace
 
 apk_path="$(find "app/build/outputs/apk/$apk_directory" -maxdepth 1 -type f -name '*.apk' ! -name '*-unsigned.apk' | head -n1)"
 

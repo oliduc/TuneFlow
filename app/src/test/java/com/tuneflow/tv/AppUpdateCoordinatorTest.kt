@@ -210,7 +210,7 @@ private class FakePromptStore : AppUpdatePromptStore {
 private val RELEASE =
     AppRelease(
         version = "1.3.0",
-        apkUrl = "https://github.com/Venkatpandey/TuneFlow/releases/download/v1.3.0/tuneflow-tv.apk",
+        apkUrl = "https://github.com/oliduc/TuneFlow/releases/download/v1.3.0/tuneflow-tv.apk",
         apkSizeBytes = 100L,
         sha256 = null,
     )

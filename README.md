@@ -5,7 +5,7 @@
 [![Android CI](https://github.com/Venkatpandey/TuneFlow/actions/workflows/android-ci.yml/badge.svg)](https://github.com/Venkatpandey/TuneFlow/actions/workflows/android-ci.yml)
 [![Preferred Video Service CI](https://github.com/Venkatpandey/TuneFlow/actions/workflows/preferred-video-service-ci.yml/badge.svg)](https://github.com/Venkatpandey/TuneFlow/actions/workflows/preferred-video-service-ci.yml)
 [![Preferred Video Image](https://github.com/Venkatpandey/TuneFlow/actions/workflows/preferred-video-service-publish.yml/badge.svg)](https://github.com/Venkatpandey/TuneFlow/actions/workflows/preferred-video-service-publish.yml)
-[![Latest Release](https://img.shields.io/github/v/release/Venkatpandey/TuneFlow)](https://github.com/Venkatpandey/TuneFlow/releases/latest)
+[![Latest Release](https://img.shields.io/github/v/release/oliduc/TuneFlow)](https://github.com/oliduc/TuneFlow/releases/latest)
 [![License: MIT](https://img.shields.io/github/license/Venkatpandey/TuneFlow)](LICENSE)
 
 TuneFlow is a native Android TV / Fire TV Navidrome client built for remote-first music browsing, large artwork, and smooth queue-based playback on the big screen.
@@ -44,15 +44,10 @@ Charcoal and champagne theme, captured from TuneFlow Beta on Fire TV.
 
 ### Download the latest APK
 
-- Stable link: [tuneflow-tv.apk](https://github.com/Venkatpandey/TuneFlow/releases/latest/download/tuneflow-tv.apk)
-- All releases: [GitHub Releases](https://github.com/Venkatpandey/TuneFlow/releases)
+This is a fork of [Venkatpandey/TuneFlow](https://github.com/Venkatpandey/TuneFlow) (MIT). The links below and the in-app updates use the releases of this fork.
 
-### Downloader Code
-
-If you use the Downloader app on Fire TV / Android TV, enter code `1578499`.
-
-- Downloader short link: [go.aftvnews.com/1578499](https://go.aftvnews.com/1578499)
-- Direct APK: [tuneflow-tv.apk](https://github.com/Venkatpandey/TuneFlow/releases/latest/download/tuneflow-tv.apk)
+- Stable link: [tuneflow-tv.apk](https://github.com/oliduc/TuneFlow/releases/latest/download/tuneflow-tv.apk)
+- All releases: [GitHub Releases](https://github.com/oliduc/TuneFlow/releases)
 
 ### Fire TV / Android TV
 

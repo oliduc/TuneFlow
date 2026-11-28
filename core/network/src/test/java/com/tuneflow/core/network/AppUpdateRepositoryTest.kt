@@ -52,7 +52,7 @@ class AppUpdateRepositoryTest {
                         {
                           "name": "tuneflow-tv.apk",
                           "content_type": "application/vnd.android.package-archive",
-                          "browser_download_url": "https://github.com/Venkatpandey/TuneFlow/releases/download/v1.3.0/tuneflow-tv.apk",
+                          "browser_download_url": "https://github.com/oliduc/TuneFlow/releases/download/v1.3.0/tuneflow-tv.apk",
                           "size": 2048,
                           "digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
                         }
@@ -112,6 +112,31 @@ class AppUpdateRepositoryTest {
                     fail("Expected missing APK to fail")
                 } catch (error: AppUpdateException) {
                     assertEquals("Latest GitHub release has no APK asset.", error.message)
+                }
+            } finally {
+                server.shutdown()
+            }
+        }
+
+    @Test
+    fun latestRelease_asksTheForkAndReportsThatNothingIsPublished() =
+        runTest {
+            val server = MockWebServer()
+            server.enqueue(MockResponse().setResponseCode(404))
+            server.start()
+            try {
+                val client = OkHttpClient()
+                val repository =
+                    GitHubAppUpdateRepository(
+                        api = createGitHubReleaseApi(server.url("/").toString(), client),
+                        client = client,
+                    )
+
+                try {
+                    repository.latestRelease()
+                    fail("Expected an empty repository to be reported")
+                } catch (_: NoPublishedReleaseException) {
+                    assertEquals("/repos/oliduc/TuneFlow/releases/latest", server.takeRequest().path)
                 }
             } finally {
                 server.shutdown()
