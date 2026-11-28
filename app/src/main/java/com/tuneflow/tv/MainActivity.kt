@@ -397,6 +397,8 @@ class MainActivity : ComponentActivity() {
     override fun onResume() {
         super.onResume()
         isExternalUpdateFlowInProgress = false
+        // The system may have stopped the playback service while the application was away.
+        startService(playbackServiceIntent)
     }
 
     @SuppressLint("RestrictedApi")

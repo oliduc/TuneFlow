@@ -281,6 +281,10 @@ fun AlbumDetailScreen(
     favoriteStore: TrackFavoriteStore,
     onPlayAlbum: (tracks: List<TrackSummary>, index: Int) -> Unit,
     onShuffleAlbum: (tracks: List<TrackSummary>) -> Unit,
+    /** Tracks of the queue in the player, empty when it comes from a playlist. */
+    queuedTrackIds: Set<String>,
+    isPlaying: Boolean,
+    onTogglePlayPause: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -351,12 +355,15 @@ fun AlbumDetailScreen(
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                     Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        val isQueued = queuedTrackIds == album.tracks.map { it.id }.toSet()
+                        val showsPause = isQueued && isPlaying
                         BrowseActionButton(
-                            onClick = { onPlayAlbum(album.tracks, 0) },
-                            contentDescription = tr("Play album"),
+                            // The queued album pauses and resumes where it is; another one starts.
+                            onClick = { if (isQueued) onTogglePlayPause() else onPlayAlbum(album.tracks, 0) },
+                            contentDescription = if (showsPause) tr("Pause album") else tr("Play album"),
                             modifier = Modifier.focusRequester(playAlbumFocusRequester),
                         ) {
-                            BrowsePlayIcon()
+                            if (showsPause) BrowsePauseIcon() else BrowsePlayIcon()
                         }
                         BrowseActionButton(
                             onClick = { onShuffleAlbum(album.tracks) },
@@ -2624,6 +2631,15 @@ private fun BrowsePlayIcon(modifier: Modifier = Modifier) {
     BrowseActionIcon(
         drawableRes = R.drawable.browse_play_action,
         contentDescription = tr("Play"),
+        modifier = modifier,
+    )
+}
+
+@Composable
+private fun BrowsePauseIcon(modifier: Modifier = Modifier) {
+    BrowseActionIcon(
+        drawableRes = R.drawable.browse_pause_action,
+        contentDescription = tr("Pause"),
         modifier = modifier,
     )
 }

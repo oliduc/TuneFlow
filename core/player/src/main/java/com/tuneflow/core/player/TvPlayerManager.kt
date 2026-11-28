@@ -240,6 +240,8 @@ class TvPlayerManager(
         lastError = null
         expectedToPlay = true
         if (player.playbackState == Player.STATE_IDLE) player.prepare()
+        // A finished queue starts again from its beginning.
+        if (player.playbackState == Player.STATE_ENDED) player.seekToDefaultPosition(0)
         player.play()
         scheduleFallbackMonitor()
         updatePlaybackStatus()

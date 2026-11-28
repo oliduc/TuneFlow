@@ -114,12 +114,17 @@ internal fun ShellContent(
                 }
             }
             is ShellDestination.Album -> {
+                val playback by playbackViewModel.uiState.collectAsStateWithLifecycle()
+                val albumQueue = playbackQueue.takeIf { it.sourcePlaylistId == null }
                 AlbumDetailScreen(
                     albumId = targetScreen.albumId,
                     viewModel = albumDetailViewModel,
                     favoriteStore = favoriteStore,
                     onPlayAlbum = onPlayTracks,
                     onShuffleAlbum = onShuffleTracks,
+                    queuedTrackIds = albumQueue?.items.orEmpty().map { it.id }.toSet(),
+                    isPlaying = playback.isPlaying,
+                    onTogglePlayPause = playbackViewModel::togglePlayPause,
                 )
             }
             is ShellDestination.Artist -> {

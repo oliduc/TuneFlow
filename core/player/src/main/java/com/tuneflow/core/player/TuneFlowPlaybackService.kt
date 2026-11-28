@@ -15,6 +15,7 @@ class TuneFlowPlaybackService : MediaSessionService() {
 
     private lateinit var session: MediaSession
     private lateinit var manager: TvPlayerManager
+    private var isClosedByUser = false
 
     override fun onCreate() {
         super.onCreate()
@@ -34,16 +35,21 @@ class TuneFlowPlaybackService : MediaSessionService() {
 
     /** Swiping the application away from the recent ones stops the music. */
     override fun onTaskRemoved(rootIntent: Intent?) {
-        if (!manager.keepsPlayingInBackground.value) return
+        isClosedByUser = true
         manager.setKeepsPlayingInBackground(false)
         manager.pause()
         stopSelf()
     }
 
+    /*
+     * Android stops an idle service on its own, for instance some time after the screen went off,
+     * while the application and its screens live on. The player is only released when the user leaves.
+     */
     override fun onDestroy() {
         serviceScope.cancel()
+        showPlaybackNotification(false)
         session.release()
-        PlayerGraph.release()
+        if (isClosedByUser) PlayerGraph.release()
         super.onDestroy()
     }
 

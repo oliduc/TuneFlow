@@ -268,6 +268,7 @@ internal val FrenchTranslations: Map<String, String> =
         "No album data" to "Aucune donnée sur l’album",
         "No artist data" to "Aucune donnée sur l’artiste",
         "Play album" to "Lire l’album",
+        "Pause album" to "Mettre l’album en pause",
         "Shuffle album" to "Album en aléatoire",
         "Filter playlists" to "Filtrer les listes",
         "Playlist name" to "Nom de la liste",

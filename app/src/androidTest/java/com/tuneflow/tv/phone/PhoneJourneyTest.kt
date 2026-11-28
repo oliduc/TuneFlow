@@ -1,6 +1,7 @@
 package com.tuneflow.tv.phone
 
 import android.app.NotificationManager
+import android.content.Intent
 import android.os.ParcelFileDescriptor
 import android.util.Log
 import androidx.compose.ui.test.SemanticsMatcher
@@ -19,6 +20,7 @@ import androidx.compose.ui.test.swipeUp
 import androidx.test.espresso.Espresso
 import androidx.test.platform.app.InstrumentationRegistry
 import com.tuneflow.core.player.PlayerGraph
+import com.tuneflow.core.player.TuneFlowPlaybackService
 import com.tuneflow.tv.MainActivity
 import com.tuneflow.tv.saveScreenshot
 import org.junit.After
@@ -112,7 +114,10 @@ class PhoneJourneyTest {
         }
         step("player-album-page") {
             tap(exactDescription("Show the album"))
-            waitFor(description("Play album"))
+            // The album being played: the same button pauses it, then resumes it.
+            tap(description("Pause album"))
+            tap(description("Play album"))
+            waitFor(description("Pause album"))
             Espresso.pressBack()
             waitFor(description("Next track"))
         }
@@ -158,6 +163,7 @@ class PhoneJourneyTest {
             waitFor(description("Now Playing: Song 1"))
             checkMusicGoesOnAfterLeaving()
         }
+        step("playback-after-service-stop") { checkPlayerSurvivesItsService() }
         step("log-out") {
             tap(description("User profile:"))
             tap(hasText("Log Out"))
@@ -219,6 +225,17 @@ class PhoneJourneyTest {
         assertTrue("The music stopped in the background", playing)
         assertTrue("No playback notification", notifications > 0)
         waitFor(description("Now Playing: Song 1"))
+    }
+
+    /** Android stops an idle service on its own: the music must still start afterwards. */
+    private fun checkPlayerSurvivesItsService() {
+        val context = rule.activity.applicationContext
+        val player = PlayerGraph.get(context)
+        rule.runOnUiThread { player.pause() }
+        context.stopService(Intent(context, TuneFlowPlaybackService::class.java))
+        Thread.sleep(RETURN_MS)
+        rule.runOnUiThread { player.play() }
+        rule.waitUntil(TIMEOUT_MS) { player.isPlaying.value }
     }
 
     private fun shell(command: String) {
