@@ -18,6 +18,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.tuneflow.core.design.LocalTuneFlowThemeZones
 import com.tuneflow.core.design.TuneFlowMotionProvider
 import com.tuneflow.core.design.TuneFlowShapes
 import com.tuneflow.core.design.TuneFlowThemeDefinition
@@ -30,12 +31,14 @@ fun TuneFlowTheme(
     content: @Composable () -> Unit,
 ) {
     TuneFlowMotionProvider(enabled = motionEnabled) {
-        MaterialTheme(
-            colorScheme = theme.colorScheme,
-            typography = TuneFlowTypography,
-            shapes = TuneFlowShapes.material,
-            content = content,
-        )
+        CompositionLocalProvider(LocalTuneFlowThemeZones provides theme.zones) {
+            MaterialTheme(
+                colorScheme = theme.colorScheme,
+                typography = TuneFlowTypography,
+                shapes = TuneFlowShapes.material,
+                content = content,
+            )
+        }
     }
 }
 

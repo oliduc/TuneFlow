@@ -60,6 +60,7 @@ import com.tuneflow.core.design.ArtworkPlaceholder
 import com.tuneflow.core.design.InitialFocusEffect
 import com.tuneflow.core.design.TuneFlowActionSurface
 import com.tuneflow.core.design.TuneFlowArtwork
+import com.tuneflow.core.design.TuneFlowChromeColors
 import com.tuneflow.core.design.TuneFlowFocusableCard
 import com.tuneflow.core.design.TuneFlowShapes
 import com.tuneflow.core.network.AlbumSummary
@@ -199,14 +200,16 @@ fun HomeScreen(
         verticalArrangement = Arrangement.spacedBy(18.dp),
     ) {
         item(key = "hero") {
-            HomeHero(
-                playbackQueue = playbackQueue,
-                onPrimaryAction = if (playbackQueue.items.isNotEmpty()) onOpenNowPlaying else onOpenSearch,
-                onSecondaryAction = onOpenAlbums,
-                onShuffleLibrary = onShuffleLibrary,
-                isShuffling = state.isShufflingLibrary,
-                primaryActionModifier = Modifier.focusRequester(initialFocusRequester),
-            )
+            TuneFlowChromeColors {
+                HomeHero(
+                    playbackQueue = playbackQueue,
+                    onPrimaryAction = if (playbackQueue.items.isNotEmpty()) onOpenNowPlaying else onOpenSearch,
+                    onSecondaryAction = onOpenAlbums,
+                    onShuffleLibrary = onShuffleLibrary,
+                    isShuffling = state.isShufflingLibrary,
+                    primaryActionModifier = Modifier.focusRequester(initialFocusRequester),
+                )
+            }
         }
 
         if (state.shuffleError != null) {
@@ -661,7 +664,7 @@ private fun HomeRailFeedback(
 }
 
 @Composable
-private fun HomeHero(
+internal fun HomeHero(
     playbackQueue: PlaybackQueue,
     onPrimaryAction: () -> Unit,
     onSecondaryAction: () -> Unit,

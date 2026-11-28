@@ -97,10 +97,42 @@ class TuneFlowThemeContractTest {
 
     @Test
     fun themesListContainsAllCuratedThemes() {
-        assertEquals(4, TuneFlowThemes.all.size)
+        assertEquals(6, TuneFlowThemes.all.size)
         assertNotNull(TuneFlowThemes.all.find { it.id == TuneFlowThemeId.Default })
         assertNotNull(TuneFlowThemes.all.find { it.id == TuneFlowThemeId.PlainDark })
         assertNotNull(TuneFlowThemes.all.find { it.id == TuneFlowThemeId.BananaBob })
         assertNotNull(TuneFlowThemes.all.find { it.id == TuneFlowThemeId.Matrix })
+        assertNotNull(TuneFlowThemes.all.find { it.id == TuneFlowThemeId.Rouge })
+        assertNotNull(TuneFlowThemes.all.find { it.id == TuneFlowThemeId.Bleu })
+    }
+
+    @Test
+    fun rougeAndBleuKeepTextReadableInEveryZone() {
+        listOf(TuneFlowThemes.Rouge, TuneFlowThemes.Bleu).forEach { theme ->
+            val schemes = listOfNotNull(theme.colorScheme, theme.zones.chrome, theme.zones.immersive)
+            assertEquals(3, schemes.size)
+            schemes.forEachIndexed { zone, scheme ->
+                val backgrounds =
+                    listOf(
+                        scheme.surface,
+                        scheme.surfaceVariant,
+                        scheme.surfaceContainerLow,
+                        scheme.primaryContainer,
+                    )
+                val pairs =
+                    backgrounds.flatMap { listOf(scheme.onSurface to it, scheme.onSurfaceVariant to it) } +
+                        listOf(
+                            scheme.onPrimary to scheme.primary,
+                            scheme.primary to scheme.surface,
+                            scheme.onBackground to scheme.background,
+                            scheme.onErrorContainer to scheme.errorContainer,
+                            scheme.error to scheme.surfaceContainerLow,
+                        )
+                pairs.forEachIndexed { index, (text, background) ->
+                    val contrast = calculateContrastRatio(text, background)
+                    assertTrue("${theme.displayName} zone $zone pair $index: $contrast", contrast >= 4.5)
+                }
+            }
+        }
     }
 }

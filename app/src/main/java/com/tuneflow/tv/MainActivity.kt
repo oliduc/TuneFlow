@@ -39,6 +39,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.tuneflow.core.design.TuneFlowChromeColors
 import com.tuneflow.core.design.TuneFlowThemes
 import com.tuneflow.core.network.AccessibilityPreferencesStore
 import com.tuneflow.core.network.AppUpdateRepositoryFactory
@@ -201,12 +202,14 @@ class MainActivity : ComponentActivity() {
                 }
 
                 if (!authState.isLoggedIn) {
-                    LoginScreen(
-                        viewModel = authViewModel,
-                        logoResId = R.drawable.ic_tuneflow_brand,
-                        backgroundResId = R.drawable.login_background,
-                        screenScaleFactor = screenScaleOption.factor,
-                    )
+                    TuneFlowChromeColors {
+                        LoginScreen(
+                            viewModel = authViewModel,
+                            logoResId = R.drawable.ic_tuneflow_brand,
+                            backgroundResId = R.drawable.login_background,
+                            screenScaleFactor = screenScaleOption.factor,
+                        )
+                    }
                 } else {
                     TuneFlowShell(
                         browseRepository = browseRepository,

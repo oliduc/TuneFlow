@@ -2,6 +2,7 @@ package com.tuneflow.core.design
 
 import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.darkColorScheme
+import androidx.compose.material3.lightColorScheme
 import androidx.compose.ui.graphics.Color
 import kotlin.math.max
 import kotlin.math.min
@@ -15,6 +16,8 @@ enum class TuneFlowThemeId(
     PlainDark(rawId = "plain_dark", displayName = "Plain Dark"),
     BananaBob(rawId = "bananabob", displayName = "bananabob"),
     Matrix(rawId = "matrix", displayName = "Matrix"),
+    Rouge(rawId = "rouge", displayName = "Rouge"),
+    Bleu(rawId = "bleu", displayName = "Bleu"),
     ;
 
     companion object {
@@ -48,6 +51,7 @@ data class TuneFlowThemeDefinition(
     val colorScheme: ColorScheme,
     val previewColors: ThemePreviewColors,
     val artworkTreatment: ArtworkTreatment = ArtworkTreatment.Standard,
+    val zones: TuneFlowThemeZones = TuneFlowThemeZones(),
 )
 
 val TuneFlowDarkScheme: ColorScheme =
@@ -210,6 +214,246 @@ val MatrixScheme: ColorScheme =
         scrim = Color.Black,
     )
 
+val RougeScheme: ColorScheme =
+    lightColorScheme(
+        primary = Color(0xFFBE0020),
+        onPrimary = Color(0xFFFFFFFF),
+        primaryContainer = Color(0xFFF4BDB8),
+        onPrimaryContainer = Color(0xFF3A0A10),
+        inversePrimary = Color(0xFFFFB3B8),
+        secondary = Color(0xFF6B333B),
+        onSecondary = Color(0xFFFFFFFF),
+        secondaryContainer = Color(0xFFF8D6CF),
+        onSecondaryContainer = Color(0xFF3A0A10),
+        tertiary = Color(0xFF6B333B),
+        onTertiary = Color(0xFFFFFFFF),
+        tertiaryContainer = Color(0xFFF8D6CF),
+        onTertiaryContainer = Color(0xFF3A0A10),
+        background = Color(0xFFBE0020),
+        onBackground = Color(0xFFFFFFFF),
+        surface = Color(0xFFFCE9E5),
+        onSurface = Color(0xFF3A0A10),
+        surfaceVariant = Color(0xFFF8D6CF),
+        onSurfaceVariant = Color(0xFF6B333B),
+        surfaceTint = Color.Transparent,
+        inverseSurface = Color(0xFF3A0A10),
+        inverseOnSurface = Color(0xFFFCE9E5),
+        surfaceDim = Color(0xFFF3E0DD),
+        surfaceBright = Color(0xFFFFFFFF),
+        surfaceContainerLowest = Color(0xFFFFFFFF),
+        surfaceContainerLow = Color(0xFFFFFFFF),
+        surfaceContainer = Color(0xFFFDF1EE),
+        surfaceContainerHigh = Color(0xFFF9E0DB),
+        surfaceContainerHighest = Color(0xFFF5D3CD),
+        outline = Color(0xFF9C6B70),
+        outlineVariant = Color(0xFFE8C7C4),
+        error = Color(0xFF8C1D18),
+        onError = Color(0xFFFFFFFF),
+        errorContainer = Color(0xFFFFDAD4),
+        onErrorContainer = Color(0xFF410002),
+        scrim = Color.Black,
+    )
+
+val RougeChromeScheme: ColorScheme =
+    darkColorScheme(
+        primary = Color(0xFFFFD6D9),
+        onPrimary = Color(0xFF9E001A),
+        primaryContainer = Color(0xFF6E0014),
+        onPrimaryContainer = Color(0xFFFFFFFF),
+        inversePrimary = Color(0xFFBE0020),
+        secondary = Color(0xFFFFE3E2),
+        onSecondary = Color(0xFF5A0010),
+        secondaryContainer = Color(0xFF870017),
+        onSecondaryContainer = Color(0xFFFFFFFF),
+        tertiary = Color(0xFFFFE3E2),
+        onTertiary = Color(0xFF5A0010),
+        tertiaryContainer = Color(0xFF870017),
+        onTertiaryContainer = Color(0xFFFFFFFF),
+        background = Color(0xFFBE0020),
+        onBackground = Color(0xFFFFFFFF),
+        surface = Color(0xFFA5001C),
+        onSurface = Color(0xFFFFFFFF),
+        surfaceVariant = Color(0xFF870017),
+        onSurfaceVariant = Color(0xFFFFE3E2),
+        surfaceTint = Color.Transparent,
+        inverseSurface = Color(0xFFFFFFFF),
+        inverseOnSurface = Color(0xFFA5001C),
+        surfaceDim = Color(0xFF9E001A),
+        surfaceBright = Color(0xFFD0103A),
+        surfaceContainerLowest = Color(0xFF8F0018),
+        surfaceContainerLow = Color(0xFFAE001D),
+        surfaceContainer = Color(0xFFA5001C),
+        surfaceContainerHigh = Color(0xFF930019),
+        surfaceContainerHighest = Color(0xFF870017),
+        outline = Color(0xFFFFC9CB),
+        outlineVariant = Color(0xFFD9566A),
+        error = Color(0xFFFFD9D4),
+        onError = Color(0xFF5F0A06),
+        errorContainer = Color(0xFF5F0A06),
+        onErrorContainer = Color(0xFFFFE9E6),
+        scrim = Color.Black,
+    )
+
+val RougeImmersiveScheme: ColorScheme =
+    darkColorScheme(
+        primary = Color(0xFFFFB3B8),
+        onPrimary = Color(0xFF4A000C),
+        primaryContainer = Color(0xFF6E1424),
+        onPrimaryContainer = Color(0xFFFFF5F4),
+        inversePrimary = Color(0xFFBE0020),
+        secondary = Color(0xFFF0C4C7),
+        onSecondary = Color(0xFF4A000C),
+        secondaryContainer = Color(0xFF571822),
+        onSecondaryContainer = Color(0xFFFFF5F4),
+        tertiary = Color(0xFFF0C4C7),
+        onTertiary = Color(0xFF4A000C),
+        tertiaryContainer = Color(0xFF571822),
+        onTertiaryContainer = Color(0xFFFFF5F4),
+        background = Color(0xFF2A0007),
+        onBackground = Color(0xFFFFFFFF),
+        surface = Color(0xFF3D0A12),
+        onSurface = Color(0xFFFFF5F4),
+        surfaceVariant = Color(0xFF571822),
+        onSurfaceVariant = Color(0xFFF0C4C7),
+        surfaceTint = Color.Transparent,
+        inverseSurface = Color(0xFFFFF5F4),
+        inverseOnSurface = Color(0xFF3D0A12),
+        surfaceDim = Color(0xFF2A0007),
+        surfaceBright = Color(0xFF65222D),
+        surfaceContainerLowest = Color(0xFF1F0005),
+        surfaceContainerLow = Color(0xFF33050D),
+        surfaceContainer = Color(0xFF3D0A12),
+        surfaceContainerHigh = Color(0xFF4A101A),
+        surfaceContainerHighest = Color(0xFF571822),
+        outline = Color(0xFFB9858A),
+        outlineVariant = Color(0xFF5E2A31),
+        error = Color(0xFFFFD9D4),
+        onError = Color(0xFF5F0A06),
+        errorContainer = Color(0xFF5F0A06),
+        onErrorContainer = Color(0xFFFFE9E6),
+        scrim = Color.Black,
+    )
+
+val BleuScheme: ColorScheme =
+    lightColorScheme(
+        primary = Color(0xFF1F3DFF),
+        onPrimary = Color(0xFFFFFFFF),
+        primaryContainer = Color(0xFFC7C3F4),
+        onPrimaryContainer = Color(0xFF15154A),
+        inversePrimary = Color(0xFFBAC3FF),
+        secondary = Color(0xFF3F3F70),
+        onSecondary = Color(0xFFFFFFFF),
+        secondaryContainer = Color(0xFFDFDAF8),
+        onSecondaryContainer = Color(0xFF15154A),
+        tertiary = Color(0xFF3F3F70),
+        onTertiary = Color(0xFFFFFFFF),
+        tertiaryContainer = Color(0xFFDFDAF8),
+        onTertiaryContainer = Color(0xFF15154A),
+        background = Color(0xFF1F3DFF),
+        onBackground = Color(0xFFFFFFFF),
+        surface = Color(0xFFEDEAFB),
+        onSurface = Color(0xFF15154A),
+        surfaceVariant = Color(0xFFDFDAF8),
+        onSurfaceVariant = Color(0xFF3F3F70),
+        surfaceTint = Color.Transparent,
+        inverseSurface = Color(0xFF15154A),
+        inverseOnSurface = Color(0xFFEDEAFB),
+        surfaceDim = Color(0xFFE2E0EF),
+        surfaceBright = Color(0xFFFFFFFF),
+        surfaceContainerLowest = Color(0xFFFFFFFF),
+        surfaceContainerLow = Color(0xFFFFFFFF),
+        surfaceContainer = Color(0xFFF5F3FD),
+        surfaceContainerHigh = Color(0xFFE7E3FA),
+        surfaceContainerHighest = Color(0xFFD9D4F6),
+        outline = Color(0xFF6F6F9C),
+        outlineVariant = Color(0xFFCBC8E6),
+        error = Color(0xFF8C1D18),
+        onError = Color(0xFFFFFFFF),
+        errorContainer = Color(0xFFFFDAD4),
+        onErrorContainer = Color(0xFF410002),
+        scrim = Color.Black,
+    )
+
+val BleuChromeScheme: ColorScheme =
+    darkColorScheme(
+        primary = Color(0xFFD3D9FF),
+        onPrimary = Color(0xFF1128B5),
+        primaryContainer = Color(0xFF0D1F94),
+        onPrimaryContainer = Color(0xFFFFFFFF),
+        inversePrimary = Color(0xFF1F3DFF),
+        secondary = Color(0xFFE6E9FF),
+        onSecondary = Color(0xFF0A1670),
+        secondaryContainer = Color(0xFF1229B8),
+        onSecondaryContainer = Color(0xFFFFFFFF),
+        tertiary = Color(0xFFE6E9FF),
+        onTertiary = Color(0xFF0A1670),
+        tertiaryContainer = Color(0xFF1229B8),
+        onTertiaryContainer = Color(0xFFFFFFFF),
+        background = Color(0xFF1F3DFF),
+        onBackground = Color(0xFFFFFFFF),
+        surface = Color(0xFF1A34DD),
+        onSurface = Color(0xFFFFFFFF),
+        surfaceVariant = Color(0xFF1229B8),
+        onSurfaceVariant = Color(0xFFE6E9FF),
+        surfaceTint = Color.Transparent,
+        inverseSurface = Color(0xFFFFFFFF),
+        inverseOnSurface = Color(0xFF1A34DD),
+        surfaceDim = Color(0xFF1830CC),
+        surfaceBright = Color(0xFF3A55FF),
+        surfaceContainerLowest = Color(0xFF142CC2),
+        surfaceContainerLow = Color(0xFF1C37E8),
+        surfaceContainer = Color(0xFF1A34DD),
+        surfaceContainerHigh = Color(0xFF162FCB),
+        surfaceContainerHighest = Color(0xFF1229B8),
+        outline = Color(0xFFC6CDFF),
+        outlineVariant = Color(0xFF6F81F5),
+        error = Color(0xFFFFD9D4),
+        onError = Color(0xFF5F0A06),
+        errorContainer = Color(0xFF5F0A06),
+        onErrorContainer = Color(0xFFFFE9E6),
+        scrim = Color.Black,
+    )
+
+val BleuImmersiveScheme: ColorScheme =
+    darkColorScheme(
+        primary = Color(0xFFBAC3FF),
+        onPrimary = Color(0xFF0A1046),
+        primaryContainer = Color(0xFF2A3699),
+        onPrimaryContainer = Color(0xFFF5F5FF),
+        inversePrimary = Color(0xFF1F3DFF),
+        secondary = Color(0xFFC9CCF2),
+        onSecondary = Color(0xFF0A1046),
+        secondaryContainer = Color(0xFF232C7C),
+        onSecondaryContainer = Color(0xFFF5F5FF),
+        tertiary = Color(0xFFC9CCF2),
+        onTertiary = Color(0xFF0A1046),
+        tertiaryContainer = Color(0xFF232C7C),
+        onTertiaryContainer = Color(0xFFF5F5FF),
+        background = Color(0xFF0A1046),
+        onBackground = Color(0xFFFFFFFF),
+        surface = Color(0xFF141B5C),
+        onSurface = Color(0xFFF5F5FF),
+        surfaceVariant = Color(0xFF232C7C),
+        onSurfaceVariant = Color(0xFFC9CCF2),
+        surfaceTint = Color.Transparent,
+        inverseSurface = Color(0xFFF5F5FF),
+        inverseOnSurface = Color(0xFF141B5C),
+        surfaceDim = Color(0xFF0A1046),
+        surfaceBright = Color(0xFF303A8F),
+        surfaceContainerLowest = Color(0xFF070B33),
+        surfaceContainerLow = Color(0xFF0F1550),
+        surfaceContainer = Color(0xFF141B5C),
+        surfaceContainerHigh = Color(0xFF1B236C),
+        surfaceContainerHighest = Color(0xFF232C7C),
+        outline = Color(0xFF8F96D0),
+        outlineVariant = Color(0xFF2E3678),
+        error = Color(0xFFFFD9D4),
+        onError = Color(0xFF5F0A06),
+        errorContainer = Color(0xFF5F0A06),
+        onErrorContainer = Color(0xFFFFE9E6),
+        scrim = Color.Black,
+    )
+
 object TuneFlowThemes {
     val Default =
         TuneFlowThemeDefinition(
@@ -275,7 +519,39 @@ object TuneFlowThemes {
             artworkTreatment = ArtworkTreatment.HighContrastBorder,
         )
 
-    val all: List<TuneFlowThemeDefinition> = listOf(Default, PlainDark, BananaBob, Matrix)
+    val Rouge =
+        TuneFlowThemeDefinition(
+            id = TuneFlowThemeId.Rouge,
+            displayName = "Rouge",
+            description = "Bright red frame with white and rose cards",
+            colorScheme = RougeScheme,
+            previewColors =
+                ThemePreviewColors(
+                    background = Color(0xFFBE0020),
+                    surface = Color(0xFFFFFFFF),
+                    highlight = Color(0xFFF8D6CF),
+                    text = Color(0xFF3A0A10),
+                ),
+            zones = TuneFlowThemeZones(chrome = RougeChromeScheme, immersive = RougeImmersiveScheme),
+        )
+
+    val Bleu =
+        TuneFlowThemeDefinition(
+            id = TuneFlowThemeId.Bleu,
+            displayName = "Bleu",
+            description = "Bright blue frame with white and lavender cards",
+            colorScheme = BleuScheme,
+            previewColors =
+                ThemePreviewColors(
+                    background = Color(0xFF1F3DFF),
+                    surface = Color(0xFFFFFFFF),
+                    highlight = Color(0xFFDFDAF8),
+                    text = Color(0xFF15154A),
+                ),
+            zones = TuneFlowThemeZones(chrome = BleuChromeScheme, immersive = BleuImmersiveScheme),
+        )
+
+    val all: List<TuneFlowThemeDefinition> = listOf(Default, PlainDark, BananaBob, Matrix, Rouge, Bleu)
 
     fun fromId(id: String?): TuneFlowThemeDefinition {
         val resolvedId = TuneFlowThemeId.fromId(id)

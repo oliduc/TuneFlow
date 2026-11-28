@@ -15,9 +15,15 @@ import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.IntRect
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.tuneflow.core.design.LocalTuneFlowMotion
+import com.tuneflow.core.design.LocalTuneFlowThemeZones
+import com.tuneflow.core.design.TuneFlowImmersiveColors
+import com.tuneflow.core.design.TuneFlowShapes
 import com.tuneflow.core.network.PlaylistFavoriteStore
 import com.tuneflow.core.network.TrackFavoriteStore
 import com.tuneflow.core.player.PlaybackQueue
@@ -91,18 +97,23 @@ internal fun ShellContent(
     ) { targetState ->
         when (val targetScreen = targetState.destination) {
             ShellDestination.NowPlaying -> {
-                NowPlayingScreen(
-                    viewModel = playbackViewModel,
-                    videoViewModel = videoViewModel,
-                    favoriteStore = favoriteStore,
-                    lyricsPositionMs = playbackPositionMs,
-                    streamModeLabel = streamModeLabel,
-                    onCycleStreamMode = onCycleStreamMode,
-                    autoFocusTransport = autoFocusNowPlayingTransport,
-                    onAutoFocusConsumed = onNowPlayingAutoFocusConsumed,
-                    onVideoViewportBoundsChanged = onVideoViewportBoundsChanged,
-                    cinematicModeEnabled = premiumFeaturesEnabled,
-                )
+                TuneFlowImmersiveColors {
+                    NowPlayingScreen(
+                        viewModel = playbackViewModel,
+                        videoViewModel = videoViewModel,
+                        favoriteStore = favoriteStore,
+                        lyricsPositionMs = playbackPositionMs,
+                        streamModeLabel = streamModeLabel,
+                        onCycleStreamMode = onCycleStreamMode,
+                        autoFocusTransport = autoFocusNowPlayingTransport,
+                        onAutoFocusConsumed = onNowPlayingAutoFocusConsumed,
+                        onVideoViewportBoundsChanged = onVideoViewportBoundsChanged,
+                        cinematicModeEnabled = premiumFeaturesEnabled,
+                        modifier = Modifier.clip(TuneFlowShapes.container),
+                        // A deep-colored player needs a margin to stand out from a light page.
+                        contentPadding = if (LocalTuneFlowThemeZones.current.immersive != null) 16.dp else 0.dp,
+                    )
+                }
             }
             is ShellDestination.Album -> {
                 AlbumDetailScreen(

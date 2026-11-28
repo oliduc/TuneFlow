@@ -61,6 +61,8 @@ import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import com.tuneflow.core.design.TuneFlowActionSurface
 import com.tuneflow.core.design.TuneFlowArtwork
+import com.tuneflow.core.design.TuneFlowChromeColors
+import com.tuneflow.core.design.TuneFlowImmersiveColors
 import com.tuneflow.core.design.TuneFlowShapes
 import com.tuneflow.core.network.PlaylistFavoriteStore
 import com.tuneflow.core.network.ScreenScaleOption
@@ -179,21 +181,23 @@ internal fun TuneFlowShellLayout(
                     Row(
                         modifier = Modifier.fillMaxSize().padding(22.dp),
                     ) {
-                        NavRail(
-                            currentSection = currentSection,
-                            playbackQueue = playbackQueue,
-                            playbackPositionMs =
-                                (videoState as? VideoUiState.Playing)?.positionMs ?: playbackPositionMs,
-                            videoVisible = videoState.hasVisiblePlayer,
-                            onVideoViewportBoundsChanged = { videoRailViewportBounds = it },
-                            onSectionSelected = onSectionSelected,
-                            onNowPlaying = onNowPlaying,
-                            isNowPlayingActive = showNowPlaying,
-                            username = username,
-                            currentTimeText = currentTimeText,
-                            appVersionName = appVersionName,
-                            onOpenAbout = onOpenAbout,
-                        )
+                        TuneFlowChromeColors {
+                            NavRail(
+                                currentSection = currentSection,
+                                playbackQueue = playbackQueue,
+                                playbackPositionMs =
+                                    (videoState as? VideoUiState.Playing)?.positionMs ?: playbackPositionMs,
+                                videoVisible = videoState.hasVisiblePlayer,
+                                onVideoViewportBoundsChanged = { videoRailViewportBounds = it },
+                                onSectionSelected = onSectionSelected,
+                                onNowPlaying = onNowPlaying,
+                                isNowPlayingActive = showNowPlaying,
+                                username = username,
+                                currentTimeText = currentTimeText,
+                                appVersionName = appVersionName,
+                                onOpenAbout = onOpenAbout,
+                            )
+                        }
 
                         Spacer(Modifier.width(22.dp))
 
@@ -268,13 +272,15 @@ internal fun TuneFlowShellLayout(
         )
 
         if (screensaverActive) {
-            PlaybackScreensaverOverlay(
-                playbackQueue = playbackQueue,
-                playbackPositionMs = playbackPositionMs,
-                lyricsState = lyricsState,
-                premiumFeaturesEnabled = premiumFeaturesEnabled,
-                currentTimeText = currentTimeText,
-            )
+            TuneFlowImmersiveColors {
+                PlaybackScreensaverOverlay(
+                    playbackQueue = playbackQueue,
+                    playbackPositionMs = playbackPositionMs,
+                    lyricsState = lyricsState,
+                    premiumFeaturesEnabled = premiumFeaturesEnabled,
+                    currentTimeText = currentTimeText,
+                )
+            }
         }
 
         val playerContainerBounds =
@@ -300,19 +306,21 @@ internal fun TuneFlowShellLayout(
                         .background(Color.Black),
             )
             key(videoState.activeSession) {
-                NativeVideoPlayerSurface(
-                    player = videoSurfacePlayer,
-                    trackDetails = requireNotNull(videoState.activeTrackDetails),
-                    host = videoOverlayHost,
-                    bounds = playerBounds,
-                    requestFocus = videoState.isFullscreen,
-                    onKeyEvent = { event ->
-                        handleVideoOverlayMediaKey(event, videoViewModel)
-                    },
-                    onExitFullscreen = videoViewModel::exitFullscreen,
-                    onChooseAnother = videoViewModel::chooseAnother,
-                    onStop = videoViewModel::stopVideo,
-                )
+                TuneFlowImmersiveColors {
+                    NativeVideoPlayerSurface(
+                        player = videoSurfacePlayer,
+                        trackDetails = requireNotNull(videoState.activeTrackDetails),
+                        host = videoOverlayHost,
+                        bounds = playerBounds,
+                        requestFocus = videoState.isFullscreen,
+                        onKeyEvent = { event ->
+                            handleVideoOverlayMediaKey(event, videoViewModel)
+                        },
+                        onExitFullscreen = videoViewModel::exitFullscreen,
+                        onChooseAnother = videoViewModel::chooseAnother,
+                        onStop = videoViewModel::stopVideo,
+                    )
+                }
             }
         }
     }
@@ -396,7 +404,7 @@ internal fun isYouTubeProviderKey(keyCode: Int): Boolean =
         keyCode == AndroidKeyEvent.KEYCODE_BACK
 
 @Composable
-private fun NavRail(
+internal fun NavRail(
     currentSection: NavSection,
     playbackQueue: PlaybackQueue,
     playbackPositionMs: Long,
