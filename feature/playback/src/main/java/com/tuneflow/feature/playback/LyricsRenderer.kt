@@ -3,6 +3,7 @@ package com.tuneflow.feature.playback
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.focusable
+import androidx.compose.foundation.interaction.collectIsDraggedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -54,6 +55,12 @@ fun LyricsRenderer(
     val scope = rememberCoroutineScope()
     val motion = LocalTuneFlowMotion.current
     val activeIndex = resolveActiveLyricLine(lyrics, positionMs)
+
+    // Dragging with a finger counts as manual scrolling, like the arrow keys of a remote control.
+    val dragged by listState.interactionSource.collectIsDraggedAsState()
+    LaunchedEffect(dragged) {
+        if (dragged && interactive) onManualScroll()
+    }
 
     LaunchedEffect(activeIndex, autoFollow, lyrics, motion.enabled) {
         if (autoFollow && activeIndex != null) {

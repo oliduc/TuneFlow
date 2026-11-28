@@ -13,6 +13,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.Button
@@ -96,6 +98,8 @@ internal fun AppAboutDialog(
                         .width(700.dp)
                         .clip(TuneFlowShapes.panel)
                         .background(MaterialTheme.colorScheme.surface)
+                        // Keeps the buttons reachable on short screens.
+                        .verticalScroll(rememberScrollState())
                         .padding(28.dp),
                 verticalArrangement = Arrangement.spacedBy(14.dp),
             ) {
