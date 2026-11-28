@@ -60,6 +60,7 @@ import com.tuneflow.core.design.TuneFlowActionSurface
 import com.tuneflow.core.design.TuneFlowShapes
 import com.tuneflow.core.design.TuneFlowThemeDefinition
 import com.tuneflow.core.design.TuneFlowThemes
+import com.tuneflow.core.design.fingerTarget
 import com.tuneflow.core.design.tr
 import com.tuneflow.core.network.MotionPreference
 import com.tuneflow.core.network.ScreenScaleOption
@@ -328,6 +329,7 @@ private fun ThemeSelectionCard(
         modifier =
             modifier
                 .fillMaxWidth()
+                .fingerTarget()
                 .clip(TuneFlowShapes.row)
                 .background(
                     when {

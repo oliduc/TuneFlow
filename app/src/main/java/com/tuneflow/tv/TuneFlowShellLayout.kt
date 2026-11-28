@@ -68,6 +68,7 @@ import com.tuneflow.core.design.TuneFlowChromeColors
 import com.tuneflow.core.design.TuneFlowImmersiveColors
 import com.tuneflow.core.design.TuneFlowShapes
 import com.tuneflow.core.design.compactOr
+import com.tuneflow.core.design.fingerTarget
 import com.tuneflow.core.design.tr
 import com.tuneflow.core.design.trMessage
 import com.tuneflow.core.network.PlaylistFavoriteStore
@@ -491,6 +492,7 @@ private fun ProfileHeader(
         modifier =
             Modifier
                 .fillMaxWidth()
+                .fingerTarget()
                 .clip(TuneFlowShapes.row)
                 .background(
                     if (focused) {
