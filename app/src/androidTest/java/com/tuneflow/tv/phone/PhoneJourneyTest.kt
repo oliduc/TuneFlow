@@ -4,13 +4,16 @@ import android.util.Log
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onFirst
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeUp
 import androidx.test.espresso.Espresso
 import com.tuneflow.tv.MainActivity
 import com.tuneflow.tv.saveScreenshot
@@ -44,7 +47,7 @@ class PhoneJourneyTest {
             tap(hasText("Login"))
             waitFor(description("Home navigation tab"))
         }
-        step("home") { waitFor(description("Album: ")) }
+        step("home") { reach(description("Album: ")) }
         step("profile-window") {
             tap(description("User profile:"))
             waitFor(hasText("Check for Updates"))
@@ -120,11 +123,11 @@ class PhoneJourneyTest {
             waitFor(hasSetTextAction())
             rule.onAllNodes(hasSetTextAction()).onFirst().performTextInput("Alp")
             Espresso.closeSoftKeyboard()
-            waitFor(description("Album: Alpha"))
+            reach(description("Album: Alpha"))
         }
         step("home-again") {
             tap(description("Home navigation tab"))
-            waitFor(description("Album: "))
+            reach(description("Album: "))
         }
         step("log-out") {
             tap(description("User profile:"))
@@ -167,9 +170,24 @@ class PhoneJourneyTest {
         val height = (shown.height / rule.activity.resources.displayMetrics.density).roundToInt()
         if (visible < MOSTLY_VISIBLE) report("LAYOUT  only $visible% visible: ${matcher.description}")
         if (height < COMFORTABLE_HEIGHT) report("LAYOUT  only $height dp high: ${matcher.description}")
+        if (visible == 0) throw AssertionError("Off the screen, cannot be touched: ${matcher.description}")
         node.performTouchInput { click() }
         rule.waitForIdle()
     }
+
+    /** Swipes up as a finger would until the target shows, for content below the fold. */
+    private fun reach(matcher: SemanticsMatcher) {
+        waitFor(hasScrollAction())
+        var swipes = 0
+        while (!appears(matcher) && swipes < MAX_SWIPES) {
+            rule.onRoot().performTouchInput { swipeUp(startY = height * SWIPE_FROM, endY = height * SWIPE_TO) }
+            swipes++
+        }
+        waitFor(matcher)
+        if (swipes > 0) report("SCROLL  $swipes swipe(s) needed to reach: ${matcher.description}")
+    }
+
+    private fun appears(matcher: SemanticsMatcher) = runCatching { rule.waitUntil(SHORT_TIMEOUT_MS) { exists(matcher) } }.isSuccess
 
     private fun type(
         field: String,
@@ -206,6 +224,10 @@ class PhoneJourneyTest {
 
     private companion object {
         const val TIMEOUT_MS = 10_000L
+        const val SHORT_TIMEOUT_MS = 2_000L
+        const val MAX_SWIPES = 8
+        const val SWIPE_FROM = 0.85f
+        const val SWIPE_TO = 0.35f
         const val MOSTLY_VISIBLE = 90
         const val COMFORTABLE_HEIGHT = 32
     }
