@@ -74,6 +74,15 @@ internal fun AppAboutDialog(
         onDismissRequest = onDismiss,
         properties = DialogProperties(usePlatformDefaultWidth = false),
     ) {
+        // Inside the dialog, so that the button to focus exists when focus is requested.
+        LaunchedEffect(checking, showLogoutConfirmation) {
+            if (showLogoutConfirmation) {
+                cancelLogoutFocusRequester.requestFocus()
+            } else {
+                primaryFocusRequester.requestFocus()
+            }
+        }
+
         Box(
             modifier =
                 Modifier
@@ -188,13 +197,6 @@ internal fun AppAboutDialog(
                     }
                 }
             }
-        }
-    }
-    LaunchedEffect(checking, showLogoutConfirmation) {
-        if (showLogoutConfirmation) {
-            cancelLogoutFocusRequester.requestFocus()
-        } else {
-            primaryFocusRequester.requestFocus()
         }
     }
 }

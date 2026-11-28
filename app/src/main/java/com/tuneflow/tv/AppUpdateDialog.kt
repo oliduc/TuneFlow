@@ -62,6 +62,11 @@ internal fun AppUpdateDialog(
         onDismissRequest = { if (canDismiss) onLater() },
         properties = DialogProperties(usePlatformDefaultWidth = false),
     ) {
+        // Inside the dialog, so that the button to focus exists when focus is requested.
+        LaunchedEffect(state::class) {
+            if (canDismiss) primaryFocusRequester.requestFocus()
+        }
+
         Box(
             modifier =
                 Modifier
@@ -104,10 +109,6 @@ internal fun AppUpdateDialog(
                 )
             }
         }
-    }
-
-    LaunchedEffect(state::class) {
-        if (canDismiss) primaryFocusRequester.requestFocus()
     }
 }
 

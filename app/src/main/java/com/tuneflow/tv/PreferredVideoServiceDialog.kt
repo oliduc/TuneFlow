@@ -49,6 +49,11 @@ internal fun PreferredVideoServiceDialog(
         onDismissRequest = onDismiss,
         properties = DialogProperties(usePlatformDefaultWidth = false),
     ) {
+        // Inside the dialog, so that the button to focus exists when focus is requested.
+        LaunchedEffect(Unit) {
+            urlFocusRequester.requestFocus()
+        }
+
         Box(
             modifier =
                 Modifier
@@ -134,9 +139,5 @@ internal fun PreferredVideoServiceDialog(
                 }
             }
         }
-    }
-
-    LaunchedEffect(Unit) {
-        urlFocusRequester.requestFocus()
     }
 }
