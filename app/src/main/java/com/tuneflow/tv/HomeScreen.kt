@@ -30,6 +30,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -67,6 +68,7 @@ import com.tuneflow.core.design.TuneFlowArtwork
 import com.tuneflow.core.design.TuneFlowChromeColors
 import com.tuneflow.core.design.TuneFlowFocusableCard
 import com.tuneflow.core.design.TuneFlowShapes
+import com.tuneflow.core.design.compactOr
 import com.tuneflow.core.design.tr
 import com.tuneflow.core.design.trCount
 import com.tuneflow.core.design.trMessage
@@ -84,6 +86,9 @@ import com.tuneflow.feature.browse.HomeCategoryKind
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.distinctUntilChanged
 import android.view.KeyEvent as AndroidKeyEvent
+
+private val COMPACT_COVER = 124.dp
+private const val LOAD_MORE_MARGIN = 3
 
 @Composable
 @Suppress("CyclomaticComplexMethod")
@@ -146,6 +151,7 @@ fun HomeScreen(
             }
     }
 
+    val compact = LocalCompactScreen.current
     LaunchedEffect(focusRestoreTarget, state) {
         val target = focusRestoreTarget ?: return@LaunchedEffect
         val location = state.copy(favorites = visibleFavorites).focusLocation(target)
@@ -167,6 +173,12 @@ fun HomeScreen(
             pending.forEach(viewModel::loadRail)
             if (pending.isNotEmpty()) return@LaunchedEffect
             runCatching { initialFocusRequester.requestFocus() }
+            onFocusRestoreConsumed()
+            return@LaunchedEffect
+        }
+        if (compact && target.kind == BrowseFocusTargetKind.HomeCategory) {
+            // The "Show all" button is in the heading, and a touch screen needs no highlight on it.
+            homeListState.scrollToItem(location.sectionRowIndex - 1)
             onFocusRestoreConsumed()
             return@LaunchedEffect
         }
@@ -197,7 +209,7 @@ fun HomeScreen(
         state = homeListState,
         modifier = modifier.fillMaxSize(),
         contentPadding = PaddingValues(bottom = 32.dp),
-        verticalArrangement = Arrangement.spacedBy(18.dp),
+        verticalArrangement = Arrangement.spacedBy(compactOr(6.dp, 18.dp)),
     ) {
         item(key = "hero") {
             TuneFlowChromeColors {
@@ -221,7 +233,9 @@ fun HomeScreen(
             }
         }
 
-        item(key = "favorites-heading") { SectionHeading(tr("Favorites")) }
+        item(key = "favorites-heading") {
+            SectionHeading(tr("Favorites")) { onOpenHomeCategory(HomeCategoryKind.Favorites) }
+        }
         item(key = "favorites-row") {
             FavoriteRail(
                 favorites = visibleFavorites,
@@ -253,7 +267,9 @@ fun HomeScreen(
             }
         }
 
-        item(key = "recently-played-heading") { SectionHeading(tr("Recently Played")) }
+        item(key = "recently-played-heading") {
+            SectionHeading(tr("Recently Played")) { onOpenHomeCategory(HomeCategoryKind.RecentlyPlayed) }
+        }
         item(key = "recently-played-row") {
             HomeContentRow(
                 items = state.recentlyPlayedAlbums,
@@ -292,7 +308,9 @@ fun HomeScreen(
             ) { viewModel.loadMoreRail(HomeCategoryKind.RecentlyPlayed) }
         }
 
-        item(key = "recently-added-heading") { SectionHeading(tr("Recently Added")) }
+        item(key = "recently-added-heading") {
+            SectionHeading(tr("Recently Added")) { onOpenHomeCategory(HomeCategoryKind.RecentlyAdded) }
+        }
         item(key = "recently-added-row") {
             val albums = state.recentlyAddedAlbums.ifEmpty { state.recentAlbums }
             HomeContentRow(
@@ -351,7 +369,9 @@ fun HomeScreen(
             }
         }
 
-        item(key = "artists-heading") { SectionHeading(tr("Artists")) }
+        item(key = "artists-heading") {
+            SectionHeading(tr("Artists")) { onOpenHomeCategory(HomeCategoryKind.Artists) }
+        }
         item(key = "artists-row") {
             HomeContentRow(
                 items = state.artists,
@@ -389,7 +409,9 @@ fun HomeScreen(
                 emptyMessage = tr("No artists found."),
             ) { viewModel.loadMoreRail(HomeCategoryKind.Artists) }
         }
-        item(key = "playlists-heading") { SectionHeading(tr("Playlists")) }
+        item(key = "playlists-heading") {
+            SectionHeading(tr("Playlists")) { onOpenHomeCategory(HomeCategoryKind.Playlists) }
+        }
         item(key = "playlists-row") {
             HomeContentRow(
                 items = state.playlists,
@@ -431,7 +453,7 @@ fun HomeScreen(
         item(key = "quick-actions-row") {
             LazyRow(
                 modifier = Modifier.focusGroup(),
-                horizontalArrangement = Arrangement.spacedBy(18.dp),
+                horizontalArrangement = Arrangement.spacedBy(compactOr(8.dp, 18.dp)),
             ) {
                 item {
                     ActionCard(
@@ -582,15 +604,19 @@ private fun <T> HomeContentRow(
             pagingInitiated = false
         }
     }
+    val compact = LocalCompactScreen.current
+    ScrollToStartWhenFilled(listState, items.isEmpty())
+    if (compact) LoadMoreNearEnd(listState, items.size, hasMore, onLoadMore)
     LazyRow(
         state = listState,
-        modifier = Modifier.heightIn(min = if (LocalCompactScreen.current) 0.dp else 300.dp).focusGroup(),
-        horizontalArrangement = Arrangement.spacedBy(18.dp),
+        modifier = Modifier.heightIn(min = compactOr(0.dp, 300.dp)).focusGroup(),
+        horizontalArrangement = Arrangement.spacedBy(compactOr(8.dp, 18.dp)),
     ) {
         itemsIndexed(items, key = key) { _, item ->
             itemContent(item)
         }
-        if (hasMore) {
+        // A phone loads the next page on its own and shows "Show all" in the heading.
+        if (hasMore && !compact) {
             item(key = "load-more") {
                 ShowAllCard(onClick = {
                     pagingInitiated = true
@@ -598,9 +624,48 @@ private fun <T> HomeContentRow(
                 }, label = tr("Load more"))
             }
         }
-        item(key = "show-all") {
-            ShowAllCard(onClick = onShowAll, modifier = showAllModifier.focusRequester(showAllRequester))
+        if (!compact) {
+            item(key = "show-all") {
+                ShowAllCard(onClick = onShowAll, modifier = showAllModifier.focusRequester(showAllRequester))
+            }
         }
+    }
+}
+
+/**
+ * A row filled after being shown empty would otherwise stay on the card that was there first,
+ * at its far end.
+ */
+@Composable
+private fun ScrollToStartWhenFilled(
+    listState: LazyListState,
+    empty: Boolean,
+) {
+    var awaitingItems by rememberSaveable { mutableStateOf(empty) }
+    LaunchedEffect(empty) {
+        if (awaitingItems && !empty) {
+            listState.scrollToItem(0)
+            awaitingItems = false
+        }
+    }
+}
+
+@Composable
+private fun LoadMoreNearEnd(
+    listState: LazyListState,
+    itemCount: Int,
+    hasMore: Boolean,
+    onLoadMore: () -> Unit,
+) {
+    val nearEnd by remember(listState, itemCount) {
+        derivedStateOf {
+            val lastVisible = listState.layoutInfo.visibleItemsInfo.lastOrNull()?.index
+            lastVisible != null && lastVisible >= itemCount - LOAD_MORE_MARGIN
+        }
+    }
+    // Not keyed on the loading state, so that a failed page is not asked for again and again.
+    LaunchedEffect(nearEnd, itemCount, hasMore) {
+        if (nearEnd && hasMore) onLoadMore()
     }
 }
 
@@ -872,10 +937,13 @@ private fun FavoriteRail(
         }
     }
 
+    val compact = LocalCompactScreen.current
+    ScrollToStartWhenFilled(listState, favoriteAlbums.isEmpty() && favoriteTracks.isEmpty())
+    if (compact) LoadMoreNearEnd(listState, favoriteAlbums.size + favoriteTracks.size, hasMore, onLoadMore)
     LazyRow(
         state = listState,
-        modifier = Modifier.heightIn(min = if (LocalCompactScreen.current) 0.dp else 300.dp).focusGroup(),
-        horizontalArrangement = Arrangement.spacedBy(18.dp),
+        modifier = Modifier.heightIn(min = compactOr(0.dp, 300.dp)).focusGroup(),
+        horizontalArrangement = Arrangement.spacedBy(compactOr(8.dp, 18.dp)),
     ) {
         items(favoriteAlbums, key = { "album-${it.id}" }) { album ->
             HomeAlbumCard(
@@ -893,7 +961,8 @@ private fun FavoriteRail(
         items(favoriteTracks, key = { "track-${it.id}" }) { track ->
             FavoriteTrackCard(track = track, onClick = { onPlayTrack(track) })
         }
-        if (hasMore) {
+        // A phone loads the next page on its own and shows "Show all" in the heading.
+        if (hasMore && !compact) {
             item(key = "load-more") {
                 ShowAllCard(onClick = {
                     pagingInitiated = true
@@ -901,8 +970,10 @@ private fun FavoriteRail(
                 }, label = tr("Load more"))
             }
         }
-        item(key = "show-all") {
-            ShowAllCard(onClick = onShowAll, modifier = showAllModifier.focusRequester(showAllRequester))
+        if (!compact) {
+            item(key = "show-all") {
+                ShowAllCard(onClick = onShowAll, modifier = showAllModifier.focusRequester(showAllRequester))
+            }
         }
     }
 }
@@ -912,7 +983,7 @@ private fun FavoriteTrackCard(
     track: TrackSummary,
     onClick: () -> Unit,
 ) {
-    val coverSize = if (LocalCompactScreen.current) 156.dp else 196.dp
+    val coverSize = compactOr(COMPACT_COVER, 196.dp)
     FocusCard(
         modifier =
             Modifier
@@ -923,7 +994,7 @@ private fun FavoriteTrackCard(
                 },
         onClick = onClick,
     ) {
-        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Column(verticalArrangement = Arrangement.spacedBy(compactOr(4.dp, 12.dp))) {
             Box(
                 modifier =
                     Modifier
@@ -944,14 +1015,14 @@ private fun FavoriteTrackCard(
             }
             Text(
                 text = track.title,
-                style = MaterialTheme.typography.titleLarge,
+                style = cardTitleStyle(),
                 color = MaterialTheme.colorScheme.onSurface,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
             Text(
                 text = "${track.artist} • ${track.album}",
-                style = MaterialTheme.typography.bodyLarge,
+                style = cardDetailStyle(),
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
@@ -969,7 +1040,7 @@ private fun HomeArtistCard(
     FocusCard(
         modifier =
             modifier
-                .width(208.dp)
+                .width(compactOr(COMPACT_COVER, 208.dp))
                 .semantics(mergeDescendants = true) {
                     role = Role.Button
                     contentDescription =
@@ -977,20 +1048,20 @@ private fun HomeArtistCard(
                 },
         onClick = onClick,
     ) {
-        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Column(verticalArrangement = Arrangement.spacedBy(compactOr(4.dp, 12.dp))) {
             Box(
                 modifier =
                     Modifier
                         .fillMaxWidth()
-                        .height(172.dp)
+                        .height(compactOr(COMPACT_COVER, 172.dp))
                         .clip(TuneFlowShapes.artwork)
                         .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.92f)),
             ) {
                 TuneFlowArtwork(
                     model = artist.artUrl,
                     contentDescription = null,
-                    width = 208.dp,
-                    height = 172.dp,
+                    width = compactOr(COMPACT_COVER, 208.dp),
+                    height = compactOr(COMPACT_COVER, 172.dp),
                     modifier = Modifier.fillMaxSize(),
                     contentScale = ContentScale.Crop,
                     placeholderText = artist.name,
@@ -998,14 +1069,14 @@ private fun HomeArtistCard(
             }
             Text(
                 text = artist.name,
-                style = MaterialTheme.typography.titleLarge,
+                style = cardTitleStyle(),
                 color = MaterialTheme.colorScheme.onSurface,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
             Text(
                 text = trCount(artist.albumCount, "{0} album", "{0} albums"),
-                style = MaterialTheme.typography.bodyLarge,
+                style = cardDetailStyle(),
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
@@ -1013,15 +1084,43 @@ private fun HomeArtistCard(
 }
 
 @Composable
-private fun SectionHeading(title: String) {
-    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+private fun SectionHeading(
+    title: String,
+    onShowAll: (() -> Unit)? = null,
+) {
+    val compact = LocalCompactScreen.current
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
         Text(
             text = title,
-            style = MaterialTheme.typography.headlineSmall,
+            style = if (compact) MaterialTheme.typography.titleMedium else MaterialTheme.typography.headlineSmall,
             color = MaterialTheme.colorScheme.onSurface,
+            modifier = Modifier.weight(1f),
         )
+        if (compact && onShowAll != null) {
+            TuneFlowActionSurface(
+                onClick = onShowAll,
+                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
+                modifier = Modifier.semantics { role = Role.Button },
+            ) {
+                Text(
+                    text = "${tr("Show all")} ›",
+                    style = MaterialTheme.typography.labelLarge,
+                    color = MaterialTheme.colorScheme.primary,
+                )
+            }
+        }
     }
 }
+
+@Composable
+private fun cardTitleStyle() = if (LocalCompactScreen.current) MaterialTheme.typography.titleSmall else MaterialTheme.typography.titleLarge
+
+@Composable
+private fun cardDetailStyle() = if (LocalCompactScreen.current) MaterialTheme.typography.bodySmall else MaterialTheme.typography.bodyLarge
 
 @Composable
 private fun HomeAlbumCard(
@@ -1029,7 +1128,7 @@ private fun HomeAlbumCard(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val coverSize = if (LocalCompactScreen.current) 156.dp else 196.dp
+    val coverSize = compactOr(COMPACT_COVER, 196.dp)
     FocusCard(
         modifier =
             modifier
@@ -1040,7 +1139,7 @@ private fun HomeAlbumCard(
                 },
         onClick = onClick,
     ) {
-        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Column(verticalArrangement = Arrangement.spacedBy(compactOr(4.dp, 12.dp))) {
             Box(
                 modifier =
                     Modifier
@@ -1062,14 +1161,14 @@ private fun HomeAlbumCard(
             }
             Text(
                 text = album.title,
-                style = MaterialTheme.typography.titleLarge,
+                style = cardTitleStyle(),
                 color = MaterialTheme.colorScheme.onSurface,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
             Text(
                 text = album.artist,
-                style = MaterialTheme.typography.bodyLarge,
+                style = cardDetailStyle(),
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
@@ -1087,7 +1186,7 @@ private fun HomePlaylistCard(
     FocusCard(
         modifier =
             modifier
-                .width(236.dp)
+                .width(compactOr(172.dp, 236.dp))
                 .semantics(mergeDescendants = true) {
                     role = Role.Button
                     contentDescription =
@@ -1099,21 +1198,21 @@ private fun HomePlaylistCard(
             modifier =
                 Modifier
                     .fillMaxWidth()
-                    .height(176.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+                    .height(compactOr(160.dp, 176.dp)),
+            verticalArrangement = Arrangement.spacedBy(compactOr(4.dp, 12.dp)),
         ) {
             PlaylistArtCollage(playlist = playlist)
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(compactOr(2.dp, 8.dp))) {
                 Text(
                     text = playlist.name,
-                    style = MaterialTheme.typography.titleLarge,
+                    style = cardTitleStyle(),
                     color = MaterialTheme.colorScheme.onSurface,
-                    maxLines = 2,
+                    maxLines = if (LocalCompactScreen.current) 1 else 2,
                     overflow = TextOverflow.Ellipsis,
                 )
                 Text(
                     text = trCount(playlist.songCount, "{0} track", "{0} tracks"),
-                    style = MaterialTheme.typography.bodyLarge,
+                    style = cardDetailStyle(),
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
@@ -1134,7 +1233,7 @@ private fun PlaylistArtCollage(playlist: PlaylistSummary) {
         modifier =
             Modifier
                 .fillMaxWidth()
-                .height(120.dp)
+                .height(compactOr(108.dp, 120.dp))
                 .clip(TuneFlowShapes.artwork)
                 .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.92f)),
         verticalArrangement = Arrangement.spacedBy(4.dp),
@@ -1179,7 +1278,7 @@ private fun ActionCard(
     FocusCard(
         modifier =
             modifier
-                .width(208.dp)
+                .width(compactOr(150.dp, 208.dp))
                 .semantics {
                     role = Role.Button
                     contentDescription = title
@@ -1190,12 +1289,12 @@ private fun ActionCard(
             modifier =
                 Modifier
                     .fillMaxWidth()
-                    .height(92.dp),
+                    .height(compactOr(40.dp, 92.dp)),
             verticalArrangement = Arrangement.Center,
         ) {
             Text(
                 text = title,
-                style = MaterialTheme.typography.titleLarge,
+                style = cardTitleStyle(),
                 color = MaterialTheme.colorScheme.onSurface,
             )
         }
