@@ -223,6 +223,8 @@ class VideoViewModel(
             return
         }
         resumeAudioAfterExternalVideo = resumeAudioAfterExternalVideo || wasPlaying
+        // The choice is made: the list must not be there on the way back.
+        dismissVideoChoice()
         scope.launch {
             persistenceMutex.withLock {
                 if (mapping != null) preferredVideoStore.savePreferredVideo(mapping, candidate)
@@ -325,6 +327,16 @@ class VideoViewModel(
         recordedVideoIdForSession = null
         playbackPersistenceAction = PlaybackPersistenceAction.None
         _uiState.value = VideoUiState.Candidates(trackId, generation, candidates)
+    }
+
+    /** Closes the list of videos, or gives up the search that would open it. */
+    fun dismissVideoChoice() {
+        val state = _uiState.value
+        if (state !is VideoUiState.Searching && state !is VideoUiState.Candidates) return
+        searchJob?.cancel()
+        pendingVideoRequest = null
+        generation += 1
+        _uiState.value = availableIdleState()
     }
 
     fun enterFullscreen() {

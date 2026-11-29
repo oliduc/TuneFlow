@@ -1025,7 +1025,8 @@ class VideoViewModelTest {
 
             assertEquals(listOf(candidate.videoId), opened)
             assertTrue(!audio.isPlaying.value)
-            assertTrue(viewModel.uiState.value is VideoUiState.Candidates)
+            // The list is closed before leaving for the YouTube application.
+            assertTrue(viewModel.uiState.value is VideoUiState.Idle)
 
             viewModel.onAppBackgrounded()
             viewModel.onAppForegrounded()

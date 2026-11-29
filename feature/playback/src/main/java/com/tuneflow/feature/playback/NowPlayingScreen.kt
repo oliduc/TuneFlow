@@ -147,6 +147,7 @@ fun NowPlayingScreen(
         onDispose {
             onVideoViewportBoundsChanged(null)
             viewModel.setActive(false)
+            videoViewModel.dismissVideoChoice()
         }
     }
 
@@ -181,6 +182,7 @@ fun NowPlayingScreen(
     fun closePanelToButton() {
         val closedPanel = activePanel
         activePanel = NowPlayingPanel.None
+        if (closedPanel == NowPlayingPanel.VideoCandidates) videoViewModel.dismissVideoChoice()
         when (resolvePanelFocusTarget(closedPanel, availableLyrics != null)) {
             PanelFocusTarget.QueueButton -> requestQueueFocus = true
             PanelFocusTarget.LyricsButton -> requestLyricsFocus = true
