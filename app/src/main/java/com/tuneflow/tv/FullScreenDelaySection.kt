@@ -1,8 +1,9 @@
 package com.tuneflow.tv
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -26,6 +27,7 @@ import com.tuneflow.core.network.FullScreenDelay
 import kotlinx.coroutines.launch
 
 /** Chooses when the playback view takes the whole screen; applied at once. */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun FullScreenDelaySection(onFocus: () -> Unit) {
     val context = LocalContext.current
@@ -39,7 +41,11 @@ internal fun FullScreenDelaySection(onFocus: () -> Unit) {
         fontWeight = FontWeight.SemiBold,
         color = MaterialTheme.colorScheme.onSurface,
     )
-    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+    // Wraps on a narrow screen instead of squeezing the last choice.
+    FlowRow(
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
         FullScreenDelay.entries.forEach { option ->
             val isSelected = option == current
             val label = tr(option.label)
@@ -68,9 +74,7 @@ internal fun FullScreenDelaySection(onFocus: () -> Unit) {
 private val FullScreenDelay.label: String
     get() =
         when (this) {
+            FullScreenDelay.QuarterMinute -> "15 seconds"
             FullScreenDelay.HalfMinute -> "30 seconds"
             FullScreenDelay.OneMinute -> "1 minute"
-            FullScreenDelay.TwoMinutes -> "2 minutes"
-            FullScreenDelay.FiveMinutes -> "5 minutes"
-            FullScreenDelay.Never -> "Never"
         }

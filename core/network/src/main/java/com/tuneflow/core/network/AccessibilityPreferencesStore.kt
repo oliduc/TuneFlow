@@ -23,13 +23,11 @@ enum class MotionPreference(val rawValue: String) {
     }
 }
 
-/** Idle time before the full screen playback view appears; null keeps it for the button only. */
-enum class FullScreenDelay(val rawValue: String, val delayMs: Long?) {
+/** Idle time before the full screen playback view appears. */
+enum class FullScreenDelay(val rawValue: String, val delayMs: Long) {
+    QuarterMinute("15s", 15_000L),
     HalfMinute("30s", 30_000L),
     OneMinute("1min", 60_000L),
-    TwoMinutes("2min", 120_000L),
-    FiveMinutes("5min", 300_000L),
-    Never("never", null),
     ;
 
     companion object {

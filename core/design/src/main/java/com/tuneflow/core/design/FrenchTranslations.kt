@@ -84,11 +84,9 @@ internal val FrenchTranslations: Map<String, String> =
         "No version has been published yet." to "Aucune version n’a encore été publiée.",
         "Show full screen" to "Plein écran",
         "Automatic full screen during playback" to "Plein écran automatique pendant l’écoute",
+        "15 seconds" to "15 secondes",
         "30 seconds" to "30 secondes",
         "1 minute" to "1 minute",
-        "2 minutes" to "2 minutes",
-        "5 minutes" to "5 minutes",
-        "Never" to "Jamais",
         "Download failed. Check the connection and try again." to "Échec du téléchargement. Vérifiez la connexion et réessayez.",
         "Could not check for updates. Check the connection and try again." to
             "Impossible de rechercher une mise à jour. Vérifiez la connexion et réessayez.",
