@@ -127,6 +127,11 @@ class RadioScreenTest {
                 }
             }
         }
+        // A key sent before the window is ready for the remote control is lost.
+        val window = rule.activity.window.decorView
+        rule.waitUntil(TIMEOUT_MS) { window.hasWindowFocus() }
+        instrumentation.setInTouchMode(false)
+        rule.waitUntil(TIMEOUT_MS) { !window.isInTouchMode }
         rule.waitForIdle()
     }
 
