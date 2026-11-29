@@ -92,8 +92,9 @@ class PhoneJourneyTest {
             waitFor(description("Now Playing: Song"))
         }
         step("player") {
-            if (!exists(description("Next track"))) tap(description("Now Playing: Song"))
-            waitFor(description("Next track"))
+            // Held upright, the bar at the bottom also has a "Next track" button: look for the player's own.
+            if (!exists(exactDescription("Track list"))) tap(description("Now Playing: Song"))
+            waitFor(exactDescription("Track list"))
         }
         step("player-pause") {
             tap(exactDescription("Pause"))
