@@ -172,7 +172,7 @@ private fun MiniPlayer(
                     width = 58.dp,
                     height = 58.dp,
                     modifier = Modifier.size(58.dp).clip(TuneFlowShapes.artwork),
-                    contentScale = ContentScale.Crop,
+                    contentScale = if (item.isLive) ContentScale.Fit else ContentScale.Crop,
                     placeholderText = item.title,
                     fallbackPainterResId = R.drawable.ic_tuneflow_brand,
                 )
@@ -199,19 +199,33 @@ private fun MiniPlayer(
                 accent = true,
                 onClick = onTogglePlayPause,
             )
-            MiniPlayerButton(symbol = "▶❘", label = tr("Next track"), accent = false, onClick = onNext)
+            MiniPlayerButton(
+                symbol = "▶❘",
+                label = tr(if (item.isLive) "Next radio" else "Next track"),
+                accent = false,
+                onClick = onNext,
+            )
         }
-        val progress =
-            if (item.durationMs > 0L) {
-                (playbackPositionMs.toFloat() / item.durationMs.toFloat()).coerceIn(0f, 1f)
-            } else {
-                0f
-            }
-        LinearProgressIndicator(
-            progress = { progress },
-            modifier = Modifier.fillMaxWidth().height(3.dp),
-        )
+        // A radio has no length to show.
+        if (!item.isLive) MiniPlayerProgress(playbackPositionMs, item.durationMs)
     }
+}
+
+@Composable
+private fun MiniPlayerProgress(
+    positionMs: Long,
+    durationMs: Long,
+) {
+    val progress =
+        if (durationMs > 0L) {
+            (positionMs.toFloat() / durationMs.toFloat()).coerceIn(0f, 1f)
+        } else {
+            0f
+        }
+    LinearProgressIndicator(
+        progress = { progress },
+        modifier = Modifier.fillMaxWidth().height(3.dp),
+    )
 }
 
 @Composable
@@ -243,23 +257,16 @@ private fun BottomMenu(
 ) {
     Row(
         modifier = Modifier.fillMaxWidth().padding(bottom = 4.dp),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
     ) {
         NavSection.entries.forEach { section ->
-            val label =
-                tr(
-                    when (section) {
-                        NavSection.Home -> "Home"
-                        NavSection.Library -> "Library"
-                        NavSection.Search -> "Search"
-                    },
-                )
+            val label = tr(section.title)
             val isSelected = section == currentSection && !showNowPlaying
             TuneFlowActionSurface(
                 onClick = { onSectionSelected(section) },
                 modifier =
                     Modifier
-                        .weight(1f)
+                        .weight(if (section == NavSection.Library) 1.3f else 1f)
                         .height(60.dp)
                         .currentPageBar(isSelected, MaterialTheme.colorScheme.primary)
                         .semantics {
@@ -270,7 +277,7 @@ private fun BottomMenu(
                         },
                 selected = isSelected,
                 shape = TuneFlowShapes.row,
-                contentPadding = PaddingValues(horizontal = 4.dp),
+                contentPadding = PaddingValues(horizontal = 2.dp),
             ) {
                 Text(
                     text = label,

@@ -13,6 +13,9 @@ import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
@@ -36,6 +39,7 @@ import com.tuneflow.feature.browse.SearchScreen
 import com.tuneflow.feature.playback.NowPlayingScreen
 
 @Composable
+@Suppress("CyclomaticComplexMethod")
 internal fun ShellContent(
     currentDestination: ShellDestination,
     navigationDepth: Int,
@@ -95,23 +99,34 @@ internal fun ShellContent(
         when (val targetScreen = targetState.destination) {
             ShellDestination.NowPlaying -> {
                 TuneFlowImmersiveColors {
-                    NowPlayingScreen(
-                        viewModel = playbackViewModel,
-                        videoViewModel = videoViewModel,
-                        favoriteStore = favoriteStore,
-                        lyricsPositionMs = playbackPositionMs,
-                        streamModeLabel = streamModeLabel,
-                        onCycleStreamMode = onCycleStreamMode,
-                        autoFocusTransport = autoFocusNowPlayingTransport,
-                        onAutoFocusConsumed = onNowPlayingAutoFocusConsumed,
-                        onOpenAlbum = onOpenAlbum,
-                        onOpenArtist = onOpenArtist,
-                        onVideoViewportBoundsChanged = onVideoViewportBoundsChanged,
-                        cinematicModeEnabled = premiumFeaturesEnabled,
-                        modifier = Modifier.clip(TuneFlowShapes.container),
-                        // A deep-colored player needs a margin to stand out from a light page.
-                        contentPadding = if (LocalTuneFlowThemeZones.current.immersive != null) 16.dp else 0.dp,
-                    )
+                    val pageModifier = Modifier.clip(TuneFlowShapes.container)
+                    // A deep-colored player needs a margin to stand out from a light page.
+                    val pagePadding = if (LocalTuneFlowThemeZones.current.immersive != null) 16.dp else 0.dp
+                    if (playbackQueue.currentItem?.isLive == true) {
+                        RadioPlayerScreen(
+                            viewModel = playbackViewModel,
+                            autoFocusTransport = autoFocusNowPlayingTransport,
+                            onAutoFocusConsumed = onNowPlayingAutoFocusConsumed,
+                            modifier = pageModifier.background(MaterialTheme.colorScheme.background).padding(pagePadding),
+                        )
+                    } else {
+                        NowPlayingScreen(
+                            viewModel = playbackViewModel,
+                            videoViewModel = videoViewModel,
+                            favoriteStore = favoriteStore,
+                            lyricsPositionMs = playbackPositionMs,
+                            streamModeLabel = streamModeLabel,
+                            onCycleStreamMode = onCycleStreamMode,
+                            autoFocusTransport = autoFocusNowPlayingTransport,
+                            onAutoFocusConsumed = onNowPlayingAutoFocusConsumed,
+                            onOpenAlbum = onOpenAlbum,
+                            onOpenArtist = onOpenArtist,
+                            onVideoViewportBoundsChanged = onVideoViewportBoundsChanged,
+                            cinematicModeEnabled = premiumFeaturesEnabled,
+                            modifier = pageModifier,
+                            contentPadding = pagePadding,
+                        )
+                    }
                 }
             }
             is ShellDestination.Album -> {
@@ -201,6 +216,9 @@ internal fun ShellContent(
                         onShuffleTracks = onShufflePlaylistTracks,
                     )
                 }
+            }
+            ShellDestination.Radio -> {
+                RadioScreen(playingId = playbackQueue.currentItem?.takeIf { it.isLive }?.id)
             }
             ShellDestination.Search -> {
                 SearchScreen(

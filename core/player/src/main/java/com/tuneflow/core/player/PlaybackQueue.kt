@@ -24,6 +24,8 @@ data class QueueItem(
     @Transient val isFavorite: Boolean = false,
     val albumId: String? = null,
     val artistId: String? = null,
+    /** A radio broadcast: it has no length, and resumes at what is on the air. */
+    val isLive: Boolean = false,
 )
 
 @Serializable

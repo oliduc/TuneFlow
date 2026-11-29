@@ -424,8 +424,11 @@ class VideoViewModel(
         sourcePlaylistName: String? = null,
     ) {
         if (items.isEmpty()) return
+        // A radio starts straight away, even when videos are preferred for songs.
+        val live = items.getOrNull(startIndex)?.isLive == true
         changeAudioQueue {
-            audio.playQueue(items, startIndex, sourcePlaylistId, sourcePlaylistName, playWhenReady = !_videoPreferred.value)
+            val playWhenReady = live || !_videoPreferred.value
+            audio.playQueue(items, startIndex, sourcePlaylistId, sourcePlaylistName, playWhenReady = playWhenReady)
         }
     }
 
@@ -909,7 +912,8 @@ private data class VideoQueuePosition(
 }
 
 private fun PlaybackQueue.toVideoQueuePosition(): VideoQueuePosition? {
-    val track = currentItem ?: return null
+    // A radio has no video to look for.
+    val track = currentItem?.takeUnless { it.isLive } ?: return null
     return VideoQueuePosition(
         track = track.toPreferredVideoTrack(),
         index = currentIndex,

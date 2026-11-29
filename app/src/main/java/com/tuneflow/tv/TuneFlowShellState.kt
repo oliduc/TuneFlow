@@ -32,6 +32,7 @@ internal data class TuneFlowShellState(
                     ShellDestination.Playlists,
                     -> NavSection.Library
                     ShellDestination.Search -> NavSection.Search
+                    ShellDestination.Radio -> NavSection.Radio
                     is ShellDestination.Album,
                     is ShellDestination.Artist,
                     ShellDestination.NowPlaying,
@@ -88,6 +89,7 @@ internal data class ShellStackEntry(
                 ShellDestination.Albums -> "albums"
                 ShellDestination.Playlists -> "playlists"
                 ShellDestination.Search -> "search"
+                ShellDestination.Radio -> "radio"
                 is ShellDestination.HomeCategory -> "homeCategory:${destination.category.name}"
                 is ShellDestination.Album -> "album:${destination.albumId.urlEncode()}"
                 is ShellDestination.Artist -> "artist:${destination.artistId.urlEncode()}"
@@ -107,6 +109,7 @@ internal data class ShellStackEntry(
                     destinationValue == "albums" -> ShellDestination.Albums
                     destinationValue == "playlists" -> ShellDestination.Playlists
                     destinationValue == "search" -> ShellDestination.Search
+                    destinationValue == "radio" -> ShellDestination.Radio
                     destinationValue == "nowPlaying" -> ShellDestination.NowPlaying
                     destinationValue.startsWith("homeCategory:") ->
                         ShellDestination.HomeCategory(HomeCategoryKind.valueOf(destinationValue.substringAfter(':')))

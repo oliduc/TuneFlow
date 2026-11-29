@@ -5,6 +5,8 @@ import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.tuneflow.core.network.SearchHistoryStore
 import com.tuneflow.core.network.SessionStore
+import com.tuneflow.core.network.radio.RadioBrowserDirectory
+import com.tuneflow.core.network.radio.RadioStationsStore
 import com.tuneflow.core.player.ScrobbleReporter
 import com.tuneflow.core.player.TvPlayerManager
 import com.tuneflow.feature.auth.AuthRepository
@@ -21,6 +23,7 @@ import com.tuneflow.feature.playback.LyricsProvider
 import com.tuneflow.feature.playback.PlaybackViewModel
 import com.tuneflow.feature.video.SharedPreferencesVideoConsentStore
 import com.tuneflow.feature.video.VideoViewModel
+import java.util.Locale
 
 fun authViewModelFactory(
     repository: AuthRepository,
@@ -66,6 +69,19 @@ fun searchViewModelFactory(
     historyStore: SearchHistoryStore,
 ) = viewModelFactory {
     initializer { SearchViewModel(repository, historyStore) }
+}
+
+internal fun radioViewModelFactory(
+    context: Context,
+    appVersionName: String,
+) = viewModelFactory {
+    initializer {
+        RadioViewModel(
+            store = RadioStationsStore(context.applicationContext),
+            directory = RadioBrowserDirectory(userAgent = "TuneFlow/$appVersionName"),
+            countryCode = Locale.getDefault().country,
+        )
+    }
 }
 
 fun playbackViewModelFactory(

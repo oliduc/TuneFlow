@@ -89,7 +89,8 @@ class PlaybackViewModel(
                 .map { it.currentItem }
                 .distinctUntilChangedBy { it?.id }
                 .collectLatest { track ->
-                    if (track == null) {
+                    // Radios have no lyrics to look for.
+                    if (track == null || track.isLive) {
                         _lyricsState.value = LyricsUiState.Idle
                         return@collectLatest
                     }

@@ -4,7 +4,17 @@ package com.tuneflow.tv
 
 import com.tuneflow.feature.browse.HomeCategoryKind
 
-internal enum class NavSection { Home, Library, Search }
+internal enum class NavSection { Home, Library, Search, Radio }
+
+/** The name of the section in the menu, before translation. */
+internal val NavSection.title: String
+    get() =
+        when (this) {
+            NavSection.Home -> "Home"
+            NavSection.Library -> "Library"
+            NavSection.Search -> "Search"
+            NavSection.Radio -> "Radio"
+        }
 
 /** The two views of the library. */
 internal enum class LibraryTab { Albums, Playlists }
@@ -26,6 +36,8 @@ internal sealed interface ShellDestination {
 
     data object Search : ShellDestination
 
+    data object Radio : ShellDestination
+
     data class HomeCategory(val category: HomeCategoryKind) : ShellDestination
 
     data class Album(val albumId: String) : ShellDestination
@@ -40,4 +52,5 @@ internal fun NavSection.toDestination(libraryTab: LibraryTab): ShellDestination 
         NavSection.Home -> ShellDestination.Home
         NavSection.Library -> libraryTab.toDestination()
         NavSection.Search -> ShellDestination.Search
+        NavSection.Radio -> ShellDestination.Radio
     }

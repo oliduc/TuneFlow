@@ -1,6 +1,7 @@
 package com.tuneflow.core.player
 
 import android.content.Context
+import android.net.Uri
 import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C
 import androidx.media3.common.MediaItem
@@ -39,6 +40,13 @@ class TvPlayerManager(
     private var positionSaveJob: Job? = null
     private var isReleased = false
     private val listenSessionTracker = ListenSessionTracker(scope, scrobbleReporter)
+    private var isLivePaused = false
+    private val liveReconnector =
+        LiveReconnector(
+            scope = scope,
+            shouldReconnect = { isLive() && player.playWhenReady && !player.isPlaying },
+            reconnect = ::rejoinLive,
+        )
 
     private val _queue = MutableStateFlow(PlaybackQueue())
     override val queue: StateFlow<PlaybackQueue> = _queue.asStateFlow()
@@ -80,6 +88,7 @@ class TvPlayerManager(
                             if (isPlaying) startPositionSaving() else savePositionAndStop()
                             if (isPlaying) {
                                 startCurrentListen()
+                                liveReconnector.onPlaying()
                                 lastError = null
                                 cancelFallbackMonitor()
                             } else if (expectedToPlay) {
@@ -95,6 +104,7 @@ class TvPlayerManager(
                             when (playbackState) {
                                 Player.STATE_BUFFERING -> {
                                     pauseCurrentListen()
+                                    if (isLive() && exo.playWhenReady) liveReconnector.onLoading()
                                     if (expectedToPlay) scheduleFallbackMonitor()
                                 }
                                 Player.STATE_READY -> {
@@ -109,6 +119,7 @@ class TvPlayerManager(
                                 }
                                 Player.STATE_ENDED -> {
                                     endCurrentListen()
+                                    if (isLive() && exo.playWhenReady) liveReconnector.onFailure()
                                     if (_playbackMode.value != PlaybackMode.Loop) {
                                         expectedToPlay = false
                                         cancelFallbackMonitor()
@@ -127,6 +138,7 @@ class TvPlayerManager(
                             playWhenReady: Boolean,
                             reason: Int,
                         ) {
+                            if (isLive()) onLivePlayWhenReady(playWhenReady)
                             if (!playWhenReady && !exo.isPlaying) {
                                 pauseCurrentListen()
                                 expectedToPlay = false
@@ -144,8 +156,11 @@ class TvPlayerManager(
                                 endCurrentListen()
                             }
                             updateQueueIndex(exo.currentMediaItemIndex)
+                            liveReconnector.cancel()
+                            // A station chosen from the lock screen after a failure has to be loaded.
+                            if (isLive() && exo.playWhenReady && exo.playbackState == Player.STATE_IDLE) exo.prepare()
                             listenSessionTracker.onMediaChanged(
-                                trackId = mediaItem?.mediaId,
+                                trackId = mediaItem?.mediaId?.takeUnless { isLive() },
                                 forceNewSession = reason != Player.MEDIA_ITEM_TRANSITION_REASON_PLAYLIST_CHANGED,
                             )
                             if (exo.isPlaying) {
@@ -174,6 +189,7 @@ class TvPlayerManager(
                         override fun onPlayerError(error: PlaybackException) {
                             pauseCurrentListen()
                             lastError = error
+                            if (isLive() && exo.playWhenReady) liveReconnector.onFailure()
                             if (!tryFallbackForCurrentItem()) {
                                 _isPlaying.value = false
                                 cancelFallbackMonitor()
@@ -198,9 +214,11 @@ class TvPlayerManager(
         _queue.value = saved
         _playbackMode.value = saved.playbackMode
         player.playWhenReady = false
-        player.repeatMode = repeatModeFor(saved.playbackMode)
-        player.setMediaItems(saved.items.map { it.toMediaItem() }, saved.currentIndex, saved.currentPositionMs)
-        player.prepare()
+        val live = saved.currentItem?.isLive == true
+        player.repeatMode = repeatModeFor(saved.playbackMode, live)
+        player.setMediaItems(saved.items.map { it.toMediaItem() }, saved.currentIndex, if (live) C.TIME_UNSET else saved.currentPositionMs)
+        // A radio is only connected to once it is listened to.
+        if (!live) player.prepare()
         updatePlaybackStatus()
     }
 
@@ -218,12 +236,13 @@ class TvPlayerManager(
         _queue.value = queue
         lastError = null
         expectedToPlay = playWhenReady
+        resetLive()
 
         val mediaItems = items.map { it.toMediaItem() }
         player.playWhenReady = playWhenReady
         if (!playWhenReady) player.stop()
         player.setMediaItems(mediaItems, queue.currentIndex, 0L)
-        player.repeatMode = repeatModeFor(_playbackMode.value)
+        player.repeatMode = repeatModeFor(_playbackMode.value, isLive())
         if (playWhenReady) {
             player.prepare()
             player.play()
@@ -241,7 +260,9 @@ class TvPlayerManager(
         expectedToPlay = true
         if (player.playbackState == Player.STATE_IDLE) player.prepare()
         // A finished queue starts again from its beginning.
-        if (player.playbackState == Player.STATE_ENDED) player.seekToDefaultPosition(0)
+        if (player.playbackState == Player.STATE_ENDED) {
+            player.seekToDefaultPosition(if (isLive()) player.currentMediaItemIndex else 0)
+        }
         player.play()
         scheduleFallbackMonitor()
         updatePlaybackStatus()
@@ -251,12 +272,15 @@ class TvPlayerManager(
         pauseCurrentListen()
         expectedToPlay = false
         player.pause()
+        liveReconnector.cancel()
         cancelFallbackMonitor()
         updatePlaybackStatus()
         persist()
     }
 
     override fun seekTo(positionMs: Long) {
+        // What was broadcast cannot be gone back to.
+        if (isLive()) return
         player.seekTo(positionMs)
         _queue.update { it.seek(positionMs) }
         updatePlaybackStatus()
@@ -273,6 +297,7 @@ class TvPlayerManager(
         listenSessionTracker.reset()
         lastError = null
         expectedToPlay = playWhenReady
+        resetLive()
         player.playWhenReady = playWhenReady
         if (!playWhenReady) player.stop()
         player.seekToDefaultPosition(clamped)
@@ -307,6 +332,7 @@ class TvPlayerManager(
         listenSessionTracker.reset()
         expectedToPlay = false
         lastError = null
+        resetLive()
         cancelFallbackMonitor()
         player.pause()
         player.stop()
@@ -322,6 +348,10 @@ class TvPlayerManager(
     }
 
     override fun next() {
+        if (isLive()) {
+            playStationBeside(1)
+            return
+        }
         listenSessionTracker.reset()
         lastError = null
         expectedToPlay = player.playWhenReady || _isPlaying.value
@@ -333,6 +363,10 @@ class TvPlayerManager(
     }
 
     override fun previous() {
+        if (isLive()) {
+            playStationBeside(-1)
+            return
+        }
         listenSessionTracker.reset()
         lastError = null
         expectedToPlay = player.playWhenReady || _isPlaying.value
@@ -348,6 +382,7 @@ class TvPlayerManager(
     override fun durationMs(): Long = player.duration.coerceAtLeast(0L)
 
     override fun cyclePlaybackMode() {
+        if (isLive()) return
         when (_playbackMode.value) {
             PlaybackMode.Default -> {
                 val queue = _queue.value
@@ -399,6 +434,7 @@ class TvPlayerManager(
         listenSessionTracker.reset()
         cancelFallbackMonitor()
         positionSaveJob?.cancel()
+        liveReconnector.cancel()
         persist()
         isReleased = true
         player.release()
@@ -409,7 +445,42 @@ class TvPlayerManager(
         if (player.isPlaying) startCurrentListen()
     }
 
+    private fun isLive(): Boolean = _queue.value.currentItem?.isLive == true
+
+    private fun resetLive() {
+        isLivePaused = false
+        liveReconnector.cancel()
+    }
+
+    /** After a pause, from any button, a radio starts again with what is on the air. */
+    private fun onLivePlayWhenReady(playWhenReady: Boolean) {
+        if (!playWhenReady) {
+            isLivePaused = true
+            expectedToPlay = false
+            liveReconnector.cancel()
+        } else if (isLivePaused) {
+            isLivePaused = false
+            expectedToPlay = true
+            rejoinLive()
+        }
+    }
+
+    private fun rejoinLive() {
+        player.stop()
+        player.seekToDefaultPosition()
+        player.prepare()
+    }
+
+    /** The list of stations goes round. */
+    private fun playStationBeside(step: Int) {
+        val queue = _queue.value
+        if (queue.items.isEmpty()) return
+        playFromIndex((queue.currentIndex + step).mod(queue.items.size))
+    }
+
     private fun startCurrentListen() {
+        // Radios are not listens of the music library.
+        if (isLive()) return
         val track = _queue.value.currentItem ?: return
         listenSessionTracker.onPlaying(track.id, track.durationMs)
     }
@@ -546,6 +617,8 @@ internal fun QueueItem.toMediaItem(): MediaItem {
                     .setTitle(title)
                     .setArtist(artist)
                     .setAlbumTitle(album)
+                    // Shown on the lock screen; the covers of the music library need a signed address.
+                    .apply { if (isLive) artUrl?.let { setArtworkUri(Uri.parse(it)) } }
                     .build(),
             )
     resolvedStreamMimeType()?.let(builder::setMimeType)
@@ -560,7 +633,16 @@ internal fun QueueItem.resolvedStreamMimeType(): String? =
             else -> null
         }
 
-internal fun repeatModeFor(mode: PlaybackMode): Int = if (mode == PlaybackMode.Loop) Player.REPEAT_MODE_ALL else Player.REPEAT_MODE_OFF
+/** A radio that ends is the same one to hear again, never the next station. */
+internal fun repeatModeFor(
+    mode: PlaybackMode,
+    live: Boolean = false,
+): Int =
+    when {
+        live -> Player.REPEAT_MODE_ONE
+        mode == PlaybackMode.Loop -> Player.REPEAT_MODE_ALL
+        else -> Player.REPEAT_MODE_OFF
+    }
 
 internal fun shouldPersistOnPositionDiscontinuity(reason: Int): Boolean {
     return reason == Player.DISCONTINUITY_REASON_SEEK

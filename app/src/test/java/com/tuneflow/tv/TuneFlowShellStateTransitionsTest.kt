@@ -10,6 +10,17 @@ import org.junit.Test
 
 class TuneFlowShellStateTransitionsTest {
     @Test
+    fun `the radio section is kept when the screen is rebuilt`() {
+        val state = TuneFlowShellState().openSection(NavSection.Radio).openNowPlaying()
+
+        assertEquals(NavSection.Radio, state.currentSection)
+        assertEquals(
+            ShellDestination.Radio,
+            ShellStackEntry.decode(state.backStack.first().encode()).destination,
+        )
+    }
+
+    @Test
     fun shellMotion_usesDepthAndNowPlayingHierarchy() {
         val home = ShellContentTransitionState(ShellDestination.Home, depth = 1)
         val album = ShellContentTransitionState(ShellDestination.Album("album-1"), depth = 2)

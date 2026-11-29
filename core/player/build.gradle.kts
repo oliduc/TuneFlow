@@ -31,6 +31,8 @@ android {
 
 dependencies {
     implementation("androidx.media3:media3-exoplayer:1.4.1")
+    // Radio stations broadcast in segments.
+    implementation("androidx.media3:media3-exoplayer-hls:1.4.1")
     implementation("androidx.media3:media3-session:1.4.1")
     implementation("androidx.media3:media3-common:1.4.1")
     implementation("androidx.datastore:datastore-preferences:1.3.0")

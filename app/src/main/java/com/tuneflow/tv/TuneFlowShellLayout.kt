@@ -490,21 +490,13 @@ internal fun NavRail(
             onOpenAbout = onOpenAbout,
         )
 
-        NavRailItem(
-            label = tr("Home"),
-            selected = currentSection == NavSection.Home && !isNowPlayingActive,
-            onClick = { onSectionSelected(NavSection.Home) },
-        )
-        NavRailItem(
-            label = tr("Library"),
-            selected = currentSection == NavSection.Library && !isNowPlayingActive,
-            onClick = { onSectionSelected(NavSection.Library) },
-        )
-        NavRailItem(
-            label = tr("Search"),
-            selected = currentSection == NavSection.Search && !isNowPlayingActive,
-            onClick = { onSectionSelected(NavSection.Search) },
-        )
+        NavSection.entries.forEach { section ->
+            NavRailItem(
+                label = tr(section.title),
+                selected = currentSection == section && !isNowPlayingActive,
+                onClick = { onSectionSelected(section) },
+            )
+        }
 
         Spacer(modifier = Modifier.weight(1f))
 
@@ -763,7 +755,12 @@ internal fun NowPlayingRailWidget(
                         } else {
                             tr("Now Playing: Nothing playing.")
                         }
-                    stateDescription = tr("{0} of {1}", railFormatTime(positionMs), railFormatTime(durationMs))
+                    stateDescription =
+                        if (currentItem?.isLive == true) {
+                            tr("Live")
+                        } else {
+                            tr("{0} of {1}", railFormatTime(positionMs), railFormatTime(durationMs))
+                        }
                 }
                 .padding(10.dp),
     ) {
@@ -806,24 +803,42 @@ internal fun NowPlayingRailWidget(
 
             Spacer(modifier = Modifier.weight(1f))
 
-            LinearProgressIndicator(
-                progress = { progress },
-                modifier =
-                    Modifier
-                        .fillMaxWidth()
-                        .height(4.dp)
-                        .clip(TuneFlowShapes.progressTrack),
-                trackColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.48f),
-            )
-            Text(
-                text = "${railFormatTime(positionMs)} / ${railFormatTime(durationMs)}",
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
+            if (currentItem?.isLive == true) {
+                Text(
+                    text = tr("Live"),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.primary,
+                    maxLines = 1,
+                )
+            } else {
+                RailProgress(progress, positionMs, durationMs)
+            }
         }
     }
+}
+
+@Composable
+private fun RailProgress(
+    progress: Float,
+    positionMs: Long,
+    durationMs: Long,
+) {
+    LinearProgressIndicator(
+        progress = { progress },
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .height(4.dp)
+                .clip(TuneFlowShapes.progressTrack),
+        trackColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.48f),
+    )
+    Text(
+        text = "${railFormatTime(positionMs)} / ${railFormatTime(durationMs)}",
+        style = MaterialTheme.typography.labelSmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        maxLines = 1,
+        overflow = TextOverflow.Ellipsis,
+    )
 }
 
 @Composable
@@ -987,7 +1002,8 @@ private fun RailArtworkViewport(
                 width = 128.dp,
                 height = 92.dp,
                 modifier = Modifier.fillMaxSize(),
-                contentScale = ContentScale.Crop,
+                // The picture of a radio is its logo, shown whole.
+                contentScale = if (currentItem?.isLive == true) ContentScale.Fit else ContentScale.Crop,
                 placeholderText = currentItem?.title ?: tr("Nothing playing"),
                 fallbackPainterResId = R.drawable.ic_tuneflow_brand,
             )

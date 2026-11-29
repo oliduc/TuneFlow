@@ -163,6 +163,32 @@ class PhoneJourneyTest {
             tap(description("Home navigation tab"))
             reach(description("Album: "))
         }
+        // The radio added here is the test server itself: the public directory is not needed.
+        step("radio-add-by-address") {
+            tap(description("Radio navigation tab"))
+            tap(hasText("Add by address"))
+            type("Address", "${server.address}/rest/stream")
+            tap(hasText("Add"))
+            waitFor(description("Radio: 127.0.0.1"))
+        }
+        step("radio-play") {
+            tap(description("Radio: 127.0.0.1"))
+            tap(description("Now Playing: 127.0.0.1"))
+            waitFor(hasText("♥ In my radios"))
+            waitFor(exactDescription("Next radio"))
+        }
+        step("radio-pause-and-resume") {
+            waitFor(exactDescription("Pause"))
+            tap(exactDescription("Pause"))
+            tap(exactDescription("Play"))
+            waitFor(exactDescription("Pause"))
+        }
+        step("radio-organise") {
+            tap(description("Radio navigation tab"))
+            tap(hasText("Organise"))
+            tap(description("Remove 127.0.0.1"))
+            waitFor(hasText("Explore radios"))
+        }
         step("background-playback") {
             tap(description("User profile:"))
             tap(hasText("Settings"))

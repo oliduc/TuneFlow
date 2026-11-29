@@ -693,7 +693,7 @@ internal fun streamModeLabel(
 ): String = item?.streamFormatLabel ?: if (preferDirectWithFallback) "FLAC" else "MP3"
 
 /** An MP3 original has no other format to offer: the button then leaves the preference alone. */
-internal fun canChangeStreamFormat(item: QueueItem?): Boolean = item?.directStreamFormatLabel != "MP3"
+internal fun canChangeStreamFormat(item: QueueItem?): Boolean = item?.isLive != true && item?.directStreamFormatLabel != "MP3"
 
 private fun com.tuneflow.core.network.TrackSummary.directStreamMimeType(): String? {
     val normalizedContentType = contentType?.trim()?.lowercase(Locale.ROOT)
@@ -785,9 +785,10 @@ private fun rememberPlaybackScreensaverState(
     )
     val state by controller.state.collectAsStateWithLifecycle()
     // Once shown, the view stays during a pause so that playback can be resumed from it.
+    // A radio keeps its own player on screen.
     val playbackEligible =
         !videoVisible &&
-            playbackState.queue.currentItem != null &&
+            playbackState.queue.currentItem?.isLive == false &&
             (playbackState.isPlaying || state.active)
 
     LaunchedEffect(userActivityEvents) {
@@ -888,6 +889,12 @@ private fun TuneFlowShell(
                     scrobbleReporter,
                 ),
         )
+    val radioContext = androidx.compose.ui.platform.LocalContext.current
+    val radioViewModel: RadioViewModel = viewModel(factory = radioViewModelFactory(radioContext, appVersionName))
+    val radioHost =
+        remember(radioViewModel, videoViewModel) {
+            RadioHost(radioViewModel) { items, index -> videoViewModel.playQueue(items = items, startIndex = index) }
+        }
     val playbackState by playbackViewModel.uiState.collectAsStateWithLifecycle()
     val lyricsState by playbackViewModel.lyricsState.collectAsStateWithLifecycle()
     val videoState by videoViewModel.uiState.collectAsStateWithLifecycle()
@@ -1053,7 +1060,7 @@ private fun TuneFlowShell(
     )
 
     val showFullScreen = {
-        if (playbackState.queue.currentItem != null && !videoState.hasVisiblePlayer) screensaver.show()
+        if (playbackState.queue.currentItem?.isLive == false && !videoState.hasVisiblePlayer) screensaver.show()
     }
     val fullScreenControls =
         FullScreenControlsState(
@@ -1065,6 +1072,7 @@ private fun TuneFlowShell(
     CompositionLocalProvider(
         LocalFullScreenRequest provides showFullScreen,
         LocalFullScreenControls provides fullScreenControls,
+        LocalRadio provides radioHost,
     ) {
         TuneFlowShellLayout(
             currentSection = shellState.currentSection,

@@ -778,7 +778,7 @@ internal fun HomeHero(
             )
             Text(
                 text =
-                    currentItem?.let { "${it.artist} • ${it.album}" }
+                    currentItem?.let { listOf(it.artist, it.album).filter(String::isNotBlank).joinToString(" • ") }
                         ?: tr("Find an old favorite or play something new."),
                 style = MaterialTheme.typography.bodyLarge,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
