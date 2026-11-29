@@ -133,6 +133,8 @@ class RadioScreenTest {
         instrumentation.setInTouchMode(false)
         rule.waitUntil(TIMEOUT_MS) { !window.isInTouchMode }
         rule.waitForIdle()
+        // As someone would, move before pressing: the very first key only wakes the focus up.
+        press(KeyEvent.KEYCODE_DPAD_DOWN)
     }
 
     private fun focus(matcher: SemanticsMatcher) {
