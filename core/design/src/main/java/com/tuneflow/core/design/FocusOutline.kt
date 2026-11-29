@@ -20,15 +20,15 @@ import androidx.compose.ui.unit.dp
 /** The one color that says "the remote control is here", the same in every theme. */
 val TuneFlowFocusColor = Color(0xFFFFD600)
 
-private val FOCUS_WIDTH = 4.dp
+private val FOCUS_WIDTH = 3.dp
 
 // The black line inside keeps the yellow apart from a colored button or a cover picture.
-private val FOCUS_SEPARATION = 2.dp
+private val FOCUS_SEPARATION = 1.5.dp
 private val PAGE_BAR_WIDTH = 5.dp
 private val PAGE_BAR_INSET = 4.dp
 private const val PAGE_BAR_HEIGHT_SHARE = 0.64f
 
-/** A thick yellow outline for the focused element. No other state may use a colored outline. */
+/** A yellow outline for the focused element. No other state may use a colored outline. */
 fun Modifier.focusOutline(
     focused: Boolean,
     shape: Shape,
