@@ -22,10 +22,16 @@ class RadioAddressReaderTest {
                     .setHeader("Content-Type", "audio/x-mpegurl")
                     .setBody("#EXTM3U\nhttp://a/one\nhttp://a/two"),
             )
+            server.enqueue(
+                MockResponse()
+                    .setHeader("Content-Type", "application/octet-stream")
+                    .setBody("""{"stations":[{"name":"Three","streams":[{"url":"http://a/three"}]}]}"""),
+            )
             val reader = RadioAddressReader()
             val address = server.url("/radio").toString()
 
             assertEquals("My radio", reader.read(address, "My radio").single().name)
             assertEquals(listOf("http://a/one", "http://a/two"), reader.read(address).map { it.stream.url })
+            assertEquals("Three", reader.read(address).single().name)
         }
 }
