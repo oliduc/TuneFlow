@@ -169,9 +169,9 @@ private fun MiniPlayer(
                 TuneFlowArtwork(
                     model = item.artUrl,
                     contentDescription = null,
-                    width = 52.dp,
-                    height = 52.dp,
-                    modifier = Modifier.size(52.dp).clip(TuneFlowShapes.artwork),
+                    width = 58.dp,
+                    height = 58.dp,
+                    modifier = Modifier.size(58.dp).clip(TuneFlowShapes.artwork),
                     contentScale = ContentScale.Crop,
                     placeholderText = item.title,
                     fallbackPainterResId = R.drawable.ic_tuneflow_brand,
@@ -223,7 +223,7 @@ private fun MiniPlayerButton(
 ) {
     TuneFlowActionSurface(
         onClick = onClick,
-        modifier = Modifier.size(52.dp).semantics { contentDescription = label },
+        modifier = Modifier.size(58.dp).semantics { contentDescription = label },
         accent = accent,
         contentPadding = PaddingValues(0.dp),
     ) {

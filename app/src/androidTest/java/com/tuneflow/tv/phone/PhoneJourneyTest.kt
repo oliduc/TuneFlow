@@ -102,14 +102,14 @@ class PhoneJourneyTest {
         }
         step("player-next") {
             tap(exactDescription("Next track"))
-            waitFor(description("Now Playing: Song 2"))
+            waitFor(playing("Song 2"))
         }
         step("player-track-list") {
             if (!exists(description("Track: Song"))) tap(exactDescription("Track list"))
             tap(description("Track: Song 3"))
-            waitFor(description("Now Playing: Song 3"))
             // Held upright, the list takes the place of the player: back to its buttons.
             if (exists(hasText("Back to the player"))) tap(hasText("Back to the player"))
+            waitFor(playing("Song 3"))
         }
         step("player-favorite") {
             tap(exactDescription("Add to favorites"))
@@ -302,6 +302,9 @@ class PhoneJourneyTest {
             throw AssertionError("Nothing on screen matches: ${matcher.description}", failure)
         }
     }
+
+    /** The track named by the player: in the side rail when held sideways, under the cover when upright. */
+    private fun playing(title: String) = description("Now Playing: $title") or hasText(title)
 
     private fun description(text: String) = hasContentDescription(text, substring = true)
 
