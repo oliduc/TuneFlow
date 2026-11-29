@@ -65,7 +65,7 @@ class RadioAddressReader internal constructor(
     private fun Response.isStream(): Boolean {
         val type = header("Content-Type").orEmpty().lowercase()
         // Some servers send any file this way: a broadcast, unlike a small file, announces no length.
-        val smallFile = type.startsWith("application/octet-stream") && body()?.contentLength() in 0..MAX_LIST_BYTES
+        val smallFile = type.startsWith("application/octet-stream") && (body()?.contentLength() ?: -1L) in 0L..MAX_LIST_BYTES
         val playlist = "mpegurl" in type || "scpls" in type || smallFile
         return header("icy-name") != null || (!playlist && STREAM_TYPES.any(type::startsWith))
     }
