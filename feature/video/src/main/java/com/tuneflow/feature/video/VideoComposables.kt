@@ -46,6 +46,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -986,6 +987,8 @@ fun VideoControlIconButton(
     val requestsOwnFocus = requestFocusId > 0L || requestFocus
     LaunchedEffect(requestFocusId, requestFocus) {
         if (requestsOwnFocus) {
+            // A screen just coming back has to be laid out before one of its buttons can take the focus.
+            withFrameNanos { }
             runCatching { requester.requestFocus() }
             if (requestFocus) onRequestedFocusApplied()
         }

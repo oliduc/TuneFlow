@@ -67,6 +67,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.tuneflow.core.design.CurrentlyPlayingIndicator
 import com.tuneflow.core.design.HorizontalFocusDirection
+import com.tuneflow.core.design.LocalCompactScreen
 import com.tuneflow.core.design.LocalPortraitScreen
 import com.tuneflow.core.design.LocalTuneFlowMotion
 import com.tuneflow.core.design.TrackFavoriteButton
@@ -130,6 +131,9 @@ fun NowPlayingScreen(
     var requestInitialTransportFocus by remember { mutableStateOf(true) }
     var focusedQueueIndex by rememberSaveable { mutableIntStateOf(-1) }
     val motion = LocalTuneFlowMotion.current
+    // Under a finger, coming back means being done: the highlight goes to play and pause. A remote
+    // control goes back to the button it came from.
+    val touchScreen = LocalCompactScreen.current || LocalPortraitScreen.current
     val panelVisible = activePanel != NowPlayingPanel.None
     val artSize by animateDpAsState(
         targetValue = if (panelVisible) 152.dp else 180.dp,
@@ -162,6 +166,7 @@ fun NowPlayingScreen(
             activePanel = NowPlayingPanel.VideoCandidates
         } else if (activePanel == NowPlayingPanel.VideoCandidates) {
             activePanel = NowPlayingPanel.None
+            if (touchScreen) requestTransportFocus = true
         }
     }
 
@@ -183,6 +188,10 @@ fun NowPlayingScreen(
         val closedPanel = activePanel
         activePanel = NowPlayingPanel.None
         if (closedPanel == NowPlayingPanel.VideoCandidates) videoViewModel.dismissVideoChoice()
+        if (touchScreen) {
+            requestTransportFocus = true
+            return
+        }
         when (resolvePanelFocusTarget(closedPanel, availableLyrics != null)) {
             PanelFocusTarget.QueueButton -> requestQueueFocus = true
             PanelFocusTarget.LyricsButton -> requestLyricsFocus = true
