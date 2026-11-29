@@ -56,8 +56,8 @@ import com.tuneflow.core.design.isCompactScreen
 import com.tuneflow.core.design.isPortraitScreen
 import com.tuneflow.core.design.isTelevision
 import com.tuneflow.core.network.AccessibilityPreferencesStore
-import com.tuneflow.core.network.AppearanceMode
 import com.tuneflow.core.network.AppUpdateRepositoryFactory
+import com.tuneflow.core.network.AppearanceMode
 import com.tuneflow.core.network.DataStoreSessionProvider
 import com.tuneflow.core.network.FullScreenDelay
 import com.tuneflow.core.network.MotionPreference

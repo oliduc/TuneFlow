@@ -14,8 +14,7 @@ internal fun TuneFlowShellState.openSection(section: NavSection): TuneFlowShellS
     )
 
 /** Shows one view of the library, in place of what was on screen. */
-internal fun TuneFlowShellState.openLibrary(tab: LibraryTab): TuneFlowShellState =
-    copy(libraryTab = tab).openSection(NavSection.Library)
+internal fun TuneFlowShellState.openLibrary(tab: LibraryTab): TuneFlowShellState = copy(libraryTab = tab).openSection(NavSection.Library)
 
 internal fun TuneFlowShellState.openAlbum(albumId: String): TuneFlowShellState =
     copy(

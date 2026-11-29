@@ -107,6 +107,8 @@ class PhoneJourneyTest {
             if (!exists(description("Track: Song"))) tap(exactDescription("Track list"))
             tap(description("Track: Song 3"))
             waitFor(description("Now Playing: Song 3"))
+            // Held upright, the list takes the place of the player: back to its buttons.
+            if (exists(hasText("Back to the player"))) tap(hasText("Back to the player"))
         }
         step("player-favorite") {
             tap(exactDescription("Add to favorites"))

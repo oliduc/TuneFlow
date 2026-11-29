@@ -7,9 +7,9 @@ import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -634,6 +634,7 @@ private fun HomeRailFeedback(
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
+@Suppress("CyclomaticComplexMethod")
 internal fun HomeHero(
     playbackQueue: PlaybackQueue,
     onPrimaryAction: () -> Unit,

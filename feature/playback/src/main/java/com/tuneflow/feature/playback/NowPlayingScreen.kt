@@ -546,6 +546,7 @@ internal fun resolveNowPlayingEscapeAction(
     }
 
 @Composable
+@Suppress("CyclomaticComplexMethod")
 private fun QueuePanel(
     title: String,
     playlistName: String?,

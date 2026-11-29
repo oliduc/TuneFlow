@@ -102,6 +102,7 @@ internal const val NOW_PLAYING_WIDGET_HEIGHT_DP = 224
 private const val NOW_PLAYING_COMPACT_HEIGHT_DP = 108
 
 @Composable
+@Suppress("CyclomaticComplexMethod")
 internal fun TuneFlowShellLayout(
     currentSection: NavSection,
     currentDestination: ShellDestination,

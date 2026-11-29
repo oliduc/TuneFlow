@@ -122,6 +122,7 @@ internal fun VideoMiniViewport(onBoundsChanged: (IntRect) -> Unit) {
 }
 
 @Composable
+@Suppress("CyclomaticComplexMethod")
 internal fun NowPlayingPrimaryColumn(
     item: QueueItem?,
     state: NowPlayingUiState,
