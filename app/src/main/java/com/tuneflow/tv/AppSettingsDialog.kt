@@ -14,10 +14,13 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -45,6 +48,8 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.role
@@ -73,6 +78,7 @@ import com.tuneflow.core.network.MotionPreference
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
+@Suppress("CyclomaticComplexMethod")
 internal fun AppSettingsDialog(
     currentThemeId: String,
     onPreviewTheme: (String) -> Unit,
@@ -94,16 +100,22 @@ internal fun AppSettingsDialog(
         }
     var hasRequestedInitialFocus by rememberSaveable { mutableStateOf(false) }
 
+    // Measured on the application's window: the one of a dialog can be given more height than it shows.
+    val density = LocalDensity.current
+    val safeInsets = WindowInsets.safeDrawing
+    val visibleHeightPx = LocalView.current.rootView.height - safeInsets.getTop(density) - safeInsets.getBottom(density)
+
     Dialog(
         onDismissRequest = onCancelTheme,
         properties = DialogProperties(usePlatformDefaultWidth = false),
     ) {
+        val portrait = LocalPortraitScreen.current
         Box(
             modifier =
                 Modifier
                     .fillMaxSize()
                     .background(MaterialTheme.colorScheme.scrim.copy(alpha = 0.78f)),
-            contentAlignment = Alignment.Center,
+            contentAlignment = if (portrait) Alignment.TopCenter else Alignment.Center,
         ) {
             // Inside the dialog, so that the card to focus exists when focus is requested.
             LaunchedEffect(Unit) {
@@ -113,14 +125,19 @@ internal fun AppSettingsDialog(
                 }
             }
 
-            val portrait = LocalPortraitScreen.current
             TuneFlowScaledContent(scaleFactor = screenScale()) {
                 Column(
                     modifier =
                         Modifier
                             .then(
                                 if (portrait) {
-                                    Modifier.safeDrawingPadding().padding(12.dp).fillMaxWidth()
+                                    val visibleHeight = with(LocalDensity.current) { visibleHeightPx.toDp() }
+                                    Modifier
+                                        .safeDrawingPadding()
+                                        .padding(PORTRAIT_MARGIN)
+                                        .fillMaxWidth()
+                                        // The last buttons must stay reachable by scrolling.
+                                        .heightIn(max = visibleHeight - PORTRAIT_MARGIN * 2)
                                 } else {
                                     Modifier.width(760.dp)
                                 },
@@ -297,6 +314,8 @@ internal fun AppSettingsDialog(
         }
     }
 }
+
+private val PORTRAIT_MARGIN = 12.dp
 
 /** Dark or light pages; "Automatic" follows the setting of the device. Applied at once. */
 @Composable
