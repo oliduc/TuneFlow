@@ -605,8 +605,11 @@ private fun <T> HomeContentRow(
         }
     }
     val compact = LocalCompactScreen.current
-    ScrollToStartWhenFilled(listState, items.isEmpty())
-    if (compact) LoadMoreNearEnd(listState, items.size, hasMore, onLoadMore)
+    if (compact) {
+        LoadMoreNearEnd(listState, items.size, hasMore, onLoadMore)
+    } else {
+        ScrollToStartWhenFilled(listState, items.isEmpty())
+    }
     LazyRow(
         state = listState,
         modifier = Modifier.heightIn(min = compactOr(0.dp, 300.dp)).focusGroup(),
@@ -644,6 +647,8 @@ private fun ScrollToStartWhenFilled(
     var awaitingItems by rememberSaveable { mutableStateOf(empty) }
     LaunchedEffect(empty) {
         if (awaitingItems && !empty) {
+            // Scrolling measures the row at once, which is refused while the screen is being laid out.
+            withFrameNanos { }
             listState.scrollToItem(0)
             awaitingItems = false
         }
@@ -938,8 +943,11 @@ private fun FavoriteRail(
     }
 
     val compact = LocalCompactScreen.current
-    ScrollToStartWhenFilled(listState, favoriteAlbums.isEmpty() && favoriteTracks.isEmpty())
-    if (compact) LoadMoreNearEnd(listState, favoriteAlbums.size + favoriteTracks.size, hasMore, onLoadMore)
+    if (compact) {
+        LoadMoreNearEnd(listState, favoriteAlbums.size + favoriteTracks.size, hasMore, onLoadMore)
+    } else {
+        ScrollToStartWhenFilled(listState, favoriteAlbums.isEmpty() && favoriteTracks.isEmpty())
+    }
     LazyRow(
         state = listState,
         modifier = Modifier.heightIn(min = compactOr(0.dp, 300.dp)).focusGroup(),

@@ -10,6 +10,7 @@ import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isFocused
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onRoot
@@ -54,6 +55,10 @@ class PhoneJourneyTest {
             waitFor(description("Home navigation tab"))
         }
         step("home") { reach(description("Album: ")) }
+        step("home-show-all-in-headings") {
+            waitFor(hasText("Show all ›"))
+            assertTrue("The large cards are still there", !exists(hasText("Load more")))
+        }
         step("profile-window") {
             tap(description("User profile:"))
             waitFor(hasText("Check for Updates"))
@@ -124,12 +129,14 @@ class PhoneJourneyTest {
             Espresso.pressBack()
             waitFor(description("Next track"))
         }
+        step("player-focus-after-album") { waitFor(playPause() and isFocused()) }
         step("player-artist-page") {
             tap(exactDescription("Show the artist"))
             waitFor(description("Album: Bravo"))
             Espresso.pressBack()
             waitFor(description("Next track"))
         }
+        step("player-focus-after-artist") { waitFor(playPause() and isFocused()) }
         step("player-lyrics") {
             tap(exactDescription("Lyrics"))
             waitFor(hasText("Follow"))
@@ -159,6 +166,8 @@ class PhoneJourneyTest {
         step("background-playback") {
             tap(description("User profile:"))
             tap(hasText("Settings"))
+            waitFor(hasText("15 seconds", substring = true))
+            assertTrue("A removed delay is still offered", !exists(hasText("5 minutes", substring = true)))
             tap(exactDescription("Keep playing in the background : On"))
             tap(description("Save and apply selected theme"))
             tap(description("Library navigation tab"))
@@ -305,6 +314,8 @@ class PhoneJourneyTest {
 
     /** The track named by the player: in the side rail when held sideways, under the cover when upright. */
     private fun playing(title: String) = description("Now Playing: $title") or hasText(title)
+
+    private fun playPause() = exactDescription("Pause") or exactDescription("Play")
 
     private fun description(text: String) = hasContentDescription(text, substring = true)
 
