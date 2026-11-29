@@ -2,6 +2,8 @@ package com.tuneflow.tv.phone
 
 import android.app.NotificationManager
 import android.content.Intent
+import android.content.pm.ActivityInfo
+import android.content.res.Configuration
 import android.os.ParcelFileDescriptor
 import android.util.Log
 import androidx.compose.ui.test.SemanticsMatcher
@@ -183,6 +185,20 @@ class PhoneJourneyTest {
             tap(exactDescription("Play"))
             waitFor(exactDescription("Pause"))
         }
+        step("radio-sideways") {
+            turn(ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE, Configuration.ORIENTATION_LANDSCAPE)
+            waitFor(exactDescription("Next radio"))
+            tap(exactDescription("Pause"))
+            tap(exactDescription("Play"))
+            saveScreenshot("phone-radio-sideways-player")
+            tap(description("Radio navigation tab"))
+            waitFor(description("Radio: 127.0.0.1"))
+            saveScreenshot("phone-radio-sideways-list")
+        }
+        // Whatever happened sideways, the following steps are made upright.
+        step("radio-upright-again") {
+            turn(ActivityInfo.SCREEN_ORIENTATION_PORTRAIT, Configuration.ORIENTATION_PORTRAIT)
+        }
         step("radio-organise") {
             tap(description("Radio navigation tab"))
             tap(hasText("Organise"))
@@ -248,6 +264,15 @@ class PhoneJourneyTest {
         if (height < COMFORTABLE_HEIGHT) report("LAYOUT  only $height dp high: ${matcher.description}")
         if (visible < MOSTLY_VISIBLE) throw AssertionError("Off the screen, cannot be touched: ${matcher.description}")
         node.performTouchInput { click() }
+        rule.waitForIdle()
+    }
+
+    private fun turn(
+        requested: Int,
+        expected: Int,
+    ) {
+        rule.runOnUiThread { rule.activity.requestedOrientation = requested }
+        rule.waitUntil(TIMEOUT_MS) { rule.activity.resources.configuration.orientation == expected }
         rule.waitForIdle()
     }
 
