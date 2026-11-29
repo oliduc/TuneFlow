@@ -8,13 +8,16 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.ComposeTimeoutException
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.test.printToString
 import androidx.compose.ui.unit.dp
 import androidx.test.platform.app.InstrumentationRegistry
 import com.tuneflow.core.network.radio.RadioDirectory
@@ -148,7 +151,15 @@ class RadioScreenTest {
 
     private fun exists(matcher: SemanticsMatcher) = rule.onAllNodes(matcher).fetchSemanticsNodes().isNotEmpty()
 
-    private fun waitFor(matcher: SemanticsMatcher) = rule.waitUntil(TIMEOUT_MS) { exists(matcher) }
+    /** On failure, tells what the screen was showing instead. */
+    private fun waitFor(matcher: SemanticsMatcher) {
+        try {
+            rule.waitUntil(TIMEOUT_MS) { exists(matcher) }
+        } catch (error: ComposeTimeoutException) {
+            val screen = rule.onAllNodes(isRoot()).onFirst().printToString()
+            throw AssertionError("Never shown: ${matcher.description}\nSearches: ${directory.searches}\n$screen", error)
+        }
+    }
 
     private fun description(text: String) = hasContentDescription(text)
 
