@@ -7,6 +7,8 @@ import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -59,6 +61,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.tuneflow.core.design.ArtworkPlaceholder
 import com.tuneflow.core.design.InitialFocusEffect
 import com.tuneflow.core.design.LocalCompactScreen
+import com.tuneflow.core.design.LocalPortraitScreen
 import com.tuneflow.core.design.TuneFlowActionSurface
 import com.tuneflow.core.design.TuneFlowArtwork
 import com.tuneflow.core.design.TuneFlowChromeColors
@@ -629,6 +632,7 @@ private fun HomeRailFeedback(
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun HomeHero(
     playbackQueue: PlaybackQueue,
@@ -640,8 +644,20 @@ internal fun HomeHero(
 ) {
     val currentItem = playbackQueue.currentItem
     val compact = LocalCompactScreen.current
-    val heroHeight = if (compact) 220.dp else 246.dp
-    val artworkSize = if (compact) 128.dp else 168.dp
+    val portrait = LocalPortraitScreen.current
+    val heroHeight =
+        when {
+            // Held upright, the buttons take two lines under the titles.
+            portrait -> 300.dp
+            compact -> 220.dp
+            else -> 246.dp
+        }
+    val artworkSize =
+        when {
+            portrait -> 104.dp
+            compact -> 128.dp
+            else -> 168.dp
+        }
 
     Box(
         modifier =
@@ -676,57 +692,47 @@ internal fun HomeHero(
                     ),
         )
 
-        Row(
-            modifier = Modifier.fillMaxSize().padding(if (compact) 16.dp else 24.dp),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Column(
-                modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                Text(
-                    text = if (currentItem != null) tr("Continue Listening") else tr("Welcome to TuneFlow"),
-                    style = MaterialTheme.typography.labelLarge,
-                    color = MaterialTheme.colorScheme.primary,
-                )
-                Text(
-                    text = currentItem?.title ?: tr("Make time for music."),
-                    style = MaterialTheme.typography.displaySmall,
-                    color = MaterialTheme.colorScheme.onSurface,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                Text(
-                    text =
-                        currentItem?.let { "${it.artist} • ${it.album}" }
-                            ?: tr("Find an old favorite or play something new."),
-                    style = MaterialTheme.typography.bodyLarge,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                    HeroActionButton(
-                        label = if (currentItem != null) tr("Resume") else tr("Find music"),
-                        accent = true,
-                        onClick = onPrimaryAction,
-                        modifier = primaryActionModifier,
-                    )
-                    HeroActionButton(
-                        label = if (isShuffling) tr("Shuffling…") else tr("Shuffle Library"),
-                        enabled = !isShuffling,
-                        onClick = onShuffleLibrary,
-                    )
-                    HeroActionButton(
-                        label = tr("Browse Albums"),
-                        onClick = onSecondaryAction,
-                    )
-                }
-            }
-
-            Spacer(Modifier.width(18.dp))
-
+        val titles: @Composable () -> Unit = {
+            Text(
+                text = if (currentItem != null) tr("Continue Listening") else tr("Welcome to TuneFlow"),
+                style = MaterialTheme.typography.labelLarge,
+                color = MaterialTheme.colorScheme.primary,
+            )
+            Text(
+                text = currentItem?.title ?: tr("Make time for music."),
+                style = if (portrait) MaterialTheme.typography.headlineMedium else MaterialTheme.typography.displaySmall,
+                color = MaterialTheme.colorScheme.onSurface,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Text(
+                text =
+                    currentItem?.let { "${it.artist} • ${it.album}" }
+                        ?: tr("Find an old favorite or play something new."),
+                style = MaterialTheme.typography.bodyLarge,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+        val actions: @Composable () -> Unit = {
+            HeroActionButton(
+                label = if (currentItem != null) tr("Resume") else tr("Find music"),
+                accent = true,
+                onClick = onPrimaryAction,
+                modifier = primaryActionModifier,
+            )
+            HeroActionButton(
+                label = if (isShuffling) tr("Shuffling…") else tr("Shuffle Library"),
+                enabled = !isShuffling,
+                onClick = onShuffleLibrary,
+            )
+            HeroActionButton(
+                label = tr("Browse Albums"),
+                onClick = onSecondaryAction,
+            )
+        }
+        val artwork: @Composable () -> Unit = {
             Box(
                 modifier =
                     Modifier
@@ -751,6 +757,49 @@ internal fun HomeHero(
                         fallbackPainterResId = R.drawable.ic_tuneflow_brand,
                     )
                 }
+            }
+        }
+
+        if (portrait) {
+            Column(
+                modifier = Modifier.fillMaxSize().padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterVertically),
+            ) {
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(14.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    artwork()
+                    Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        titles()
+                    }
+                }
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    actions()
+                }
+            }
+        } else {
+            Row(
+                modifier = Modifier.fillMaxSize().padding(if (compact) 16.dp else 24.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Column(
+                    modifier = Modifier.weight(1f),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    titles()
+                    Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                        actions()
+                    }
+                }
+
+                Spacer(Modifier.width(18.dp))
+
+                artwork()
             }
         }
     }

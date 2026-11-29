@@ -2,6 +2,7 @@ package com.tuneflow.core.design
 
 import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.darkColorScheme
+import androidx.compose.material3.lightColorScheme
 import androidx.compose.ui.graphics.Color
 import kotlin.math.max
 import kotlin.math.min
@@ -51,7 +52,22 @@ data class TuneFlowThemeDefinition(
     val previewColors: ThemePreviewColors,
     val artworkTreatment: ArtworkTreatment = ArtworkTreatment.Standard,
     val zones: TuneFlowThemeZones = TuneFlowThemeZones(),
-)
+    /** Colors of the pages in light mode. A theme without them stays dark. */
+    val lightColorScheme: ColorScheme? = null,
+) {
+    /**
+     * The theme as drawn in dark or light mode. In light mode the player, the screensaver and the video
+     * controls keep their dark colors: they are laid over artwork.
+     */
+    fun forAppearance(dark: Boolean): TuneFlowThemeDefinition {
+        val light = lightColorScheme
+        if (dark || light == null) return this
+        return copy(
+            colorScheme = light,
+            zones = TuneFlowThemeZones(chrome = null, immersive = zones.immersive ?: colorScheme),
+        )
+    }
+}
 
 val TuneFlowDarkScheme: ColorScheme =
     darkColorScheme(
@@ -301,6 +317,126 @@ val BleuScheme: ColorScheme =
 val BleuChromeScheme: ColorScheme =
     BleuScheme.copy(surface = Color(0xFF0A1030))
 
+val TuneFlowLightScheme: ColorScheme =
+    lightColorScheme(
+        primary = Color(0xFF74561C),
+        onPrimary = Color(0xFFFFFFFF),
+        primaryContainer = Color(0xFFF1E3C5),
+        onPrimaryContainer = Color(0xFF2A1F08),
+        inversePrimary = Color(0xFFF1E3C5),
+        secondary = Color(0xFF565248),
+        onSecondary = Color(0xFFFFFFFF),
+        secondaryContainer = Color(0xFFE5DECF),
+        onSecondaryContainer = Color(0xFF1D1B16),
+        tertiary = Color(0xFF565248),
+        onTertiary = Color(0xFFFFFFFF),
+        tertiaryContainer = Color(0xFFE5DECF),
+        onTertiaryContainer = Color(0xFF1D1B16),
+        background = Color(0xFFFBF8F2),
+        onBackground = Color(0xFF1D1B16),
+        surface = Color(0xFFFFFFFF),
+        onSurface = Color(0xFF1D1B16),
+        surfaceVariant = Color(0xFFE5DECF),
+        onSurfaceVariant = Color(0xFF565248),
+        surfaceTint = Color.Transparent,
+        inverseSurface = Color(0xFF1D1B16),
+        inverseOnSurface = Color(0xFFFBF8F2),
+        surfaceDim = Color(0xFFDDD5C5),
+        surfaceBright = Color(0xFFFFFFFF),
+        surfaceContainerLowest = Color(0xFFFFFFFF),
+        surfaceContainerLow = Color(0xFFF2EDE3),
+        surfaceContainer = Color(0xFFECE6DA),
+        surfaceContainerHigh = Color(0xFFE5DECF),
+        surfaceContainerHighest = Color(0xFFDDD5C5),
+        outline = Color(0xFF7A7465),
+        outlineVariant = Color(0xFFD5CDBD),
+        error = Color(0xFFB3261E),
+        onError = Color(0xFFFFFFFF),
+        errorContainer = Color(0xFFF9DEDC),
+        onErrorContainer = Color(0xFF410E0B),
+        scrim = Color.Black,
+    )
+
+val RougeLightScheme: ColorScheme =
+    lightColorScheme(
+        primary = Color(0xFFB3001E),
+        onPrimary = Color(0xFFFFFFFF),
+        primaryContainer = Color(0xFFFFDADB),
+        onPrimaryContainer = Color(0xFF40000A),
+        inversePrimary = Color(0xFFFFDADB),
+        secondary = Color(0xFF5C4A4C),
+        onSecondary = Color(0xFFFFFFFF),
+        secondaryContainer = Color(0xFFEFDCDD),
+        onSecondaryContainer = Color(0xFF201A1A),
+        tertiary = Color(0xFF5C4A4C),
+        onTertiary = Color(0xFFFFFFFF),
+        tertiaryContainer = Color(0xFFEFDCDD),
+        onTertiaryContainer = Color(0xFF201A1A),
+        background = Color(0xFFFFF8F7),
+        onBackground = Color(0xFF201A1A),
+        surface = Color(0xFFFFFFFF),
+        onSurface = Color(0xFF201A1A),
+        surfaceVariant = Color(0xFFEFDCDD),
+        onSurfaceVariant = Color(0xFF5C4A4C),
+        surfaceTint = Color.Transparent,
+        inverseSurface = Color(0xFF201A1A),
+        inverseOnSurface = Color(0xFFFFF8F7),
+        surfaceDim = Color(0xFFE8D2D3),
+        surfaceBright = Color(0xFFFFFFFF),
+        surfaceContainerLowest = Color(0xFFFFFFFF),
+        surfaceContainerLow = Color(0xFFFBEEEE),
+        surfaceContainer = Color(0xFFF5E5E5),
+        surfaceContainerHigh = Color(0xFFEFDCDD),
+        surfaceContainerHighest = Color(0xFFE8D2D3),
+        outline = Color(0xFF857274),
+        outlineVariant = Color(0xFFD8C2C3),
+        error = Color(0xFFB3261E),
+        onError = Color(0xFFFFFFFF),
+        errorContainer = Color(0xFFF9DEDC),
+        onErrorContainer = Color(0xFF410E0B),
+        scrim = Color.Black,
+    )
+
+val BleuLightScheme: ColorScheme =
+    lightColorScheme(
+        primary = Color(0xFF1F3DFF),
+        onPrimary = Color(0xFFFFFFFF),
+        primaryContainer = Color(0xFFDEE1FF),
+        onPrimaryContainer = Color(0xFF00105C),
+        inversePrimary = Color(0xFFDEE1FF),
+        secondary = Color(0xFF4A4C63),
+        onSecondary = Color(0xFFFFFFFF),
+        secondaryContainer = Color(0xFFE3E2EE),
+        onSecondaryContainer = Color(0xFF1A1B23),
+        tertiary = Color(0xFF4A4C63),
+        onTertiary = Color(0xFFFFFFFF),
+        tertiaryContainer = Color(0xFFE3E2EE),
+        onTertiaryContainer = Color(0xFF1A1B23),
+        background = Color(0xFFFBF8FF),
+        onBackground = Color(0xFF1A1B23),
+        surface = Color(0xFFFFFFFF),
+        onSurface = Color(0xFF1A1B23),
+        surfaceVariant = Color(0xFFE3E2EE),
+        onSurfaceVariant = Color(0xFF4A4C63),
+        surfaceTint = Color.Transparent,
+        inverseSurface = Color(0xFF1A1B23),
+        inverseOnSurface = Color(0xFFFBF8FF),
+        surfaceDim = Color(0xFFDCDBE8),
+        surfaceBright = Color(0xFFFFFFFF),
+        surfaceContainerLowest = Color(0xFFFFFFFF),
+        surfaceContainerLow = Color(0xFFF1F0FA),
+        surfaceContainer = Color(0xFFEAE9F4),
+        surfaceContainerHigh = Color(0xFFE3E2EE),
+        surfaceContainerHighest = Color(0xFFDCDBE8),
+        outline = Color(0xFF76788C),
+        outlineVariant = Color(0xFFC6C7DA),
+        error = Color(0xFFB3261E),
+        onError = Color(0xFFFFFFFF),
+        errorContainer = Color(0xFFF9DEDC),
+        onErrorContainer = Color(0xFF410E0B),
+        scrim = Color.Black,
+    )
+
 object TuneFlowThemes {
     val Default =
         TuneFlowThemeDefinition(
@@ -316,6 +452,7 @@ object TuneFlowThemes {
                     text = Color(0xFFF2F0EA),
                 ),
             artworkTreatment = ArtworkTreatment.Standard,
+            lightColorScheme = TuneFlowLightScheme,
         )
 
     val PlainDark =
@@ -380,6 +517,7 @@ object TuneFlowThemes {
                     text = Color(0xFFF2F0F0),
                 ),
             zones = TuneFlowThemeZones(chrome = RougeChromeScheme, immersive = RougeScheme),
+            lightColorScheme = RougeLightScheme,
         )
 
     val Bleu =
@@ -396,6 +534,7 @@ object TuneFlowThemes {
                     text = Color(0xFFF2F0F0),
                 ),
             zones = TuneFlowThemeZones(chrome = BleuChromeScheme, immersive = BleuScheme),
+            lightColorScheme = BleuLightScheme,
         )
 
     val all: List<TuneFlowThemeDefinition> = listOf(Default, PlainDark, BananaBob, Matrix, Rouge, Bleu)

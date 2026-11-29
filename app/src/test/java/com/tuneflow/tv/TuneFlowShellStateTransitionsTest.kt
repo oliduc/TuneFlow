@@ -75,7 +75,7 @@ class TuneFlowShellStateTransitionsTest {
                 .openPlaylist("playlist-42")
 
         assertEquals(ShellDestination.Playlists, playlistState.currentDestination)
-        assertEquals(NavSection.Playlists, playlistState.currentSection)
+        assertEquals(NavSection.Library, playlistState.currentSection)
 
         val categoryState = playlistState.popDestination()
         assertEquals(ShellDestination.HomeCategory(HomeCategoryKind.Playlists), categoryState.currentDestination)
@@ -97,7 +97,7 @@ class TuneFlowShellStateTransitionsTest {
 
     @Test
     fun topLevelSection_backGoesHome_thenRequestsExit() {
-        val albumsState = TuneFlowShellState().openSection(NavSection.Albums)
+        val albumsState = TuneFlowShellState().openLibrary(LibraryTab.Albums)
 
         assertEquals(ShellBackAction.GoHome, resolveShellBackAction(albumsState))
 
@@ -114,7 +114,7 @@ class TuneFlowShellStateTransitionsTest {
                 .openArtist("artist-1")
                 .openAlbum("album-1")
 
-        val playlistsState = nestedState.openSection(NavSection.Playlists)
+        val playlistsState = nestedState.openLibrary(LibraryTab.Playlists)
 
         assertEquals(listOf(ShellStackEntry(ShellDestination.Playlists)), playlistsState.backStack)
         assertNull(playlistsState.pendingFocusRestore)
@@ -129,5 +129,17 @@ class TuneFlowShellStateTransitionsTest {
             )
 
         assertEquals(entry, ShellStackEntry.decode(entry.encode()))
+    }
+
+    @Test
+    fun theLibraryTabReopensTheViewShownLast() {
+        val state =
+            TuneFlowShellState()
+                .openLibrary(LibraryTab.Playlists)
+                .openSection(NavSection.Search)
+                .openSection(NavSection.Library)
+
+        assertEquals(ShellDestination.Playlists, state.currentDestination)
+        assertEquals(NavSection.Library, state.currentSection)
     }
 }

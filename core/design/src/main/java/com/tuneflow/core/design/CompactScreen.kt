@@ -11,17 +11,29 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
-/** True on a phone: a screen held in the hand and not very high. Always false on a television. */
+/** True on a phone, held either way. Always false on a television. */
 val LocalCompactScreen = staticCompositionLocalOf { false }
 
+/** True on a phone or tablet held upright. Always false on a television. */
+val LocalPortraitScreen = staticCompositionLocalOf { false }
+
 private const val COMPACT_HEIGHT_LIMIT_DP = 500
+private const val PHONE_WIDTH_LIMIT_DP = 600
 private const val FINGER_SIZE_DP = 48
 
-fun isCompactScreen(configuration: Configuration): Boolean {
-    val isTelevision =
-        configuration.uiMode and Configuration.UI_MODE_TYPE_MASK == Configuration.UI_MODE_TYPE_TELEVISION
-    return !isTelevision && configuration.screenHeightDp < COMPACT_HEIGHT_LIMIT_DP
-}
+fun isCompactScreen(configuration: Configuration): Boolean =
+    !isTelevision(configuration) &&
+        (
+            configuration.screenHeightDp < COMPACT_HEIGHT_LIMIT_DP ||
+                // A phone held upright is high, but its narrow side gives it away.
+                configuration.smallestScreenWidthDp in 1 until PHONE_WIDTH_LIMIT_DP
+        )
+
+fun isPortraitScreen(configuration: Configuration): Boolean =
+    !isTelevision(configuration) && configuration.screenHeightDp > configuration.screenWidthDp
+
+fun isTelevision(configuration: Configuration): Boolean =
+    configuration.uiMode and Configuration.UI_MODE_TYPE_MASK == Configuration.UI_MODE_TYPE_TELEVISION
 
 /**
  * On a phone, makes a control at least as big as a fingertip, even inside content that is drawn

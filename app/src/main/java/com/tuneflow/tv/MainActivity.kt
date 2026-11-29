@@ -6,6 +6,7 @@ import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.content.pm.PackageInfo
 import android.content.pm.PackageManager
+import android.content.res.Configuration
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
@@ -18,10 +19,12 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -29,6 +32,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLifecycleOwner
 import androidx.compose.ui.platform.LocalView
@@ -47,7 +53,10 @@ import com.tuneflow.core.design.LanguageStore
 import com.tuneflow.core.design.TuneFlowChromeColors
 import com.tuneflow.core.design.TuneFlowThemes
 import com.tuneflow.core.design.isCompactScreen
+import com.tuneflow.core.design.isPortraitScreen
+import com.tuneflow.core.design.isTelevision
 import com.tuneflow.core.network.AccessibilityPreferencesStore
+import com.tuneflow.core.network.AppearanceMode
 import com.tuneflow.core.network.AppUpdateRepositoryFactory
 import com.tuneflow.core.network.DataStoreSessionProvider
 import com.tuneflow.core.network.FullScreenDelay
@@ -186,10 +195,31 @@ class MainActivity : ComponentActivity() {
                     }
                 }
             var previewThemeId by rememberSaveable { mutableStateOf<String?>(null) }
-            val activeTheme =
-                remember(previewThemeId, currentThemeId) {
-                    TuneFlowThemes.fromId(previewThemeId ?: currentThemeId)
+            val storedAppearance by themePreferencesStore.appearanceFlow.collectAsStateWithLifecycle(initialValue = null)
+            // Nothing chosen: a phone follows its own setting, a television stays dark.
+            val appearance =
+                storedAppearance
+                    ?: if (isTelevision(LocalConfiguration.current)) AppearanceMode.Dark else AppearanceMode.System
+            val darkPages =
+                when (appearance) {
+                    AppearanceMode.Dark -> true
+                    AppearanceMode.Light -> false
+                    AppearanceMode.System -> isSystemInDarkTheme()
                 }
+            val activeTheme =
+                remember(previewThemeId, currentThemeId, darkPages) {
+                    TuneFlowThemes.fromId(previewThemeId ?: currentThemeId).forAppearance(darkPages)
+                }
+            // The clock and icons of the system bars stay readable over the page behind them.
+            val view = LocalView.current
+            val lightBars = activeTheme.colorScheme.background.luminance() > 0.5f
+            SideEffect {
+                WindowCompat.getInsetsController(window, view).apply {
+                    isAppearanceLightStatusBars = lightBars
+                    isAppearanceLightNavigationBars = lightBars
+                }
+                window.decorView.setBackgroundColor(activeTheme.colorScheme.background.toArgb())
+            }
             var showSettingsDialog by rememberSaveable { mutableStateOf(false) }
             var showLogAfterCrash by rememberSaveable { mutableStateOf(crashedBefore) }
             var logText by remember { mutableStateOf(if (crashedBefore) diagnosticLog.read() else null) }
@@ -231,7 +261,7 @@ class MainActivity : ComponentActivity() {
                             viewModel = authViewModel,
                             logoResId = R.drawable.ic_tuneflow_brand,
                             backgroundResId = R.drawable.login_background,
-                            screenScaleFactor = TUNEFLOW_SCREEN_SCALE,
+                            screenScaleFactor = screenScale(),
                         )
                     }
                 } else {
@@ -290,6 +320,10 @@ class MainActivity : ComponentActivity() {
                         onCancelTheme = {
                             previewThemeId = null
                             showSettingsDialog = false
+                        },
+                        currentAppearance = appearance,
+                        onAppearanceSelected = { mode ->
+                            lifecycleScope.launch { themePreferencesStore.setAppearance(mode) }
                         },
                         currentMotionPreference = motionPreference,
                         onMotionPreferenceSelected = { preference ->
@@ -384,10 +418,26 @@ class MainActivity : ComponentActivity() {
 
     override fun onWindowFocusChanged(hasFocus: Boolean) {
         super.onWindowFocusChanged(hasFocus)
-        // A phone screen is too low to also show the system bars. A swipe from an edge brings them back.
-        if (hasFocus && isCompactScreen(resources.configuration)) {
-            WindowCompat.setDecorFitsSystemWindows(window, false)
-            WindowCompat.getInsetsController(window, window.decorView).apply {
+        if (hasFocus) applySystemBars(resources.configuration)
+    }
+
+    override fun onConfigurationChanged(newConfig: Configuration) {
+        super.onConfigurationChanged(newConfig)
+        applySystemBars(newConfig)
+    }
+
+    /**
+     * Held sideways, a phone screen is too low to also show the system bars: a swipe from an edge brings
+     * them back. Held upright, they stay. A television has none.
+     */
+    private fun applySystemBars(configuration: Configuration) {
+        val portrait = isPortraitScreen(configuration)
+        if (!portrait && !isCompactScreen(configuration)) return
+        WindowCompat.setDecorFitsSystemWindows(window, false)
+        WindowCompat.getInsetsController(window, window.decorView).apply {
+            if (portrait) {
+                show(WindowInsetsCompat.Type.systemBars())
+            } else {
                 systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
                 hide(WindowInsetsCompat.Type.systemBars())
             }
@@ -882,8 +932,13 @@ private fun TuneFlowShell(
         favoriteStore.clearError(errorId)
     }
 
+    val context = LocalContext.current
+    val libraryTabStore = remember(context) { LibraryTabStore(context.applicationContext) }
     var shellState by rememberSaveable(stateSaver = TuneFlowShellState.Saver) {
-        mutableStateOf(TuneFlowShellState())
+        mutableStateOf(TuneFlowShellState(libraryTab = libraryTabStore.load()))
+    }
+    LaunchedEffect(shellState.libraryTab) {
+        libraryTabStore.save(shellState.libraryTab)
     }
 
     LaunchedEffect(shellState.showNowPlaying, videoViewModel) {
@@ -1049,6 +1104,7 @@ private fun TuneFlowShell(
             onOpenAlbum = navigationActions::openAlbum,
             onOpenArtist = navigationActions::openArtist,
             onOpenSection = navigationActions::openSection,
+            onOpenLibrary = navigationActions::openLibrary,
             onOpenHomeCategory = navigationActions::openHomeCategory,
             onOpenPlaylist = navigationActions::openPlaylist,
             onPreselectedPlaylistConsumed = { updateShellState { it.consumePreselectedPlaylist() } },

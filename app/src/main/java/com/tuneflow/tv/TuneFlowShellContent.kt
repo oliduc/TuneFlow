@@ -65,6 +65,7 @@ internal fun ShellContent(
     onOpenAlbum: (String) -> Unit,
     onOpenArtist: (String) -> Unit,
     onOpenSection: (NavSection) -> Unit,
+    onOpenLibrary: (LibraryTab) -> Unit,
     onOpenHomeCategory: (com.tuneflow.feature.browse.HomeCategoryKind) -> Unit,
     onOpenPlaylist: (String?) -> Unit,
     onPreselectedPlaylistConsumed: () -> Unit,
@@ -149,7 +150,7 @@ internal fun ShellContent(
                     onOpenAlbum = onOpenAlbum,
                     onOpenArtist = onOpenArtist,
                     onOpenHomeCategory = onOpenHomeCategory,
-                    onOpenAlbums = { onOpenSection(NavSection.Albums) },
+                    onOpenAlbums = { onOpenLibrary(LibraryTab.Albums) },
                     onOpenPlaylists = onOpenPlaylist,
                     onOpenSearch = { onOpenSection(NavSection.Search) },
                     onOpenNowPlaying = onOpenNowPlaying,
@@ -173,29 +174,33 @@ internal fun ShellContent(
                 )
             }
             ShellDestination.Albums -> {
-                AlbumsScreen(
-                    viewModel = albumsViewModel,
-                    focusRestoreTarget = focusRestoreTarget,
-                    onFocusRestoreConsumed = onFocusRestoreConsumed,
-                    onAlbumSelected = onOpenAlbum,
-                )
+                LibraryPage(selected = LibraryTab.Albums, onSelect = onOpenLibrary) {
+                    AlbumsScreen(
+                        viewModel = albumsViewModel,
+                        focusRestoreTarget = focusRestoreTarget,
+                        onFocusRestoreConsumed = onFocusRestoreConsumed,
+                        onAlbumSelected = onOpenAlbum,
+                    )
+                }
             }
             ShellDestination.Playlists -> {
                 val playbackState by playbackViewModel.uiState.collectAsStateWithLifecycle()
-                PlaylistsScreen(
-                    viewModel = playlistsViewModel,
-                    favoriteStore = favoriteStore,
-                    playlistFavoriteStore = playlistFavoriteStore,
-                    recentPlaylistIds = recentPlaylistIds,
-                    preselectedPlaylistId = preselectedPlaylistId,
-                    onPreselectedPlaylistConsumed = onPreselectedPlaylistConsumed,
-                    currentTrackId = playbackQueue.currentItem?.id,
-                    currentPlaylistId = playbackQueue.sourcePlaylistId,
-                    currentPlaylistName = playbackQueue.sourcePlaylistName,
-                    isPlaying = playbackState.isPlaying,
-                    onPlayTracks = onPlayPlaylistTracks,
-                    onShuffleTracks = onShufflePlaylistTracks,
-                )
+                LibraryPage(selected = LibraryTab.Playlists, onSelect = onOpenLibrary) {
+                    PlaylistsScreen(
+                        viewModel = playlistsViewModel,
+                        favoriteStore = favoriteStore,
+                        playlistFavoriteStore = playlistFavoriteStore,
+                        recentPlaylistIds = recentPlaylistIds,
+                        preselectedPlaylistId = preselectedPlaylistId,
+                        onPreselectedPlaylistConsumed = onPreselectedPlaylistConsumed,
+                        currentTrackId = playbackQueue.currentItem?.id,
+                        currentPlaylistId = playbackQueue.sourcePlaylistId,
+                        currentPlaylistName = playbackQueue.sourcePlaylistName,
+                        isPlaying = playbackState.isPlaying,
+                        onPlayTracks = onPlayPlaylistTracks,
+                        onShuffleTracks = onShufflePlaylistTracks,
+                    )
+                }
             }
             ShellDestination.Search -> {
                 SearchScreen(

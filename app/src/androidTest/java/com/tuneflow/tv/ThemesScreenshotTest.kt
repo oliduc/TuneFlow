@@ -155,7 +155,7 @@ class ThemesScreenshotTest {
                         ) {
                             TuneFlowChromeColors {
                                 NavRail(
-                                    currentSection = NavSection.Albums,
+                                    currentSection = NavSection.Library,
                                     playbackQueue = PlaybackQueue(),
                                     playbackPositionMs = 0L,
                                     videoVisible = false,

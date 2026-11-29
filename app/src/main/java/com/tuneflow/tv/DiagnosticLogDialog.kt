@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
@@ -40,6 +41,7 @@ import androidx.compose.ui.input.key.type
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import com.tuneflow.core.design.LocalPortraitScreen
 import com.tuneflow.core.design.TuneFlowShapes
 import com.tuneflow.core.design.focusRing
 import com.tuneflow.core.design.tr
@@ -79,7 +81,8 @@ internal fun DiagnosticLogDialog(
                 modifier =
                     Modifier
                         .fillMaxSize()
-                        .padding(16.dp)
+                        .safeDrawingPadding()
+                        .padding(if (LocalPortraitScreen.current) 8.dp else 16.dp)
                         .clip(TuneFlowShapes.panel)
                         .background(MaterialTheme.colorScheme.surface)
                         .padding(20.dp),

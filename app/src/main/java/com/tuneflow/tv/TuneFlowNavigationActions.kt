@@ -13,6 +13,11 @@ internal class TuneFlowNavigationActions(
         updateShellState { it.openSection(section) }
     }
 
+    fun openLibrary(tab: LibraryTab) {
+        clearPlaylistSelection()
+        updateShellState { it.openLibrary(tab) }
+    }
+
     fun openAlbum(albumId: String) {
         updateShellState { it.openAlbum(albumId) }
     }

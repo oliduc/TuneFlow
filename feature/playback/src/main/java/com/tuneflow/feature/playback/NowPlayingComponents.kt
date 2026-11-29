@@ -19,9 +19,12 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -62,6 +65,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntRect
 import androidx.compose.ui.unit.dp
 import com.tuneflow.core.design.LocalCompactScreen
+import com.tuneflow.core.design.LocalPortraitScreen
 import com.tuneflow.core.design.LocalTuneFlowMotion
 import com.tuneflow.core.design.TrackFavoriteButton
 import com.tuneflow.core.design.TuneFlowActionSurface
@@ -83,12 +87,12 @@ import kotlin.math.roundToInt
 import com.tuneflow.feature.video.R as VideoR
 
 @Composable
-private fun VideoMiniViewport(onBoundsChanged: (IntRect) -> Unit) {
+internal fun VideoMiniViewport(onBoundsChanged: (IntRect) -> Unit) {
     Box(
         modifier =
             Modifier
                 .fillMaxWidth()
-                .height(270.dp)
+                .then(if (LocalPortraitScreen.current) Modifier.aspectRatio(16f / 9f) else Modifier.height(270.dp))
                 .onGloballyPositioned { coordinates ->
                     val bounds = coordinates.boundsInRoot()
                     onBoundsChanged(
@@ -167,7 +171,8 @@ internal fun NowPlayingPrimaryColumn(
         modifier = modifier,
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        val fillsWithCover = LocalCompactScreen.current && !videoState.hasVisiblePlayer
+        val fillsWithCover =
+            (LocalCompactScreen.current || LocalPortraitScreen.current) && !videoState.hasVisiblePlayer
         NowPlayingVisual(
             videoVisible = videoState.hasVisiblePlayer,
             item = item,
@@ -263,6 +268,16 @@ private fun ColumnScope.NowPlayingVisual(
 ) {
     when {
         videoVisible -> VideoMiniViewport(onBoundsChanged = onVideoViewportBoundsChanged)
+        // Held upright, the cover is as large as the room left allows.
+        LocalPortraitScreen.current ->
+            BoxWithConstraints(modifier = Modifier.weight(1f).fillMaxWidth()) {
+                ArtworkCard(
+                    item = item,
+                    artSize = (minOf(maxWidth, maxHeight) - 20.dp).coerceAtLeast(0.dp),
+                    artFrameHeight = maxHeight,
+                    alignment = Alignment.Center,
+                )
+            }
         !LocalCompactScreen.current ->
             ArtworkCard(item = item, artSize = artSize, artFrameHeight = artFrameHeight)
         // On a phone the cover takes the room left once every control has its own.
@@ -283,6 +298,7 @@ internal fun ArtworkCard(
     item: QueueItem?,
     artSize: Dp,
     artFrameHeight: Dp,
+    alignment: Alignment = Alignment.CenterStart,
 ) {
     val motion = LocalTuneFlowMotion.current
     Box(
@@ -294,7 +310,7 @@ internal fun ArtworkCard(
                 .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.82f))
                 .animateContentSize()
                 .padding(10.dp),
-        contentAlignment = Alignment.CenterStart,
+        contentAlignment = alignment,
     ) {
         AnimatedContent(
             targetState = item,
@@ -439,6 +455,7 @@ internal fun StreamModeButton(
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun StreamControlRow(
     streamModeLabel: String,
@@ -469,13 +486,7 @@ internal fun StreamControlRow(
     onVideoFocusConsumed: () -> Unit,
     links: TrackLinks = TrackLinks(),
 ) {
-    // On a phone the row can be wider than its column: it then slides under the finger.
-    val slide = if (LocalCompactScreen.current) Modifier.horizontalScroll(rememberScrollState()) else Modifier
-    Row(
-        modifier = slide,
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
+    val controls: @Composable () -> Unit = {
         StreamModeButton(
             label = streamModeLabel,
             onClick = onCycleStreamMode,
@@ -536,6 +547,26 @@ internal fun StreamControlRow(
             onRequestedFocusApplied = onVideoFocusConsumed,
             onClick = onVideoAction,
         )
+    }
+    if (LocalPortraitScreen.current) {
+        // Held upright, the controls take as many lines as they need.
+        FlowRow(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterHorizontally),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            controls()
+        }
+    } else {
+        // On a phone the row can be wider than its column: it then slides under the finger.
+        val slide = if (LocalCompactScreen.current) Modifier.horizontalScroll(rememberScrollState()) else Modifier
+        Row(
+            modifier = slide,
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            controls()
+        }
     }
 }
 

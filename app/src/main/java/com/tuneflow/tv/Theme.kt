@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Typography
 import androidx.compose.runtime.Composable
@@ -20,12 +21,14 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.tuneflow.core.design.LocalCompactScreen
+import com.tuneflow.core.design.LocalPortraitScreen
 import com.tuneflow.core.design.LocalTuneFlowThemeZones
 import com.tuneflow.core.design.TuneFlowMotionProvider
 import com.tuneflow.core.design.TuneFlowShapes
 import com.tuneflow.core.design.TuneFlowThemeDefinition
 import com.tuneflow.core.design.TuneFlowThemes
 import com.tuneflow.core.design.isCompactScreen
+import com.tuneflow.core.design.isPortraitScreen
 
 @Composable
 fun TuneFlowTheme(
@@ -37,6 +40,7 @@ fun TuneFlowTheme(
         CompositionLocalProvider(
             LocalTuneFlowThemeZones provides theme.zones,
             LocalCompactScreen provides isCompactScreen(LocalConfiguration.current),
+            LocalPortraitScreen provides isPortraitScreen(LocalConfiguration.current),
         ) {
             MaterialTheme(
                 colorScheme = theme.colorScheme,
@@ -68,14 +72,22 @@ private val TuneFlowTypography =
 @Composable
 fun TuneFlowSafeArea(content: @Composable BoxScope.() -> Unit) {
     val compact = LocalCompactScreen.current
+    val portrait = LocalPortraitScreen.current
     Box(
         modifier =
             Modifier
                 .fillMaxSize()
-                .padding(
-                    // Televisions may crop the edges of the picture; phones do not.
-                    horizontal = if (compact) 8.dp else 48.dp,
-                    vertical = if (compact) 6.dp else 27.dp,
+                .then(
+                    if (portrait) {
+                        // Held upright, the system bars stay visible: the content stays clear of them.
+                        Modifier.safeDrawingPadding()
+                    } else {
+                        Modifier.padding(
+                            // Televisions may crop the edges of the picture; phones do not.
+                            horizontal = if (compact) 8.dp else 48.dp,
+                            vertical = if (compact) 6.dp else 27.dp,
+                        )
+                    },
                 ),
         content = content,
     )
@@ -83,6 +95,12 @@ fun TuneFlowSafeArea(content: @Composable BoxScope.() -> Unit) {
 
 /** Size of the interface: three quarters of the Android default, to show more at once on a television. */
 const val TUNEFLOW_SCREEN_SCALE = 0.75f
+
+/** Held upright, a phone shows less across: texts are drawn a little larger. */
+const val TUNEFLOW_PORTRAIT_SCALE = 0.85f
+
+@Composable
+fun screenScale(): Float = if (LocalPortraitScreen.current) TUNEFLOW_PORTRAIT_SCALE else TUNEFLOW_SCREEN_SCALE
 
 @Composable
 fun TuneFlowScaledContent(

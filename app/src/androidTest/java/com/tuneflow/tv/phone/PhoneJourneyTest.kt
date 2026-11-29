@@ -68,7 +68,7 @@ class PhoneJourneyTest {
             tap(description("Enregistrer et appliquer"))
             waitFor(description("Onglet Accueil"))
         }
-        step("home-french") { waitFor(description("Onglet Albums")) }
+        step("home-french") { waitFor(description("Onglet Bibliothèque")) }
         step("back-to-english") {
             tap(description("Profil :"))
             buttonsFit("Se déconnecter", "Paramètres", "Fermer", "Rechercher une mise à jour")
@@ -79,7 +79,7 @@ class PhoneJourneyTest {
             waitFor(description("Home navigation tab"))
         }
         step("albums") {
-            tap(description("Albums navigation tab"))
+            tap(description("Library navigation tab"))
             tap(description("Sort albums by Artist"))
             waitFor(description("Album: Alpha"))
         }
@@ -132,7 +132,8 @@ class PhoneJourneyTest {
             waitFor(hasText("Follow"))
         }
         step("playlists") {
-            tap(description("Playlists navigation tab"))
+            tap(description("Library navigation tab"))
+            tap(description("Playlists view"))
             tap(description("Playlist: Morning"))
             waitFor(description("Play playlist"))
         }
@@ -157,7 +158,8 @@ class PhoneJourneyTest {
             tap(hasText("Settings"))
             tap(exactDescription("Keep playing in the background : On"))
             tap(description("Save and apply selected theme"))
-            tap(description("Albums navigation tab"))
+            tap(description("Library navigation tab"))
+            tap(description("Albums view"))
             tap(description("Album: Alpha"))
             tap(description("Play album"))
             waitFor(description("Now Playing: Song 1"))

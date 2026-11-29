@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -40,6 +41,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import com.tuneflow.core.design.LocalPortraitScreen
 import com.tuneflow.core.design.TuneFlowShapes
 import com.tuneflow.core.design.focusRing
 import com.tuneflow.core.design.tr
@@ -78,7 +80,13 @@ internal fun AppUpdateDialog(
             Column(
                 modifier =
                     Modifier
-                        .width(660.dp)
+                        .then(
+                            if (LocalPortraitScreen.current) {
+                                Modifier.safeDrawingPadding().padding(12.dp).fillMaxWidth()
+                            } else {
+                                Modifier.width(660.dp)
+                            },
+                        )
                         .clip(TuneFlowShapes.panel)
                         .background(MaterialTheme.colorScheme.surface)
                         .padding(28.dp),

@@ -1,5 +1,6 @@
 package com.tuneflow.feature.playback
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateDpAsState
@@ -66,6 +67,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.tuneflow.core.design.CurrentlyPlayingIndicator
 import com.tuneflow.core.design.HorizontalFocusDirection
+import com.tuneflow.core.design.LocalPortraitScreen
 import com.tuneflow.core.design.LocalTuneFlowMotion
 import com.tuneflow.core.design.TrackFavoriteButton
 import com.tuneflow.core.design.TrackRowFocusTarget
@@ -208,18 +210,9 @@ fun NowPlayingScreen(
             cinematic = cinematicModeEnabled,
         )
 
-        Row(
-            modifier =
-                Modifier
-                    .fillMaxSize()
-                    .padding(contentPadding),
-            horizontalArrangement = Arrangement.spacedBy(22.dp),
-        ) {
+        val primaryColumn: @Composable (Modifier) -> Unit = { columnModifier ->
             NowPlayingPrimaryColumn(
-                modifier =
-                    Modifier
-                        .weight(1f)
-                        .fillMaxHeight(),
+                modifier = columnModifier,
                 item = item,
                 links = trackLinks(item, onOpenAlbum, onOpenArtist),
                 state = state,
@@ -300,59 +293,100 @@ fun NowPlayingScreen(
                 onLyricsFocusConsumed = { requestLyricsFocus = false },
                 onVideoFocusConsumed = { requestVideoFocus = false },
             )
-
-            AnimatedVisibility(
-                visible = panelVisible,
-                enter =
-                    if (motion.enabled) {
-                        fadeIn() + slideInHorizontally(initialOffsetX = { it / 4 })
-                    } else {
-                        fadeIn(animationSpec = snap())
-                    },
-                exit =
-                    if (motion.enabled) {
-                        fadeOut() + slideOutHorizontally(targetOffsetX = { it / 4 })
-                    } else {
-                        fadeOut(animationSpec = snap())
-                    },
-            ) {
-                when (activePanel) {
-                    NowPlayingPanel.TrackList ->
-                        QueuePanel(
-                            title = tr("Track List"),
-                            playlistName = state.queue.sourcePlaylistName,
-                            state = state,
-                            onSelectTrack = videoViewModel::playFromIndex,
-                            favoriteStates = favoriteStates,
-                            onToggleFavorite = { trackId -> scope.launch { favoriteStore.toggle(trackId) } },
-                            onQueueExit = ::closeQueue,
-                            onFocusedIndexChanged = { focusedQueueIndex = it },
-                            preferredExitTarget =
-                                resolveQueueExitTarget(
-                                    focusedIndex = focusedQueueIndex,
-                                    itemCount = state.queue.items.size,
-                                ),
+        }
+        val panel: @Composable () -> Unit = {
+            when (activePanel) {
+                NowPlayingPanel.TrackList ->
+                    QueuePanel(
+                        title = tr("Track List"),
+                        playlistName = state.queue.sourcePlaylistName,
+                        state = state,
+                        onSelectTrack = videoViewModel::playFromIndex,
+                        favoriteStates = favoriteStates,
+                        onToggleFavorite = { trackId -> scope.launch { favoriteStore.toggle(trackId) } },
+                        onQueueExit = ::closeQueue,
+                        onFocusedIndexChanged = { focusedQueueIndex = it },
+                        preferredExitTarget =
+                            resolveQueueExitTarget(
+                                focusedIndex = focusedQueueIndex,
+                                itemCount = state.queue.items.size,
+                            ),
+                    )
+                NowPlayingPanel.Lyrics ->
+                    availableLyrics?.let { lyrics ->
+                        LyricsPanel(
+                            lyrics = lyrics,
+                            positionMs = lyricsPositionMs,
+                            songProgress = songProgress(lyricsPositionMs, item?.durationMs),
+                            onExit = ::closePanelToButton,
                         )
-                    NowPlayingPanel.Lyrics ->
-                        availableLyrics?.let { lyrics ->
-                            LyricsPanel(
-                                lyrics = lyrics,
-                                positionMs = lyricsPositionMs,
-                                songProgress = songProgress(lyricsPositionMs, item?.durationMs),
-                                onExit = ::closePanelToButton,
+                    }
+                NowPlayingPanel.VideoCandidates ->
+                    when (val currentVideoState = videoState) {
+                        is VideoUiState.Searching -> VideoCandidateLoadingPanel()
+                        is VideoUiState.Candidates ->
+                            VideoCandidatePicker(
+                                candidates = currentVideoState.candidates,
+                                onSelect = videoViewModel::selectCandidate,
                             )
-                        }
-                    NowPlayingPanel.VideoCandidates ->
-                        when (val currentVideoState = videoState) {
-                            is VideoUiState.Searching -> VideoCandidateLoadingPanel()
-                            is VideoUiState.Candidates ->
-                                VideoCandidatePicker(
-                                    candidates = currentVideoState.candidates,
-                                    onSelect = videoViewModel::selectCandidate,
-                                )
-                            else -> Unit
-                        }
-                    NowPlayingPanel.None -> Unit
+                        else -> Unit
+                    }
+                NowPlayingPanel.None -> Unit
+            }
+        }
+
+        if (LocalPortraitScreen.current) {
+            // Held upright, a panel takes the place of the player, with the way back under it.
+            Column(
+                modifier = Modifier.fillMaxSize().padding(contentPadding),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                if (!panelVisible) {
+                    primaryColumn(Modifier.weight(1f).fillMaxWidth())
+                } else {
+                    BackHandler(onBack = ::closePanelToButton)
+                    if (videoState.hasVisiblePlayer) {
+                        VideoMiniViewport(onBoundsChanged = onVideoViewportBoundsChanged)
+                    }
+                    Box(modifier = Modifier.weight(1f).fillMaxWidth()) { panel() }
+                    TuneFlowActionSurface(
+                        onClick = ::closePanelToButton,
+                        modifier = Modifier.fillMaxWidth().semantics { role = Role.Button },
+                    ) {
+                        Text(
+                            text = tr("Back to the player"),
+                            style = MaterialTheme.typography.titleMedium,
+                            color = MaterialTheme.colorScheme.onSurface,
+                        )
+                    }
+                }
+            }
+        } else {
+            Row(
+                modifier =
+                    Modifier
+                        .fillMaxSize()
+                        .padding(contentPadding),
+                horizontalArrangement = Arrangement.spacedBy(22.dp),
+            ) {
+                primaryColumn(Modifier.weight(1f).fillMaxHeight())
+
+                AnimatedVisibility(
+                    visible = panelVisible,
+                    enter =
+                        if (motion.enabled) {
+                            fadeIn() + slideInHorizontally(initialOffsetX = { it / 4 })
+                        } else {
+                            fadeIn(animationSpec = snap())
+                        },
+                    exit =
+                        if (motion.enabled) {
+                            fadeOut() + slideOutHorizontally(targetOffsetX = { it / 4 })
+                        } else {
+                            fadeOut(animationSpec = snap())
+                        },
+                ) {
+                    panel()
                 }
             }
         }
@@ -591,7 +625,7 @@ private fun QueuePanel(
         modifier =
             Modifier
                 .semantics { liveRegion = LiveRegionMode.Polite }
-                .width(312.dp)
+                .then(if (LocalPortraitScreen.current) Modifier.fillMaxWidth() else Modifier.width(312.dp))
                 .fillMaxHeight()
                 .clip(TuneFlowShapes.panel)
                 .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.76f))

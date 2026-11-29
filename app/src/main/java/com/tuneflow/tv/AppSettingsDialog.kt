@@ -9,6 +9,8 @@ import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -16,6 +18,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
@@ -54,17 +57,21 @@ import androidx.compose.ui.window.DialogProperties
 import com.tuneflow.core.design.AppLanguage
 import com.tuneflow.core.design.LanguageStore
 import com.tuneflow.core.design.LocalCompactScreen
+import com.tuneflow.core.design.LocalPortraitScreen
 import com.tuneflow.core.design.ThemePreviewColors
 import com.tuneflow.core.design.Translations
 import com.tuneflow.core.design.TuneFlowActionSurface
 import com.tuneflow.core.design.TuneFlowShapes
 import com.tuneflow.core.design.TuneFlowThemeDefinition
 import com.tuneflow.core.design.TuneFlowThemes
+import com.tuneflow.core.design.compactOr
 import com.tuneflow.core.design.fingerTarget
 import com.tuneflow.core.design.focusOutline
 import com.tuneflow.core.design.tr
+import com.tuneflow.core.network.AppearanceMode
 import com.tuneflow.core.network.MotionPreference
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun AppSettingsDialog(
     currentThemeId: String,
@@ -74,6 +81,8 @@ internal fun AppSettingsDialog(
     currentMotionPreference: MotionPreference = MotionPreference.System,
     onMotionPreferenceSelected: ((MotionPreference) -> Unit)? = null,
     onOpenLog: (() -> Unit)? = null,
+    currentAppearance: AppearanceMode = AppearanceMode.Dark,
+    onAppearanceSelected: ((AppearanceMode) -> Unit)? = null,
 ) {
     var selectedThemeId by rememberSaveable { mutableStateOf(currentThemeId) }
     var selectedMotion by rememberSaveable { mutableStateOf(currentMotionPreference) }
@@ -104,15 +113,22 @@ internal fun AppSettingsDialog(
                 }
             }
 
-            TuneFlowScaledContent(scaleFactor = TUNEFLOW_SCREEN_SCALE) {
+            val portrait = LocalPortraitScreen.current
+            TuneFlowScaledContent(scaleFactor = screenScale()) {
                 Column(
                     modifier =
                         Modifier
-                            .width(760.dp)
+                            .then(
+                                if (portrait) {
+                                    Modifier.safeDrawingPadding().padding(12.dp).fillMaxWidth()
+                                } else {
+                                    Modifier.width(760.dp)
+                                },
+                            )
                             .clip(TuneFlowShapes.panel)
                             .background(MaterialTheme.colorScheme.surface)
                             .verticalScroll(rememberScrollState())
-                            .padding(28.dp),
+                            .padding(compactOr(18.dp, 28.dp)),
                     verticalArrangement = Arrangement.spacedBy(14.dp),
                 ) {
                     Text(
@@ -123,6 +139,14 @@ internal fun AppSettingsDialog(
                     )
 
                     LanguageSection(onFocus = { onPreviewTheme(selectedThemeId) })
+
+                    if (onAppearanceSelected != null) {
+                        AppearanceSection(
+                            current = currentAppearance,
+                            onSelect = onAppearanceSelected,
+                            onFocus = { onPreviewTheme(selectedThemeId) },
+                        )
+                    }
 
                     Text(
                         text = tr("Themes"),
@@ -175,8 +199,9 @@ internal fun AppSettingsDialog(
                             fontWeight = FontWeight.SemiBold,
                             color = MaterialTheme.colorScheme.onSurface,
                         )
-                        Row(
+                        FlowRow(
                             horizontalArrangement = Arrangement.spacedBy(10.dp),
+                            verticalArrangement = Arrangement.spacedBy(10.dp),
                             modifier = Modifier.fillMaxWidth(),
                         ) {
                             MotionPreference.entries.forEach { option ->
@@ -268,6 +293,52 @@ internal fun AppSettingsDialog(
                         }
                     }
                 }
+            }
+        }
+    }
+}
+
+/** Dark or light pages; "Automatic" follows the setting of the device. Applied at once. */
+@Composable
+private fun AppearanceSection(
+    current: AppearanceMode,
+    onSelect: (AppearanceMode) -> Unit,
+    onFocus: () -> Unit,
+) {
+    Text(
+        text = tr("Appearance"),
+        style = MaterialTheme.typography.titleMedium,
+        fontWeight = FontWeight.SemiBold,
+        color = MaterialTheme.colorScheme.onSurface,
+    )
+    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        AppearanceMode.entries.forEach { mode ->
+            val isSelected = mode == current
+            val label =
+                tr(
+                    when (mode) {
+                        AppearanceMode.System -> "Automatic"
+                        AppearanceMode.Light -> "Light"
+                        AppearanceMode.Dark -> "Dark"
+                    },
+                )
+            TuneFlowActionSurface(
+                onClick = { onSelect(mode) },
+                selected = isSelected,
+                shape = TuneFlowShapes.row,
+                contentPadding = PaddingValues(horizontal = 18.dp, vertical = 10.dp),
+                onFocusedChange = { if (it) onFocus() },
+                modifier =
+                    Modifier.semantics(mergeDescendants = true) {
+                        role = Role.RadioButton
+                        selected = isSelected
+                    },
+            ) {
+                Text(
+                    text = if (isSelected) "✓ $label" else label,
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = MaterialTheme.colorScheme.onSurface,
+                )
             }
         }
     }

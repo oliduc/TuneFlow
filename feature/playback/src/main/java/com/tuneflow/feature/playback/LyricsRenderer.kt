@@ -39,6 +39,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.tuneflow.core.design.LocalCompactScreen
+import com.tuneflow.core.design.LocalPortraitScreen
 import com.tuneflow.core.design.LocalTuneFlowMotion
 import com.tuneflow.core.design.TuneFlowShapes
 import com.tuneflow.core.design.focusOutline
@@ -207,7 +208,9 @@ internal fun LyricsPanel(
     songProgress: Float = 0f,
 ) {
     val panelWidth =
-        if (LocalCompactScreen.current) {
+        if (LocalPortraitScreen.current) {
+            Modifier.fillMaxWidth()
+        } else if (LocalCompactScreen.current) {
             Modifier.width(312.dp)
         } else {
             Modifier.widthIn(max = 480.dp).fillMaxWidth(PANEL_WIDTH_SHARE)

@@ -31,8 +31,10 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.movableContentOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -62,7 +64,10 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntRect
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.tuneflow.core.design.LocalCompactScreen
+import com.tuneflow.core.design.LocalPortraitScreen
 import com.tuneflow.core.design.TuneFlowActionSurface
 import com.tuneflow.core.design.TuneFlowArtwork
 import com.tuneflow.core.design.TuneFlowChromeColors
@@ -136,6 +141,7 @@ internal fun TuneFlowShellLayout(
     onOpenAlbum: (String) -> Unit,
     onOpenArtist: (String) -> Unit,
     onOpenSection: (NavSection) -> Unit,
+    onOpenLibrary: (LibraryTab) -> Unit,
     onOpenHomeCategory: (com.tuneflow.feature.browse.HomeCategoryKind) -> Unit,
     onOpenPlaylist: (String?) -> Unit,
     onPreselectedPlaylistConsumed: () -> Unit,
@@ -171,87 +177,121 @@ internal fun TuneFlowShellLayout(
                 }
                 .background(MaterialTheme.colorScheme.background),
     ) {
+        // The same screen in both layouts: turning the phone moves it without starting it over.
+        val page: @Composable () -> Unit = {
+            ShellContent(
+                currentDestination = currentDestination,
+                navigationDepth = navigationDepth,
+                premiumFeaturesEnabled = premiumFeaturesEnabled,
+                preselectedPlaylistId = preselectedPlaylistId,
+                focusRestoreTarget = focusRestoreTarget,
+                playbackQueue = playbackQueue,
+                playbackPositionMs = playbackPositionMs,
+                homeViewModel = homeViewModel,
+                favoriteStore = favoriteStore,
+                playlistFavoriteStore = playlistFavoriteStore,
+                recentPlaylistIds = recentPlaylistIds,
+                albumsViewModel = albumsViewModel,
+                homeCategoryViewModel = homeCategoryViewModel,
+                albumDetailViewModel = albumDetailViewModel,
+                artistDetailViewModel = artistDetailViewModel,
+                playlistsViewModel = playlistsViewModel,
+                searchViewModel = searchViewModel,
+                playbackViewModel = playbackViewModel,
+                videoViewModel = videoViewModel,
+                streamModeLabel = streamModeLabel,
+                onCycleStreamMode = onCycleStreamMode,
+                autoFocusNowPlayingTransport = autoFocusNowPlayingTransport,
+                onNowPlayingAutoFocusConsumed = onNowPlayingAutoFocusConsumed,
+                onVideoViewportBoundsChanged = { videoViewportBounds = it },
+                onFocusRestoreConsumed = onFocusRestoreConsumed,
+                onOpenAlbum = onOpenAlbum,
+                onOpenArtist = onOpenArtist,
+                onOpenSection = onOpenSection,
+                onOpenLibrary = onOpenLibrary,
+                onOpenHomeCategory = onOpenHomeCategory,
+                onOpenPlaylist = onOpenPlaylist,
+                onPreselectedPlaylistConsumed = onPreselectedPlaylistConsumed,
+                onOpenNowPlaying = onOpenNowPlaying,
+                onPlayTracks = onPlayTracks,
+                onShuffleTracks = onShuffleTracks,
+                onPlayPlaylistTracks = onPlayPlaylistTracks,
+                onShufflePlaylistTracks = onShufflePlaylistTracks,
+            )
+        }
+        val latestPage by rememberUpdatedState(page)
+        val movablePage = remember { movableContentOf { latestPage() } }
+        val portrait = LocalPortraitScreen.current
+
         TuneFlowSafeArea {
-            Box(
-                modifier =
-                    Modifier
-                        .fillMaxSize()
-                        .clip(TuneFlowShapes.surface)
-                        .background(MaterialTheme.colorScheme.surfaceContainerLow)
-                        .border(
-                            width = 1.dp,
-                            color = MaterialTheme.colorScheme.outline.copy(alpha = 0.18f),
-                            shape = TuneFlowShapes.surface,
-                        ),
-            ) {
-                TuneFlowScaledContent(scaleFactor = TUNEFLOW_SCREEN_SCALE) {
-                    Row(
-                        modifier = Modifier.fillMaxSize().padding(compactOr(8.dp, 22.dp)),
-                    ) {
-                        TuneFlowChromeColors {
-                            NavRail(
-                                currentSection = currentSection,
-                                playbackQueue = playbackQueue,
-                                playbackPositionMs =
-                                    (videoState as? VideoUiState.Playing)?.positionMs ?: playbackPositionMs,
-                                videoVisible = videoState.hasVisiblePlayer,
-                                onVideoViewportBoundsChanged = { videoRailViewportBounds = it },
-                                onSectionSelected = onSectionSelected,
-                                onNowPlaying = onNowPlaying,
-                                isNowPlayingActive = showNowPlaying,
-                                username = username,
-                                currentTimeText = currentTimeText,
-                                appVersionName = appVersionName,
-                                onOpenAbout = onOpenAbout,
-                            )
-                        }
-
-                        Spacer(Modifier.width(22.dp))
-
-                        Box(
-                            modifier =
-                                Modifier
-                                    .weight(1f)
-                                    .fillMaxHeight(),
+            if (portrait) {
+                TuneFlowScaledContent(scaleFactor = TUNEFLOW_PORTRAIT_SCALE) {
+                    val playback by playbackViewModel.uiState.collectAsStateWithLifecycle()
+                    PortraitShell(
+                        currentSection = currentSection,
+                        playbackQueue = playbackQueue,
+                        playbackPositionMs =
+                            (videoState as? VideoUiState.Playing)?.positionMs ?: playbackPositionMs,
+                        isPlaying = playback.isPlaying,
+                        showNowPlaying = showNowPlaying,
+                        videoVisible = videoState.hasVisiblePlayer,
+                        onVideoViewportBoundsChanged = { videoRailViewportBounds = it },
+                        onSectionSelected = onSectionSelected,
+                        onNowPlaying = onNowPlaying,
+                        onTogglePlayPause = playbackViewModel::togglePlayPause,
+                        onNext = playbackViewModel::next,
+                        username = username,
+                        currentTimeText = currentTimeText,
+                        appVersionName = appVersionName,
+                        onOpenAbout = onOpenAbout,
+                        page = movablePage,
+                    )
+                }
+            } else {
+                Box(
+                    modifier =
+                        Modifier
+                            .fillMaxSize()
+                            .clip(TuneFlowShapes.surface)
+                            .background(MaterialTheme.colorScheme.surfaceContainerLow)
+                            .border(
+                                width = 1.dp,
+                                color = MaterialTheme.colorScheme.outline.copy(alpha = 0.18f),
+                                shape = TuneFlowShapes.surface,
+                            ),
+                ) {
+                    TuneFlowScaledContent(scaleFactor = TUNEFLOW_SCREEN_SCALE) {
+                        Row(
+                            modifier = Modifier.fillMaxSize().padding(compactOr(8.dp, 22.dp)),
                         ) {
-                            ShellContent(
-                                currentDestination = currentDestination,
-                                navigationDepth = navigationDepth,
-                                premiumFeaturesEnabled = premiumFeaturesEnabled,
-                                preselectedPlaylistId = preselectedPlaylistId,
-                                focusRestoreTarget = focusRestoreTarget,
-                                playbackQueue = playbackQueue,
-                                playbackPositionMs = playbackPositionMs,
-                                homeViewModel = homeViewModel,
-                                favoriteStore = favoriteStore,
-                                playlistFavoriteStore = playlistFavoriteStore,
-                                recentPlaylistIds = recentPlaylistIds,
-                                albumsViewModel = albumsViewModel,
-                                homeCategoryViewModel = homeCategoryViewModel,
-                                albumDetailViewModel = albumDetailViewModel,
-                                artistDetailViewModel = artistDetailViewModel,
-                                playlistsViewModel = playlistsViewModel,
-                                searchViewModel = searchViewModel,
-                                playbackViewModel = playbackViewModel,
-                                videoViewModel = videoViewModel,
-                                streamModeLabel = streamModeLabel,
-                                onCycleStreamMode = onCycleStreamMode,
-                                autoFocusNowPlayingTransport = autoFocusNowPlayingTransport,
-                                onNowPlayingAutoFocusConsumed = onNowPlayingAutoFocusConsumed,
-                                onVideoViewportBoundsChanged = { videoViewportBounds = it },
-                                onFocusRestoreConsumed = onFocusRestoreConsumed,
-                                onOpenAlbum = onOpenAlbum,
-                                onOpenArtist = onOpenArtist,
-                                onOpenSection = onOpenSection,
-                                onOpenHomeCategory = onOpenHomeCategory,
-                                onOpenPlaylist = onOpenPlaylist,
-                                onPreselectedPlaylistConsumed = onPreselectedPlaylistConsumed,
-                                onOpenNowPlaying = onOpenNowPlaying,
-                                onPlayTracks = onPlayTracks,
-                                onShuffleTracks = onShuffleTracks,
-                                onPlayPlaylistTracks = onPlayPlaylistTracks,
-                                onShufflePlaylistTracks = onShufflePlaylistTracks,
-                            )
+                            TuneFlowChromeColors {
+                                NavRail(
+                                    currentSection = currentSection,
+                                    playbackQueue = playbackQueue,
+                                    playbackPositionMs =
+                                        (videoState as? VideoUiState.Playing)?.positionMs ?: playbackPositionMs,
+                                    videoVisible = videoState.hasVisiblePlayer,
+                                    onVideoViewportBoundsChanged = { videoRailViewportBounds = it },
+                                    onSectionSelected = onSectionSelected,
+                                    onNowPlaying = onNowPlaying,
+                                    isNowPlayingActive = showNowPlaying,
+                                    username = username,
+                                    currentTimeText = currentTimeText,
+                                    appVersionName = appVersionName,
+                                    onOpenAbout = onOpenAbout,
+                                )
+                            }
+
+                            Spacer(Modifier.width(22.dp))
+
+                            Box(
+                                modifier =
+                                    Modifier
+                                        .weight(1f)
+                                        .fillMaxHeight(),
+                            ) {
+                                movablePage()
+                            }
                         }
                     }
                 }
@@ -455,14 +495,9 @@ internal fun NavRail(
             onClick = { onSectionSelected(NavSection.Home) },
         )
         NavRailItem(
-            label = tr("Albums"),
-            selected = currentSection == NavSection.Albums && !isNowPlayingActive,
-            onClick = { onSectionSelected(NavSection.Albums) },
-        )
-        NavRailItem(
-            label = tr("Playlists"),
-            selected = currentSection == NavSection.Playlists && !isNowPlayingActive,
-            onClick = { onSectionSelected(NavSection.Playlists) },
+            label = tr("Library"),
+            selected = currentSection == NavSection.Library && !isNowPlayingActive,
+            onClick = { onSectionSelected(NavSection.Library) },
         )
         NavRailItem(
             label = tr("Search"),
@@ -485,7 +520,7 @@ internal fun NavRail(
 }
 
 @Composable
-private fun ProfileHeader(
+internal fun ProfileHeader(
     username: String,
     currentTimeText: String,
     appVersionName: String,
@@ -652,7 +687,8 @@ private fun NavRailItem(
         shape = TuneFlowShapes.row,
         contentPadding =
             androidx.compose.foundation.layout.PaddingValues(
-                horizontal = 16.dp,
+                // Narrow enough on the sides for "Bibliothèque" to fit on one line.
+                horizontal = 10.dp,
                 vertical = compactOr(10.dp, 16.dp),
             ),
         onFocusedChange = { focused = it },
@@ -660,8 +696,9 @@ private fun NavRailItem(
     ) {
         Text(
             text = label,
-            style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
+            style = MaterialTheme.typography.titleSmall.copy(fontSize = 16.sp, fontWeight = FontWeight.SemiBold),
             color = if (active) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
+            maxLines = 1,
         )
     }
 }
@@ -807,6 +844,7 @@ private fun PlaybackScreensaverOverlay(
     }
     val currentItem = playbackQueue.currentItem ?: return
     val lyrics = resolveScreensaverLyrics(lyricsState, currentItem.id)
+    val portrait = LocalPortraitScreen.current
 
     Box(
         modifier =
@@ -840,7 +878,7 @@ private fun PlaybackScreensaverOverlay(
             modifier =
                 Modifier
                     .align(Alignment.BottomStart)
-                    .padding(start = 44.dp, bottom = 40.dp)
+                    .padding(start = if (portrait) 24.dp else 44.dp, bottom = 40.dp)
                     .width(190.dp),
             interactive = false,
         )
@@ -849,9 +887,20 @@ private fun PlaybackScreensaverOverlay(
             Column(
                 modifier =
                     Modifier
-                        .align(Alignment.CenterEnd)
-                        .padding(vertical = 52.dp, horizontal = 64.dp)
-                        .width(470.dp)
+                        .then(
+                            if (portrait) {
+                                // Above the widget of the track, across the whole width.
+                                Modifier
+                                    .align(Alignment.TopCenter)
+                                    .padding(start = 20.dp, top = 52.dp, end = 20.dp, bottom = 300.dp)
+                                    .fillMaxWidth()
+                            } else {
+                                Modifier
+                                    .align(Alignment.CenterEnd)
+                                    .padding(vertical = 52.dp, horizontal = 64.dp)
+                                    .width(470.dp)
+                            },
+                        )
                         .fillMaxHeight()
                         .clip(TuneFlowShapes.panel)
                         .background(Color.Black.copy(alpha = 0.34f))

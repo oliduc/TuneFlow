@@ -173,6 +173,13 @@ internal val FrenchTranslations: Map<String, String> =
         "Disable" to "Désactiver",
         "Enter a valid HTTP or HTTPS service URL." to "Saisissez une adresse HTTP ou HTTPS valide.",
         "Home" to "Accueil",
+        "Library" to "Bibliothèque",
+        "{0} view. " to "Vue {0}. ",
+        "Back to the player" to "Retour au lecteur",
+        "Appearance" to "Apparence",
+        "Automatic" to "Automatique",
+        "Light" to "Clair",
+        "Dark" to "Sombre",
         "Albums" to "Albums",
         "User profile: {0}. " to "Profil : {0}. ",
         "App version {0}. Select or hold for app information and log out." to

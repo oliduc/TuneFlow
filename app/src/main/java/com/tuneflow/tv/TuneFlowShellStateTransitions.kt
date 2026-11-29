@@ -6,12 +6,16 @@ import com.tuneflow.feature.browse.HomeCategoryKind
 
 internal fun TuneFlowShellState.openSection(section: NavSection): TuneFlowShellState =
     copy(
-        backStack = listOf(ShellStackEntry(section.toDestination())),
+        backStack = listOf(ShellStackEntry(section.toDestination(libraryTab))),
         preselectedPlaylistId = null,
         autoFocusNowPlayingTransport = false,
         pendingFocusRestore = null,
         showExitPrompt = false,
     )
+
+/** Shows one view of the library, in place of what was on screen. */
+internal fun TuneFlowShellState.openLibrary(tab: LibraryTab): TuneFlowShellState =
+    copy(libraryTab = tab).openSection(NavSection.Library)
 
 internal fun TuneFlowShellState.openAlbum(albumId: String): TuneFlowShellState =
     copy(
@@ -81,6 +85,7 @@ internal fun TuneFlowShellState.openPlaylist(playlistId: String?): TuneFlowShell
                     )
             },
         preselectedPlaylistId = playlistId,
+        libraryTab = LibraryTab.Playlists,
         autoFocusNowPlayingTransport = false,
         pendingFocusRestore = null,
         showExitPrompt = false,

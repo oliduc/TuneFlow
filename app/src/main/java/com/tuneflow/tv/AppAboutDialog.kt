@@ -6,11 +6,14 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
@@ -44,6 +47,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.tuneflow.core.design.LocalCompactScreen
+import com.tuneflow.core.design.LocalPortraitScreen
 import com.tuneflow.core.design.TuneFlowShapes
 import com.tuneflow.core.design.fingerTarget
 import com.tuneflow.core.design.focusRing
@@ -58,6 +62,7 @@ internal data class AppBuildInfo(
     val channel: String,
 )
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun AppAboutDialog(
     buildInfo: AppBuildInfo,
@@ -95,11 +100,24 @@ internal fun AppAboutDialog(
             contentAlignment = Alignment.Center,
         ) {
             // A phone is too low for the usual size.
-            TuneFlowScaledContent(scaleFactor = if (LocalCompactScreen.current) TUNEFLOW_SCREEN_SCALE else 1f) {
+            val portrait = LocalPortraitScreen.current
+            val scale =
+                when {
+                    portrait -> TUNEFLOW_PORTRAIT_SCALE
+                    LocalCompactScreen.current -> TUNEFLOW_SCREEN_SCALE
+                    else -> 1f
+                }
+            TuneFlowScaledContent(scaleFactor = scale) {
                 Column(
                     modifier =
                         Modifier
-                            .width(ABOUT_WIDTH)
+                            .then(
+                                if (portrait) {
+                                    Modifier.safeDrawingPadding().padding(12.dp).fillMaxWidth()
+                                } else {
+                                    Modifier.width(ABOUT_WIDTH)
+                                },
+                            )
                             .clip(TuneFlowShapes.panel)
                             .background(MaterialTheme.colorScheme.surface)
                             .padding(28.dp),
@@ -168,10 +186,11 @@ internal fun AppAboutDialog(
                             if (checking) LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
                             LatestReleaseNotes(updateCheckState)
                         }
-                        Row(
+                        // On a narrow screen the last buttons go to a second line.
+                        FlowRow(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.spacedBy(12.dp),
-                            verticalAlignment = Alignment.CenterVertically,
+                            verticalArrangement = Arrangement.spacedBy(8.dp),
                         ) {
                             OutlinedButton(
                                 onClick = { showLogoutConfirmation = true },
@@ -262,7 +281,7 @@ private fun AppBuildDetailRow(
             text = label,
             style = MaterialTheme.typography.labelLarge,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.width(170.dp),
+            modifier = Modifier.width(if (LocalPortraitScreen.current) 120.dp else 170.dp),
         )
         Text(
             text = value,

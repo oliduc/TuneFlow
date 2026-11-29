@@ -15,9 +15,12 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
@@ -58,6 +61,7 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.tuneflow.core.design.InitialFocusEffect
+import com.tuneflow.core.design.LocalPortraitScreen
 import com.tuneflow.core.design.LocalTuneFlowMotion
 import com.tuneflow.core.design.TuneFlowActionSurface
 import com.tuneflow.core.design.TuneFlowFocusColor
@@ -109,37 +113,27 @@ fun LoginScreen(
 
         LoginSafeArea {
             LoginScaledContent(scaleFactor = screenScaleFactor) {
-                Row(
-                    modifier = Modifier.fillMaxSize(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Column(
-                        modifier = Modifier.weight(1.25f),
-                        verticalArrangement = Arrangement.spacedBy(14.dp),
-                    ) {
-                        Image(
-                            painter = painterResource(id = logoResId),
-                            contentDescription = tr("TuneFlow logo"),
-                            colorFilter = ColorFilter.colorMatrix(ColorMatrix().apply { setToSaturation(0f) }),
-                            modifier =
-                                Modifier
-                                    .size(112.dp)
-                                    .clip(TuneFlowShapes.artwork),
-                        )
-                        Text(
-                            text = "TuneFlow",
-                            style = MaterialTheme.typography.displayMedium,
-                            color = MaterialTheme.colorScheme.onSurface,
-                        )
-                    }
-
-                    Spacer(modifier = Modifier.width(72.dp))
-
-                    Column(
+                val portrait = LocalPortraitScreen.current
+                val brand: @Composable () -> Unit = {
+                    Image(
+                        painter = painterResource(id = logoResId),
+                        contentDescription = tr("TuneFlow logo"),
+                        colorFilter = ColorFilter.colorMatrix(ColorMatrix().apply { setToSaturation(0f) }),
                         modifier =
                             Modifier
-                                .width(452.dp)
+                                .size(if (portrait) 88.dp else 112.dp)
+                                .clip(TuneFlowShapes.artwork),
+                    )
+                    Text(
+                        text = "TuneFlow",
+                        style = MaterialTheme.typography.displayMedium,
+                        color = MaterialTheme.colorScheme.onSurface,
+                    )
+                }
+                val form: @Composable (Modifier) -> Unit = { widthModifier ->
+                    Column(
+                        modifier =
+                            widthModifier
                                 .clip(TuneFlowShapes.panel)
                                 .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.84f))
                                 .border(
@@ -208,6 +202,35 @@ fun LoginScreen(
                         }
                     }
                 }
+
+                if (portrait) {
+                    // Scrolls, so that every field stays reachable above the keyboard.
+                    Column(
+                        modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()),
+                        verticalArrangement = Arrangement.spacedBy(20.dp, Alignment.CenterVertically),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                    ) {
+                        brand()
+                        form(Modifier.fillMaxWidth())
+                    }
+                } else {
+                    Row(
+                        modifier = Modifier.fillMaxSize(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Column(
+                            modifier = Modifier.weight(1.25f),
+                            verticalArrangement = Arrangement.spacedBy(14.dp),
+                        ) {
+                            brand()
+                        }
+
+                        Spacer(modifier = Modifier.width(72.dp))
+
+                        form(Modifier.width(452.dp))
+                    }
+                }
             }
         }
     }
@@ -232,11 +255,14 @@ private fun LoginScaledContent(
 
 @Composable
 private fun LoginSafeArea(content: @Composable BoxScope.() -> Unit) {
+    val margins =
+        if (LocalPortraitScreen.current) {
+            Modifier.safeDrawingPadding().padding(horizontal = 16.dp, vertical = 12.dp)
+        } else {
+            Modifier.padding(horizontal = 48.dp, vertical = 27.dp)
+        }
     Box(
-        modifier =
-            Modifier
-                .fillMaxSize()
-                .padding(horizontal = 48.dp, vertical = 27.dp),
+        modifier = Modifier.fillMaxSize().then(margins),
         content = content,
     )
 }

@@ -17,7 +17,10 @@ import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -71,6 +74,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntRect
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
+import com.tuneflow.core.design.LocalPortraitScreen
 import com.tuneflow.core.design.LocalTuneFlowMotion
 import com.tuneflow.core.design.Translations
 import com.tuneflow.core.design.TuneFlowActionSurface
@@ -215,6 +219,7 @@ fun NativeVideoPlayerSurface(
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 @Suppress("CyclomaticComplexMethod")
 private fun NativeVideoControlsOverlay(
@@ -342,10 +347,7 @@ private fun NativeVideoControlsOverlay(
                     Text(formatVideoTime(positionMs), color = Color.White)
                     Text(formatVideoTime(durationMs), color = Color.White)
                 }
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
+                val buttons: @Composable RowScope.() -> Unit = {
                     VideoControlIconButton(
                         iconResId = R.drawable.smarttube_ic_rewind,
                         contentDescription = tr("Rewind 10 seconds"),
@@ -432,8 +434,26 @@ private fun NativeVideoControlsOverlay(
                         onClick = onStop,
                     )
                 }
+                if (LocalPortraitScreen.current) {
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        buttons()
+                    }
+                } else {
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        buttons()
+                    }
+                }
                 if (qualityMenuVisible) {
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
                         controls.qualities.forEach { option ->
                             VideoTextButton(
                                 label = tr(option.label),
@@ -629,7 +649,7 @@ fun VideoCandidateLoadingPanel(modifier: Modifier = Modifier) {
     Column(
         modifier =
             modifier
-                .width(360.dp)
+                .then(if (LocalPortraitScreen.current) Modifier.fillMaxWidth() else Modifier.width(360.dp))
                 .fillMaxHeight()
                 .progressSemantics()
                 .semantics { liveRegion = LiveRegionMode.Polite }
@@ -712,7 +732,7 @@ fun VideoCandidatePicker(
     Column(
         modifier =
             modifier
-                .width(360.dp)
+                .then(if (LocalPortraitScreen.current) Modifier.fillMaxWidth() else Modifier.width(360.dp))
                 .fillMaxHeight()
                 .clip(MaterialTheme.shapes.large)
                 .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.94f))
@@ -766,7 +786,13 @@ fun VideoDisclosureOverlay(
         Column(
             modifier =
                 Modifier
-                    .width(620.dp)
+                    .then(
+                        if (LocalPortraitScreen.current) {
+                            Modifier.padding(horizontal = 12.dp).fillMaxWidth()
+                        } else {
+                            Modifier.width(620.dp)
+                        },
+                    )
                     .clip(MaterialTheme.shapes.large)
                     .background(MaterialTheme.colorScheme.surface)
                     .border(1.dp, MaterialTheme.colorScheme.outline, MaterialTheme.shapes.large)

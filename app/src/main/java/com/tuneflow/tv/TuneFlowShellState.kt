@@ -15,6 +15,8 @@ internal data class TuneFlowShellState(
     val pendingFocusRestore: BrowseFocusTarget? = null,
     val showExitPrompt: Boolean = false,
     val lastExitPromptAt: Long = 0L,
+    /** The view of the library shown last, reopened by its tab. */
+    val libraryTab: LibraryTab = LibraryTab.Albums,
 ) {
     val currentDestination: ShellDestination
         get() = backStack.lastOrNull()?.destination ?: ShellDestination.Home
@@ -26,8 +28,9 @@ internal data class TuneFlowShellState(
                     ShellDestination.Home,
                     is ShellDestination.HomeCategory,
                     -> NavSection.Home
-                    ShellDestination.Albums -> NavSection.Albums
-                    ShellDestination.Playlists -> NavSection.Playlists
+                    ShellDestination.Albums,
+                    ShellDestination.Playlists,
+                    -> NavSection.Library
                     ShellDestination.Search -> NavSection.Search
                     is ShellDestination.Album,
                     is ShellDestination.Artist,
@@ -51,6 +54,7 @@ internal data class TuneFlowShellState(
                         it.pendingFocusRestore?.id,
                         it.showExitPrompt,
                         it.lastExitPromptAt,
+                        it.libraryTab.name,
                     )
                 },
                 restore = {
@@ -66,6 +70,7 @@ internal data class TuneFlowShellState(
                             },
                         showExitPrompt = it[5] as Boolean,
                         lastExitPromptAt = it[6] as Long,
+                        libraryTab = LibraryTab.valueOf(it[7] as String),
                     )
                 },
             )

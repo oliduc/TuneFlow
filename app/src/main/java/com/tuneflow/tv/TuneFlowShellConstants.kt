@@ -4,7 +4,16 @@ package com.tuneflow.tv
 
 import com.tuneflow.feature.browse.HomeCategoryKind
 
-internal enum class NavSection { Home, Albums, Playlists, Search }
+internal enum class NavSection { Home, Library, Search }
+
+/** The two views of the library. */
+internal enum class LibraryTab { Albums, Playlists }
+
+internal fun LibraryTab.toDestination(): ShellDestination =
+    when (this) {
+        LibraryTab.Albums -> ShellDestination.Albums
+        LibraryTab.Playlists -> ShellDestination.Playlists
+    }
 
 internal const val EXIT_CONFIRM_TIMEOUT_MS = 2000L
 
@@ -26,10 +35,9 @@ internal sealed interface ShellDestination {
     data object NowPlaying : ShellDestination
 }
 
-internal fun NavSection.toDestination(): ShellDestination =
+internal fun NavSection.toDestination(libraryTab: LibraryTab): ShellDestination =
     when (this) {
         NavSection.Home -> ShellDestination.Home
-        NavSection.Albums -> ShellDestination.Albums
-        NavSection.Playlists -> ShellDestination.Playlists
+        NavSection.Library -> libraryTab.toDestination()
         NavSection.Search -> ShellDestination.Search
     }

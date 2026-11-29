@@ -19,6 +19,7 @@ import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -91,6 +92,7 @@ import com.tuneflow.core.design.CurrentlyPlayingIndicator
 import com.tuneflow.core.design.HorizontalFocusDirection
 import com.tuneflow.core.design.InitialFocusEffect
 import com.tuneflow.core.design.LocalCompactScreen
+import com.tuneflow.core.design.LocalPortraitScreen
 import com.tuneflow.core.design.LocalTuneFlowMotion
 import com.tuneflow.core.design.TrackFavoriteButton
 import com.tuneflow.core.design.TrackRowFocusTarget
@@ -182,14 +184,14 @@ fun AlbumsScreen(
         when {
             state.isLoading -> {
                 LazyVerticalGrid(
-                    columns = GridCells.Adaptive(minSize = 196.dp),
+                    columns = GridCells.Adaptive(minSize = albumCellSize()),
                     modifier = Modifier.fillMaxSize(),
                     horizontalArrangement = Arrangement.spacedBy(14.dp),
                     verticalArrangement = Arrangement.spacedBy(16.dp),
                     contentPadding = PaddingValues(bottom = 32.dp),
                 ) {
                     items(10) {
-                        AlbumCardSkeleton()
+                        AlbumCardSkeleton(fillCell = LocalPortraitScreen.current)
                     }
                 }
             }
@@ -200,7 +202,7 @@ fun AlbumsScreen(
 
             else -> {
                 LazyVerticalGrid(
-                    columns = GridCells.Adaptive(minSize = 196.dp),
+                    columns = GridCells.Adaptive(minSize = albumCellSize()),
                     state = albumGridState,
                     modifier = Modifier.fillMaxSize(),
                     horizontalArrangement = Arrangement.spacedBy(14.dp),
@@ -211,6 +213,7 @@ fun AlbumsScreen(
                         PremiumAlbumCard(
                             album = album,
                             showYear = state.sort.showsYear,
+                            fillCell = LocalPortraitScreen.current,
                             onClick = { onAlbumSelected(album.id) },
                             modifier =
                                 Modifier.then(
@@ -238,6 +241,10 @@ fun AlbumsScreen(
         }
     }
 }
+
+/** Held upright, a phone shows two albums across. */
+@Composable
+private fun albumCellSize(): Dp = if (LocalPortraitScreen.current) 150.dp else 196.dp
 
 @Composable
 private fun AlbumSortBar(
@@ -308,92 +315,119 @@ fun AlbumDetailScreen(
         state.album == null -> ErrorState(modifier = modifier, message = tr("No album data"))
         else -> {
             val album = state.album!!
-            Row(
-                modifier = modifier.fillMaxSize(),
-                horizontalArrangement = Arrangement.spacedBy(22.dp),
-            ) {
-                Box(
-                    modifier =
-                        Modifier
-                            .width(292.dp)
-                            .fillMaxSize()
-                            .clip(TuneFlowShapes.container)
-                            .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.66f))
-                            .padding(16.dp),
-                ) {
-                    TuneFlowArtwork(
-                        model = album.artUrl,
-                        contentDescription = null,
-                        width = 260.dp,
-                        height = 248.dp,
-                        modifier =
-                            Modifier
-                                .fillMaxWidth()
-                                .height(248.dp)
-                                .clip(TuneFlowShapes.artwork)
-                                .align(Alignment.TopCenter),
-                        contentScale = ContentScale.Crop,
-                        placeholderText = album.title,
-                        fullPlaceholderText = true,
-                    )
+            val artwork: @Composable (Modifier) -> Unit = { artworkModifier ->
+                TuneFlowArtwork(
+                    model = album.artUrl,
+                    contentDescription = null,
+                    width = 260.dp,
+                    height = 248.dp,
+                    modifier = artworkModifier.clip(TuneFlowShapes.artwork),
+                    contentScale = ContentScale.Crop,
+                    placeholderText = album.title,
+                    fullPlaceholderText = true,
+                )
+            }
+            val titles: @Composable () -> Unit = {
+                Text(
+                    text = album.title,
+                    style = MaterialTheme.typography.headlineLarge,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Text(
+                    text = album.artist,
+                    style = MaterialTheme.typography.titleLarge,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            val actionsAndTracks: @Composable ColumnScope.() -> Unit = {
+                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    val isQueued = queuedTrackIds == album.tracks.map { it.id }.toSet()
+                    val showsPause = isQueued && isPlaying
+                    BrowseActionButton(
+                        // The queued album pauses and resumes where it is; another one starts.
+                        onClick = { if (isQueued) onTogglePlayPause() else onPlayAlbum(album.tracks, 0) },
+                        contentDescription = if (showsPause) tr("Pause album") else tr("Play album"),
+                        modifier = Modifier.focusRequester(playAlbumFocusRequester),
+                    ) {
+                        if (showsPause) BrowsePauseIcon() else BrowsePlayIcon()
+                    }
+                    BrowseActionButton(
+                        onClick = { onShuffleAlbum(album.tracks) },
+                        contentDescription = tr("Shuffle album"),
+                    ) {
+                        BrowseShuffleIcon()
+                    }
                 }
-
-                Column(
-                    modifier = Modifier.weight(1f),
-                    verticalArrangement = Arrangement.spacedBy(16.dp),
+                LazyColumn(
+                    modifier = Modifier.weight(1f).fillMaxWidth(),
+                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                    contentPadding = PaddingValues(bottom = 32.dp),
                 ) {
-                    Text(
-                        text = album.title,
-                        style = MaterialTheme.typography.headlineLarge,
-                        color = MaterialTheme.colorScheme.onSurface,
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                    Text(
-                        text = album.artist,
-                        style = MaterialTheme.typography.titleLarge,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        val isQueued = queuedTrackIds == album.tracks.map { it.id }.toSet()
-                        val showsPause = isQueued && isPlaying
-                        BrowseActionButton(
-                            // The queued album pauses and resumes where it is; another one starts.
-                            onClick = { if (isQueued) onTogglePlayPause() else onPlayAlbum(album.tracks, 0) },
-                            contentDescription = if (showsPause) tr("Pause album") else tr("Play album"),
-                            modifier = Modifier.focusRequester(playAlbumFocusRequester),
+                    itemsIndexed(album.tracks, key = { _, track -> track.id }) { index, track ->
+                        PremiumListRow(
+                            trackId = track.id,
+                            title = track.title,
+                            subtitle = track.artist,
+                            trailing = formatTrackDuration(track.durationSec),
+                            favoriteState = favoriteStates[track.id] ?: TrackFavoriteState(isFavorite = false),
+                            onToggleFavorite = { scope.launch { favoriteStore.toggle(track.id) } },
+                            onClick = { onPlayAlbum(album.tracks, index) },
+                            showDivider = index != album.tracks.lastIndex,
+                            modifier =
+                                Modifier.boundaryLockedVerticalItem(
+                                    index = index,
+                                    lastIndex = album.tracks.lastIndex,
+                                ),
+                        )
+                    }
+                }
+            }
+
+            if (LocalPortraitScreen.current) {
+                // Held upright: a small cover beside the titles, and the tracks across the whole width.
+                Column(
+                    modifier = modifier.fillMaxSize(),
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(14.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        artwork(Modifier.size(140.dp))
+                        Column(
+                            modifier = Modifier.weight(1f),
+                            verticalArrangement = Arrangement.spacedBy(6.dp),
                         ) {
-                            if (showsPause) BrowsePauseIcon() else BrowsePlayIcon()
-                        }
-                        BrowseActionButton(
-                            onClick = { onShuffleAlbum(album.tracks) },
-                            contentDescription = tr("Shuffle album"),
-                        ) {
-                            BrowseShuffleIcon()
+                            titles()
                         }
                     }
-                    LazyColumn(
-                        modifier = Modifier.fillMaxSize(),
-                        verticalArrangement = Arrangement.spacedBy(10.dp),
-                        contentPadding = PaddingValues(bottom = 32.dp),
+                    actionsAndTracks()
+                }
+            } else {
+                Row(
+                    modifier = modifier.fillMaxSize(),
+                    horizontalArrangement = Arrangement.spacedBy(22.dp),
+                ) {
+                    Box(
+                        modifier =
+                            Modifier
+                                .width(292.dp)
+                                .fillMaxSize()
+                                .clip(TuneFlowShapes.container)
+                                .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.66f))
+                                .padding(16.dp),
                     ) {
-                        itemsIndexed(album.tracks, key = { _, track -> track.id }) { index, track ->
-                            PremiumListRow(
-                                trackId = track.id,
-                                title = track.title,
-                                subtitle = track.artist,
-                                trailing = formatTrackDuration(track.durationSec),
-                                favoriteState = favoriteStates[track.id] ?: TrackFavoriteState(isFavorite = false),
-                                onToggleFavorite = { scope.launch { favoriteStore.toggle(track.id) } },
-                                onClick = { onPlayAlbum(album.tracks, index) },
-                                showDivider = index != album.tracks.lastIndex,
-                                modifier =
-                                    Modifier.boundaryLockedVerticalItem(
-                                        index = index,
-                                        lastIndex = album.tracks.lastIndex,
-                                    ),
-                            )
-                        }
+                        artwork(Modifier.fillMaxWidth().height(248.dp).align(Alignment.TopCenter))
+                    }
+
+                    Column(
+                        modifier = Modifier.weight(1f),
+                        verticalArrangement = Arrangement.spacedBy(16.dp),
+                    ) {
+                        titles()
+                        actionsAndTracks()
                     }
                 }
             }
@@ -810,7 +844,11 @@ fun PlaylistsScreen(
         }
     }
 
+    // Held upright, there is room for the list or for the tracks of one playlist, not for both.
+    val portrait = LocalPortraitScreen.current
     val motion = LocalTuneFlowMotion.current
+    val showList = !portrait || !showDetail
+    val showPlaceholder = !showDetail && (!portrait || (state.error != null && state.playlists.isEmpty()))
     val listWidth by animateDpAsState(
         targetValue = if (showDetail) 272.dp else 312.dp,
         animationSpec = if (motion.enabled) tween(250) else snap(),
@@ -821,102 +859,104 @@ fun PlaylistsScreen(
         modifier = modifier.fillMaxSize(),
         horizontalArrangement = Arrangement.spacedBy(18.dp),
     ) {
-        Column(
-            modifier =
-                Modifier
-                    .width(listWidth)
-                    .fillMaxSize(),
-            verticalArrangement = Arrangement.spacedBy(14.dp),
-        ) {
-            SectionTitle(title = tr("Playlists"))
-
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
-                verticalAlignment = Alignment.CenterVertically,
+        if (showList && !(portrait && showPlaceholder)) {
+            Column(
+                modifier =
+                    Modifier
+                        .then(if (portrait) Modifier.fillMaxWidth() else Modifier.width(listWidth))
+                        .fillMaxSize(),
+                verticalArrangement = Arrangement.spacedBy(14.dp),
             ) {
-                SearchField(
-                    value = query,
-                    onValueChange = { query = it },
-                    label = { Text(tr("Filter playlists")) },
-                    placeholder = { Text(tr("Playlist name")) },
-                    emptyDisplayText = tr("Playlist name"),
-                    editing = editingQuery,
-                    onEditingChange = { editingQuery = it },
-                    requestFocusOnDisplay = requestSearchFocus,
-                    onRequestFocusConsumed = { requestSearchFocus = false },
-                    displayFocusRequesterOverride = playlistSearchFocusRequester,
-                    modifier = Modifier.weight(1f),
-                )
-                PlaylistFavoriteButton(
-                    isFavorite = favoritesOnly,
-                    contentDescription =
-                        if (favoritesOnly) {
-                            tr("Show all playlists")
-                        } else {
-                            tr("Show favorite playlists")
-                        },
-                    onClick = { favoritesOnly = !favoritesOnly },
-                    modifier = Modifier.size(64.dp),
-                )
-            }
+                SectionTitle(title = tr("Playlists"))
 
-            if (state.isLoading && state.playlists.isEmpty()) {
-                PlaylistListSkeleton()
-            } else {
-                LazyColumn(
-                    state = playlistListState,
-                    verticalArrangement = Arrangement.spacedBy(12.dp),
-                    contentPadding = PaddingValues(bottom = 32.dp),
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    if (displayedPlaylists.isEmpty()) {
-                        item {
-                            Text(
-                                text =
-                                    if (favoritesOnly) {
-                                        tr("No favorite playlists match your filter.")
-                                    } else {
-                                        tr("No playlists match your filter.")
-                                    },
-                                style = MaterialTheme.typography.bodyLarge,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    SearchField(
+                        value = query,
+                        onValueChange = { query = it },
+                        label = { Text(tr("Filter playlists")) },
+                        placeholder = { Text(tr("Playlist name")) },
+                        emptyDisplayText = tr("Playlist name"),
+                        editing = editingQuery,
+                        onEditingChange = { editingQuery = it },
+                        requestFocusOnDisplay = requestSearchFocus,
+                        onRequestFocusConsumed = { requestSearchFocus = false },
+                        displayFocusRequesterOverride = playlistSearchFocusRequester,
+                        modifier = Modifier.weight(1f),
+                    )
+                    PlaylistFavoriteButton(
+                        isFavorite = favoritesOnly,
+                        contentDescription =
+                            if (favoritesOnly) {
+                                tr("Show all playlists")
+                            } else {
+                                tr("Show favorite playlists")
+                            },
+                        onClick = { favoritesOnly = !favoritesOnly },
+                        modifier = Modifier.size(64.dp),
+                    )
+                }
+
+                if (state.isLoading && state.playlists.isEmpty()) {
+                    PlaylistListSkeleton()
+                } else {
+                    LazyColumn(
+                        state = playlistListState,
+                        verticalArrangement = Arrangement.spacedBy(12.dp),
+                        contentPadding = PaddingValues(bottom = 32.dp),
+                    ) {
+                        if (displayedPlaylists.isEmpty()) {
+                            item {
+                                Text(
+                                    text =
+                                        if (favoritesOnly) {
+                                            tr("No favorite playlists match your filter.")
+                                        } else {
+                                            tr("No playlists match your filter.")
+                                        },
+                                    style = MaterialTheme.typography.bodyLarge,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    modifier =
+                                        Modifier
+                                            .padding(8.dp)
+                                            .semantics { liveRegion = LiveRegionMode.Polite },
+                                )
+                            }
+                        }
+                        itemsIndexed(displayedPlaylists, key = { _, playlist -> playlist.id }) { index, playlist ->
+                            val isFavorite = playlist.id in favoritePlaylistIds
+                            PremiumPlaylistRow(
+                                playlist = playlist,
+                                isCurrentlyPlaying = playlist.id == resolvedCurrentPlaylistId,
+                                isPlaying = isPlaying,
+                                isFavorite = isFavorite,
+                                onToggleFavorite = {
+                                    if (favoritesOnly && isFavorite) requestSearchFocus = true
+                                    scope.launch { playlistFavoriteStore.toggle(playlist.id) }
+                                },
+                                onClick = {
+                                    returnFocusPlaylistId = playlist.id
+                                    viewModel.loadPlaylistDetail(playlist.id)
+                                },
+                                containerModifier =
+                                    Modifier.boundaryLockedVerticalItem(
+                                        index = index + 1,
+                                        lastIndex = displayedPlaylists.size,
+                                    ),
                                 modifier =
                                     Modifier
-                                        .padding(8.dp)
-                                        .semantics { liveRegion = LiveRegionMode.Polite },
+                                        .then(
+                                            if (playlist.id == returnFocusPlaylistId) {
+                                                Modifier.focusRequester(playlistReturnFocusRequester)
+                                            } else {
+                                                Modifier
+                                            },
+                                        ),
                             )
                         }
-                    }
-                    itemsIndexed(displayedPlaylists, key = { _, playlist -> playlist.id }) { index, playlist ->
-                        val isFavorite = playlist.id in favoritePlaylistIds
-                        PremiumPlaylistRow(
-                            playlist = playlist,
-                            isCurrentlyPlaying = playlist.id == resolvedCurrentPlaylistId,
-                            isPlaying = isPlaying,
-                            isFavorite = isFavorite,
-                            onToggleFavorite = {
-                                if (favoritesOnly && isFavorite) requestSearchFocus = true
-                                scope.launch { playlistFavoriteStore.toggle(playlist.id) }
-                            },
-                            onClick = {
-                                returnFocusPlaylistId = playlist.id
-                                viewModel.loadPlaylistDetail(playlist.id)
-                            },
-                            containerModifier =
-                                Modifier.boundaryLockedVerticalItem(
-                                    index = index + 1,
-                                    lastIndex = displayedPlaylists.size,
-                                ),
-                            modifier =
-                                Modifier
-                                    .then(
-                                        if (playlist.id == returnFocusPlaylistId) {
-                                            Modifier.focusRequester(playlistReturnFocusRequester)
-                                        } else {
-                                            Modifier
-                                        },
-                                    ),
-                        )
                     }
                 }
             }
@@ -1026,7 +1066,7 @@ fun PlaylistsScreen(
             }
         }
 
-        if (!showDetail) {
+        if (showPlaceholder) {
             Column(
                 modifier =
                     Modifier
@@ -2271,13 +2311,16 @@ private fun PremiumAlbumCard(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     showYear: Boolean = false,
+    /** The card takes the width of its grid cell, with a square cover. */
+    fillCell: Boolean = false,
 ) {
+    val artworkSize = if (LocalPortraitScreen.current) 160.dp else 196.dp
     val year = album.year.takeIf { showYear }
     val subtitle = if (year != null) "${album.artist} · $year" else album.artist
     FocusScaleCard(
         modifier =
             modifier
-                .width(196.dp)
+                .then(if (fillCell) Modifier.fillMaxWidth() else Modifier.width(artworkSize))
                 .semantics(mergeDescendants = true) {
                     role = Role.Button
                     contentDescription =
@@ -2290,7 +2333,7 @@ private fun PremiumAlbumCard(
                 modifier =
                     Modifier
                         .fillMaxWidth()
-                        .height(196.dp)
+                        .then(if (fillCell) Modifier.aspectRatio(1f) else Modifier.height(artworkSize))
                         .clip(TuneFlowShapes.artwork)
                         .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.82f)),
             ) {
@@ -2690,16 +2733,16 @@ private fun AlbumGridLoadingMoreCard() {
 }
 
 @Composable
-private fun AlbumCardSkeleton() {
+private fun AlbumCardSkeleton(fillCell: Boolean = false) {
     Column(
-        modifier = Modifier.width(196.dp),
+        modifier = if (fillCell) Modifier.fillMaxWidth() else Modifier.width(196.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Box(
             modifier =
                 Modifier
                     .fillMaxWidth()
-                    .height(196.dp)
+                    .then(if (fillCell) Modifier.aspectRatio(1f) else Modifier.height(196.dp))
                     .clip(TuneFlowShapes.artwork)
                     .shimmerEffect(),
         )
@@ -2800,6 +2843,17 @@ private fun ChipSkeleton() {
 
 @Composable
 private fun AlbumDetailSkeleton(modifier: Modifier = Modifier) {
+    if (LocalPortraitScreen.current) {
+        Column(
+            modifier = modifier.fillMaxSize().semantics { liveRegion = LiveRegionMode.Polite },
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            TextLineSkeleton(widthFraction = 0.7f, height = 34.dp)
+            TextLineSkeleton(widthFraction = 0.5f, height = 28.dp)
+            repeat(6) { ListRowSkeleton() }
+        }
+        return
+    }
     Row(
         modifier =
             modifier
