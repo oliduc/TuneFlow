@@ -71,7 +71,10 @@ internal class RadioViewModel(
     init {
         scope.launch {
             store.stations.collect { stations ->
-                _uiState.update { it.copy(loaded = true, stations = stations) }
+                // With nothing left to organise, the page goes back to its welcome.
+                _uiState.update {
+                    it.copy(loaded = true, stations = stations, organising = it.organising && stations.isNotEmpty())
+                }
                 findMissingLogos(stations)
             }
         }

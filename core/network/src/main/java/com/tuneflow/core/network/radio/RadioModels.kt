@@ -23,8 +23,7 @@ data class RadioStation(
         get() = streams.getOrElse(preferredStream) { streams.first() }
 
     /** Two stations are the same when they share an identifier or an address. */
-    fun matches(other: RadioStation): Boolean =
-        id == other.id || streams.any { mine -> other.streams.any { it.url == mine.url } }
+    fun matches(other: RadioStation): Boolean = id == other.id || streams.any { mine -> other.streams.any { it.url == mine.url } }
 }
 
 /** The identifier of a station known only by its address. */
