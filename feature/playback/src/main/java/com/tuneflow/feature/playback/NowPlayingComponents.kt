@@ -31,6 +31,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material3.Icon
@@ -72,6 +73,7 @@ import com.tuneflow.core.design.TuneFlowActionSurface
 import com.tuneflow.core.design.TuneFlowArtwork
 import com.tuneflow.core.design.TuneFlowShapes
 import com.tuneflow.core.design.animateTuneFlowFocusScale
+import com.tuneflow.core.design.fingerTarget
 import com.tuneflow.core.design.focusOutline
 import com.tuneflow.core.design.tr
 import com.tuneflow.core.design.trMessage
@@ -638,14 +640,18 @@ private fun StreamMetaBadge(label: String) {
     Box(
         modifier =
             Modifier
-                .size(44.dp)
+                // As high as the buttons beside it, and as wide as its label needs.
+                .fingerTarget()
+                .height(44.dp)
+                .widthIn(min = 44.dp)
                 .clip(TuneFlowShapes.button)
                 .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.74f))
                 .border(
                     width = 1.dp,
                     color = MaterialTheme.colorScheme.outline.copy(alpha = 0.18f),
                     shape = TuneFlowShapes.button,
-                ),
+                )
+                .padding(horizontal = 10.dp),
         contentAlignment = Alignment.Center,
     ) {
         Text(
