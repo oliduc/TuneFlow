@@ -97,7 +97,7 @@ class TuneFlowThemeContractTest {
 
     @Test
     fun themesListContainsAllCuratedThemes() {
-        assertEquals(6, TuneFlowThemes.all.size)
+        assertEquals(9, TuneFlowThemes.all.size)
         assertNotNull(TuneFlowThemes.all.find { it.id == TuneFlowThemeId.Default })
         assertNotNull(TuneFlowThemes.all.find { it.id == TuneFlowThemeId.PlainDark })
         assertNotNull(TuneFlowThemes.all.find { it.id == TuneFlowThemeId.BananaBob })

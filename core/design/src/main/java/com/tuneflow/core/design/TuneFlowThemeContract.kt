@@ -18,6 +18,9 @@ enum class TuneFlowThemeId(
     Matrix(rawId = "matrix", displayName = "Matrix"),
     Rouge(rawId = "rouge", displayName = "Red"),
     Bleu(rawId = "bleu", displayName = "Blue"),
+    Sorbet(rawId = "sorbet", displayName = "Sorbet"),
+    Arcade(rawId = "arcade", displayName = "Arcade"),
+    Jungle(rawId = "jungle", displayName = "Jungle Pop"),
     ;
 
     companion object {
@@ -537,7 +540,8 @@ object TuneFlowThemes {
             lightColorScheme = BleuLightScheme,
         )
 
-    val all: List<TuneFlowThemeDefinition> = listOf(Default, PlainDark, BananaBob, Matrix, Rouge, Bleu)
+    val all: List<TuneFlowThemeDefinition> =
+        listOf(Default, PlainDark, BananaBob, Matrix, Rouge, Bleu, SorbetTheme, ArcadeTheme, JungleTheme)
 
     fun fromId(id: String?): TuneFlowThemeDefinition {
         val resolvedId = TuneFlowThemeId.fromId(id)

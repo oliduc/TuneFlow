@@ -58,7 +58,7 @@ class AppSettingsDialogTest {
     @Test
     fun allAvailableThemesArePresentInCuratedList() {
         val allThemes = TuneFlowThemes.all
-        assertEquals(6, allThemes.size)
+        assertEquals(9, allThemes.size)
         assertNotNull(allThemes.find { it.id == TuneFlowThemeId.Default })
         assertNotNull(allThemes.find { it.id == TuneFlowThemeId.PlainDark })
         assertNotNull(allThemes.find { it.id == TuneFlowThemeId.BananaBob })
