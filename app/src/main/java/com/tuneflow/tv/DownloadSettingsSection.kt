@@ -1,0 +1,98 @@
+package com.tuneflow.tv
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.tuneflow.core.design.TuneFlowActionSurface
+import com.tuneflow.core.design.TuneFlowShapes
+import com.tuneflow.core.design.tr
+import com.tuneflow.core.network.COMPRESSED_DOWNLOAD_KBPS
+import com.tuneflow.feature.browse.downloads.Downloads
+
+/** The quality of the downloads and the network they may use; applied at once. */
+@Composable
+internal fun DownloadSettingsSection(
+    downloads: Downloads,
+    onFocus: () -> Unit,
+) {
+    val compressed by downloads.compressed.collectAsStateWithLifecycle()
+    val wifiOnly by downloads.wifiOnly.collectAsStateWithLifecycle()
+
+    ChoiceRow(
+        title = tr("Download quality"),
+        explanation = tr("Applies to the next downloads."),
+        options = listOf(false to tr("Original"), true to "MP3 $COMPRESSED_DOWNLOAD_KBPS"),
+        current = compressed,
+        onSelect = downloads::setCompressed,
+        onFocus = onFocus,
+    )
+    ChoiceRow(
+        title = tr("Download on Wi-Fi only"),
+        explanation = null,
+        options = listOf(false to tr("Off"), true to tr("On")),
+        current = wifiOnly,
+        onSelect = downloads::setWifiOnly,
+        onFocus = onFocus,
+    )
+}
+
+@Composable
+private fun ChoiceRow(
+    title: String,
+    explanation: String?,
+    options: List<Pair<Boolean, String>>,
+    current: Boolean,
+    onSelect: (Boolean) -> Unit,
+    onFocus: () -> Unit,
+) {
+    Text(
+        text = title,
+        style = MaterialTheme.typography.titleSmall,
+        fontWeight = FontWeight.SemiBold,
+        color = MaterialTheme.colorScheme.onSurface,
+    )
+    if (explanation != null) {
+        Text(
+            text = explanation,
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
+    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        options.forEach { (value, label) ->
+            val isSelected = value == current
+            TuneFlowActionSurface(
+                onClick = { if (!isSelected) onSelect(value) },
+                selected = isSelected,
+                shape = TuneFlowShapes.row,
+                contentPadding = PaddingValues(horizontal = 18.dp, vertical = 8.dp),
+                onFocusedChange = { if (it) onFocus() },
+                modifier =
+                    Modifier.semantics(mergeDescendants = true) {
+                        role = Role.RadioButton
+                        selected = isSelected
+                        contentDescription = "$title : $label"
+                    },
+            ) {
+                Text(
+                    text = if (isSelected) "✓ $label" else label,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurface,
+                )
+            }
+        }
+    }
+}

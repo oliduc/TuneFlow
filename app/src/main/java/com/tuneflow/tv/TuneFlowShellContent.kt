@@ -36,6 +36,7 @@ import com.tuneflow.feature.browse.ArtistDetailScreen
 import com.tuneflow.feature.browse.HomeCategoryScreen
 import com.tuneflow.feature.browse.PlaylistsScreen
 import com.tuneflow.feature.browse.SearchScreen
+import com.tuneflow.feature.browse.downloads.DownloadsScreen
 import com.tuneflow.feature.playback.NowPlayingScreen
 
 @Composable
@@ -215,6 +216,11 @@ internal fun ShellContent(
                         onPlayTracks = onPlayPlaylistTracks,
                         onShuffleTracks = onShufflePlaylistTracks,
                     )
+                }
+            }
+            ShellDestination.Downloads -> {
+                LibraryPage(selected = LibraryTab.Downloads, onSelect = onOpenLibrary) {
+                    DownloadsScreen(onPlayTracks = onPlayTracks)
                 }
             }
             ShellDestination.Radio -> {

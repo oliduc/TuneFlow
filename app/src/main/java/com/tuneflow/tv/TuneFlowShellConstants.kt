@@ -16,13 +16,14 @@ internal val NavSection.title: String
             NavSection.Radio -> "Radio"
         }
 
-/** The two views of the library. */
-internal enum class LibraryTab { Albums, Playlists }
+/** The views of the library; the downloads only exist on phones and tablets. */
+internal enum class LibraryTab { Albums, Playlists, Downloads }
 
 internal fun LibraryTab.toDestination(): ShellDestination =
     when (this) {
         LibraryTab.Albums -> ShellDestination.Albums
         LibraryTab.Playlists -> ShellDestination.Playlists
+        LibraryTab.Downloads -> ShellDestination.Downloads
     }
 
 internal const val EXIT_CONFIRM_TIMEOUT_MS = 2000L
@@ -33,6 +34,8 @@ internal sealed interface ShellDestination {
     data object Albums : ShellDestination
 
     data object Playlists : ShellDestination
+
+    data object Downloads : ShellDestination
 
     data object Search : ShellDestination
 

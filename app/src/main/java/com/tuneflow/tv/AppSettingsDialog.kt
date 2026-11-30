@@ -75,6 +75,7 @@ import com.tuneflow.core.design.focusOutline
 import com.tuneflow.core.design.tr
 import com.tuneflow.core.network.AppearanceMode
 import com.tuneflow.core.network.MotionPreference
+import com.tuneflow.feature.browse.downloads.Downloads
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -90,6 +91,7 @@ internal fun AppSettingsDialog(
     currentAppearance: AppearanceMode = AppearanceMode.Dark,
     onAppearanceSelected: ((AppearanceMode) -> Unit)? = null,
     onRefreshLibrary: (() -> Unit)? = null,
+    downloads: Downloads? = null,
 ) {
     var selectedThemeId by rememberSaveable { mutableStateOf(currentThemeId) }
     var selectedMotion by rememberSaveable { mutableStateOf(currentMotionPreference) }
@@ -244,6 +246,10 @@ internal fun AppSettingsDialog(
                     // A television keeps closing the application when leaving it.
                     if (LocalCompactScreen.current) {
                         BackgroundPlaybackSection(onFocus = { onPreviewTheme(selectedThemeId) })
+                    }
+
+                    if (downloads != null) {
+                        DownloadSettingsSection(downloads = downloads, onFocus = { onPreviewTheme(selectedThemeId) })
                     }
 
                     if (onRefreshLibrary != null) {

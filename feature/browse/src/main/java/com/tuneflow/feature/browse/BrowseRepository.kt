@@ -26,6 +26,7 @@ import com.tuneflow.core.network.toDetail
 import com.tuneflow.core.network.toFavoritesBundle
 import com.tuneflow.core.network.toSummary
 import com.tuneflow.core.network.toTrack
+import com.tuneflow.feature.browse.downloads.LocalCopy
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
@@ -40,6 +41,7 @@ class BrowseRepository(
     private val clientProvider: NavidromeClientProvider = DefaultNavidromeClientProvider,
     val favoriteStore: TrackFavoriteStore = TrackFavoriteStore(sessionProvider, clientProvider),
     cacheStorage: BrowseCacheStorage = NoOpBrowseCacheStorage,
+    private val localCopies: (SessionData, String) -> LocalCopy? = { _, _ -> null },
 ) {
     private companion object {
         const val MAX_YEAR = 9999
@@ -65,6 +67,7 @@ class BrowseRepository(
         sessionStore: SessionStore,
         favoriteStore: TrackFavoriteStore? = null,
         cacheStorage: BrowseCacheStorage = NoOpBrowseCacheStorage,
+        localCopies: (SessionData, String) -> LocalCopy? = { _, _ -> null },
     ) : this(
         sessionProvider = DataStoreSessionProvider(sessionStore),
         clientProvider = DefaultNavidromeClientProvider,
@@ -74,7 +77,11 @@ class BrowseRepository(
                 DefaultNavidromeClientProvider,
             ),
         cacheStorage = cacheStorage,
+        localCopies = localCopies,
     )
+
+    /** The downloaded copy of a track, which plays without the server. */
+    suspend fun localCopy(trackId: String): LocalCopy? = requireSession()?.let { localCopies(it, trackId) }
 
     suspend fun getAlbums(
         size: Int,

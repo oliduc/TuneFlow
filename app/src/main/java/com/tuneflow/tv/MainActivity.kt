@@ -58,6 +58,7 @@ import com.tuneflow.core.design.isTelevision
 import com.tuneflow.core.network.AccessibilityPreferencesStore
 import com.tuneflow.core.network.AppUpdateRepositoryFactory
 import com.tuneflow.core.network.AppearanceMode
+import com.tuneflow.core.network.COMPRESSED_DOWNLOAD_KBPS
 import com.tuneflow.core.network.DataStoreSessionProvider
 import com.tuneflow.core.network.FullScreenDelay
 import com.tuneflow.core.network.MotionPreference
@@ -80,6 +81,10 @@ import com.tuneflow.feature.auth.AuthRepository
 import com.tuneflow.feature.auth.LoginScreen
 import com.tuneflow.feature.browse.BrowseRepository
 import com.tuneflow.feature.browse.FileBrowseCacheStorage
+import com.tuneflow.feature.browse.downloads.DownloadContext
+import com.tuneflow.feature.browse.downloads.Downloads
+import com.tuneflow.feature.browse.downloads.LocalCopy
+import com.tuneflow.feature.browse.downloads.LocalDownloads
 import com.tuneflow.feature.playback.LocalFullScreenRequest
 import com.tuneflow.feature.playback.LyricsRepository
 import com.tuneflow.feature.video.VideoViewModel
@@ -129,11 +134,14 @@ class MainActivity : ComponentActivity() {
         val themePreferencesStore = ThemePreferencesStore(applicationContext, sessionStore)
         val authRepository = AuthRepository(sessionStore)
         val favoriteStore = TrackFavoriteStore(DataStoreSessionProvider(sessionStore))
+        // Downloading is for phones and tablets.
+        val downloads = if (isTelevision(resources.configuration)) null else Downloads.get(applicationContext)
         val browseRepository =
             BrowseRepository(
                 sessionStore = sessionStore,
                 favoriteStore = favoriteStore,
                 cacheStorage = FileBrowseCacheStorage(applicationContext),
+                localCopies = { session, trackId -> downloads?.localCopy(session, trackId) },
             )
         val lyricsRepository = LyricsRepository(sessionStore)
         val scrobbleReporter = NavidromeScrobbleReporter(sessionStore)
@@ -265,25 +273,32 @@ class MainActivity : ComponentActivity() {
                         )
                     }
                 } else {
-                    TuneFlowShell(
-                        browseRepository = browseRepository,
-                        favoriteStore = favoriteStore,
-                        playlistFavoriteStore = playlistFavoriteStore,
-                        playlistUsageStore = playlistUsageStore,
-                        playerManager = playerManager,
-                        sessionStore = sessionStore,
-                        playbackPreferencesStore = playbackPreferencesStore,
-                        searchHistoryStore = searchHistoryStore,
-                        lyricsRepository = lyricsRepository,
-                        scrobbleReporter = scrobbleReporter,
-                        videoOverlayHost = videoOverlayHost,
-                        userActivityEvents = userActivityEvents,
-                        screensaver = screensaver,
-                        onVideoMediaKeyHandlerChanged = { videoMediaKeyHandler = it },
-                        appVersionName = BuildConfig.VERSION_NAME,
-                        onOpenAbout = { showAboutDialog = true },
-                        onExitApp = ::closeAppToSystem,
-                    )
+                    val session = currentSession
+                    val downloadContext =
+                        remember(downloads, session) {
+                            if (downloads != null && session != null) DownloadContext(downloads, session) else null
+                        }
+                    CompositionLocalProvider(LocalDownloads provides downloadContext) {
+                        TuneFlowShell(
+                            browseRepository = browseRepository,
+                            favoriteStore = favoriteStore,
+                            playlistFavoriteStore = playlistFavoriteStore,
+                            playlistUsageStore = playlistUsageStore,
+                            playerManager = playerManager,
+                            sessionStore = sessionStore,
+                            playbackPreferencesStore = playbackPreferencesStore,
+                            searchHistoryStore = searchHistoryStore,
+                            lyricsRepository = lyricsRepository,
+                            scrobbleReporter = scrobbleReporter,
+                            videoOverlayHost = videoOverlayHost,
+                            userActivityEvents = userActivityEvents,
+                            screensaver = screensaver,
+                            onVideoMediaKeyHandlerChanged = { videoMediaKeyHandler = it },
+                            appVersionName = BuildConfig.VERSION_NAME,
+                            onOpenAbout = { showAboutDialog = true },
+                            onExitApp = ::closeAppToSystem,
+                        )
+                    }
                 }
 
                 if (showAboutDialog) {
@@ -332,6 +347,7 @@ class MainActivity : ComponentActivity() {
                             }
                         },
                         onOpenLog = { logText = diagnosticLog.read() },
+                        downloads = downloads,
                         onRefreshLibrary = { refreshLibrary(browseRepository) }.takeIf { authState.isLoggedIn },
                     )
                 }
@@ -694,14 +710,34 @@ internal fun com.tuneflow.core.network.TrackSummary.toQueueItem(
     )
 }
 
+/** Plays the downloaded file; the server stays there in case the file cannot be read. */
+internal fun QueueItem.withLocalCopy(
+    local: LocalCopy?,
+    streamOptions: TrackStreamOptions,
+): QueueItem {
+    if (local == null) return this
+    return copy(
+        streamUrl = Uri.fromFile(local.audio).toString(),
+        fallbackStreamUrl = streamOptions.fallbackMp3Url,
+        streamFormatLabel = if (local.compressed) "MP3" else directStreamFormatLabel,
+        streamBitrateLabel = if (local.compressed) "$COMPRESSED_DOWNLOAD_KBPS" else "Original",
+        streamMimeType = if (local.compressed) MPEG_AUDIO_MIME_TYPE else directStreamMimeType,
+        artUrl = local.cover?.let { Uri.fromFile(it).toString() } ?: artUrl,
+    )
+}
+
+private val QueueItem.playsLocalFile: Boolean
+    get() = streamUrl.startsWith("file:")
+
 /** The format actually played, which differs from the preference for an MP3 track or after a fallback. */
 internal fun streamModeLabel(
     item: QueueItem?,
     preferDirectWithFallback: Boolean,
 ): String = item?.streamFormatLabel ?: if (preferDirectWithFallback) "FLAC" else "MP3"
 
-/** An MP3 original has no other format to offer: the button then leaves the preference alone. */
-internal fun canChangeStreamFormat(item: QueueItem?): Boolean = item?.isLive != true && item?.directStreamFormatLabel != "MP3"
+/** Neither an MP3 original nor a downloaded file has another format to offer: the preference is left alone. */
+internal fun canChangeStreamFormat(item: QueueItem?): Boolean =
+    item?.isLive != true && item?.playsLocalFile != true && item?.directStreamFormatLabel != "MP3"
 
 private fun com.tuneflow.core.network.TrackSummary.directStreamMimeType(): String? {
     val normalizedContentType = contentType?.trim()?.lowercase(Locale.ROOT)
@@ -734,10 +770,9 @@ private suspend fun buildQueueItems(
     preferDirectWithFallback: Boolean,
 ): List<QueueItem> {
     return tracks.map { track ->
-        track.toQueueItem(
-            streamOptions = browseRepository.streamOptions(track.id),
-            preferDirectWithFallback = preferDirectWithFallback,
-        )
+        val options = browseRepository.streamOptions(track.id)
+        track.toQueueItem(streamOptions = options, preferDirectWithFallback = preferDirectWithFallback)
+            .withLocalCopy(browseRepository.localCopy(track.id), options)
     }
 }
 
@@ -756,6 +791,7 @@ private suspend fun cyclePlaybackStreamMode(
 
     val updatedItems =
         queue.items.map { item ->
+            if (item.playsLocalFile) return@map item
             val streamOptions = browseRepository.streamOptions(item.id)
             item.copy(
                 streamUrl = if (nextPreferDirectWithFallback) streamOptions.directUrl else streamOptions.fallbackMp3Url,

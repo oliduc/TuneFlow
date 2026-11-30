@@ -30,6 +30,7 @@ internal data class TuneFlowShellState(
                     -> NavSection.Home
                     ShellDestination.Albums,
                     ShellDestination.Playlists,
+                    ShellDestination.Downloads,
                     -> NavSection.Library
                     ShellDestination.Search -> NavSection.Search
                     ShellDestination.Radio -> NavSection.Radio
@@ -88,6 +89,7 @@ internal data class ShellStackEntry(
                 ShellDestination.Home -> "home"
                 ShellDestination.Albums -> "albums"
                 ShellDestination.Playlists -> "playlists"
+                ShellDestination.Downloads -> "downloads"
                 ShellDestination.Search -> "search"
                 ShellDestination.Radio -> "radio"
                 is ShellDestination.HomeCategory -> "homeCategory:${destination.category.name}"
@@ -108,6 +110,7 @@ internal data class ShellStackEntry(
                     destinationValue == "home" -> ShellDestination.Home
                     destinationValue == "albums" -> ShellDestination.Albums
                     destinationValue == "playlists" -> ShellDestination.Playlists
+                    destinationValue == "downloads" -> ShellDestination.Downloads
                     destinationValue == "search" -> ShellDestination.Search
                     destinationValue == "radio" -> ShellDestination.Radio
                     destinationValue == "nowPlaying" -> ShellDestination.NowPlaying

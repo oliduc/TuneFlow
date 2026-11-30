@@ -21,8 +21,9 @@ import androidx.compose.ui.unit.dp
 import com.tuneflow.core.design.TuneFlowActionSurface
 import com.tuneflow.core.design.compactOr
 import com.tuneflow.core.design.tr
+import com.tuneflow.feature.browse.downloads.LocalDownloads
 
-/** A page of the library: the choice between its two views, above the view shown. */
+/** A page of the library: the choice between its views, above the view shown. */
 @Composable
 internal fun LibraryPage(
     selected: LibraryTab,
@@ -34,8 +35,16 @@ internal fun LibraryPage(
         verticalArrangement = Arrangement.spacedBy(compactOr(6.dp, 10.dp)),
     ) {
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            LibraryTab.entries.forEach { tab ->
-                val label = tr(if (tab == LibraryTab.Albums) "Albums" else "Playlists")
+            val canDownload = LocalDownloads.current != null
+            LibraryTab.entries.filter { canDownload || it != LibraryTab.Downloads }.forEach { tab ->
+                val label =
+                    tr(
+                        when (tab) {
+                            LibraryTab.Albums -> "Albums"
+                            LibraryTab.Playlists -> "Playlists"
+                            LibraryTab.Downloads -> "Downloads"
+                        },
+                    )
                 val isSelected = tab == selected
                 TuneFlowActionSurface(
                     onClick = { if (!isSelected) onSelect(tab) },
@@ -47,7 +56,7 @@ internal fun LibraryPage(
                                 tr("{0} view. ", label) + if (isSelected) tr("Selected.") else ""
                         },
                     selected = isSelected,
-                    contentPadding = PaddingValues(horizontal = 22.dp, vertical = compactOr(8.dp, 10.dp)),
+                    contentPadding = PaddingValues(horizontal = compactOr(14.dp, 22.dp), vertical = compactOr(8.dp, 10.dp)),
                 ) {
                     Text(
                         text = label,

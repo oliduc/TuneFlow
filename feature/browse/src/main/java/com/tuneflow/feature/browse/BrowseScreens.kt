@@ -118,6 +118,8 @@ import com.tuneflow.core.network.PlaylistSummary
 import com.tuneflow.core.network.TrackFavoriteState
 import com.tuneflow.core.network.TrackFavoriteStore
 import com.tuneflow.core.network.TrackSummary
+import com.tuneflow.feature.browse.downloads.AlbumDownloadButton
+import com.tuneflow.feature.browse.downloads.TrackDownloadButton
 import kotlinx.coroutines.launch
 
 @Composable
@@ -360,6 +362,7 @@ fun AlbumDetailScreen(
                     ) {
                         BrowseShuffleIcon()
                     }
+                    AlbumDownloadButton(album.tracks)
                 }
                 LazyColumn(
                     modifier = Modifier.weight(1f).fillMaxWidth(),
@@ -369,6 +372,8 @@ fun AlbumDetailScreen(
                     itemsIndexed(album.tracks, key = { _, track -> track.id }) { index, track ->
                         PremiumListRow(
                             trackId = track.id,
+                            downloadable = track,
+                            downloadOrder = index,
                             title = track.title,
                             subtitle = track.artist,
                             trailing = formatTrackDuration(track.durationSec),
@@ -685,6 +690,8 @@ private fun ArtistTracks(
             itemsIndexed(tracks, key = { _, track -> track.id }) { index, track ->
                 PremiumListRow(
                     trackId = track.id,
+                    downloadable = track,
+                    downloadOrder = index,
                     title = track.title,
                     subtitle = track.album,
                     trailing = formatTrackDuration(track.durationSec),
@@ -1069,6 +1076,8 @@ fun PlaylistsScreen(
                     itemsIndexed(visibleTracks, key = { index, track -> "$index:${track.id}" }) { index, track ->
                         PremiumListRow(
                             trackId = track.id,
+                            downloadable = track,
+                            downloadOrder = index,
                             title = track.title,
                             subtitle = track.artist,
                             trailing = formatTrackDuration(track.durationSec),
@@ -1306,6 +1315,8 @@ fun SearchScreen(
                 itemsIndexed(state.result.tracks, key = { _, track -> track.id }) { index, track ->
                     PremiumListRow(
                         trackId = track.id,
+                        downloadable = track,
+                        downloadOrder = index,
                         title = track.title,
                         subtitle = "${track.artist} • ${track.album}",
                         trailing = formatTrackDuration(track.durationSec),
@@ -1573,6 +1584,8 @@ private fun FavoritesCategoryResults(
                 val favoriteState = favoriteStates[track.id] ?: TrackFavoriteState(isFavorite = false)
                 PremiumListRow(
                     trackId = track.id,
+                    downloadable = track,
+                    downloadOrder = index,
                     title = track.title,
                     subtitle = "${track.artist} • ${track.album}",
                     trailing = formatTrackDuration(track.durationSec),
@@ -2412,6 +2425,9 @@ private fun PremiumListRow(
     showDivider: Boolean,
     rowFocusRequester: FocusRequester? = null,
     modifier: Modifier = Modifier,
+    /** Given where the track can be downloaded from its row. */
+    downloadable: TrackSummary? = null,
+    downloadOrder: Int = 0,
 ) {
     val rowBodyFocusRequester = remember(trackId) { FocusRequester() }
     val favoriteFocusRequester = remember(trackId) { FocusRequester() }
@@ -2487,6 +2503,9 @@ private fun PremiumListRow(
                     )
                 }
             }
+        }
+        if (downloadable != null) {
+            TrackDownloadButton(track = downloadable, order = downloadOrder)
         }
         TrackFavoriteButton(
             isFavorite = favoriteState.isFavorite,
