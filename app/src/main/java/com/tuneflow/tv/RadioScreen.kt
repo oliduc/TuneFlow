@@ -22,6 +22,7 @@ import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.itemsIndexed
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -51,7 +52,6 @@ import com.tuneflow.core.design.Translations
 import com.tuneflow.core.design.TuneFlowActionSurface
 import com.tuneflow.core.design.TuneFlowArtwork
 import com.tuneflow.core.design.TuneFlowFocusableCard
-import com.tuneflow.core.design.TuneFlowShapes
 import com.tuneflow.core.design.compactOr
 import com.tuneflow.core.design.tr
 import com.tuneflow.core.design.trCount
@@ -212,24 +212,26 @@ private fun RadioWelcome(
     }
 }
 
+/** Corners as round as those of the icons of a phone. */
+private val RadioLogoShape = RoundedCornerShape(percent = 24)
+
 @Composable
 internal fun RadioLogo(
     name: String,
     logoUrl: String?,
-    width: Dp,
-    height: Dp,
+    side: Dp,
     modifier: Modifier = Modifier,
 ) {
-    Box(modifier = modifier.size(width, height).clip(TuneFlowShapes.artwork)) {
+    // A square tile, so that the rounded corners cut the picture itself and not the room beside it.
+    Box(modifier = modifier.size(side).clip(RadioLogoShape)) {
         TuneFlowArtwork(
             model = logoUrl,
             contentDescription = null,
-            width = width,
-            height = height,
+            width = side,
             modifier = Modifier.fillMaxSize(),
             contentScale = ContentScale.Fit,
             placeholderText = name,
-            fullPlaceholderText = width > 80.dp,
+            fullPlaceholderText = side >= 72.dp,
         )
     }
 }
@@ -241,7 +243,7 @@ private fun RadioGrid(
     onListen: (Int) -> Unit,
 ) {
     val cell = compactOr(136.dp, 168.dp)
-    val logoHeight = compactOr(72.dp, 96.dp)
+    val logoSide = compactOr(72.dp, 96.dp)
     LazyVerticalGrid(
         columns = GridCells.Adaptive(minSize = cell),
         horizontalArrangement = Arrangement.spacedBy(10.dp),
@@ -261,7 +263,7 @@ private fun RadioGrid(
                     },
             ) {
                 Column(modifier = Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    RadioLogo(station.name, station.logoUrl, cell - 16.dp, logoHeight, Modifier.align(Alignment.CenterHorizontally))
+                    RadioLogo(station.name, station.logoUrl, logoSide, Modifier.align(Alignment.CenterHorizontally))
                     Text(
                         text = station.name,
                         style = MaterialTheme.typography.titleSmall,
@@ -294,7 +296,7 @@ private fun RadioRowText(
         horizontalArrangement = Arrangement.spacedBy(10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        RadioLogo(station.name, station.logoUrl, 48.dp, 48.dp)
+        RadioLogo(station.name, station.logoUrl, 48.dp)
         Column(modifier = Modifier.weight(1f)) {
             Text(
                 text = station.name,

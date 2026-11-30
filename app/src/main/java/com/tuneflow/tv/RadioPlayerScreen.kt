@@ -87,7 +87,7 @@ internal fun RadioPlayerScreen(
 
     val logo: @Composable () -> Unit = {
         val side = compactOr(200.dp, 280.dp)
-        RadioLogo(station.name, station.logoUrl, side, side)
+        RadioLogo(station.name, station.logoUrl, side)
     }
     val details: @Composable () -> Unit = {
         Column(
