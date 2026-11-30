@@ -555,20 +555,34 @@ private fun ArtistShuffleRow(
     failed: Boolean,
     onShuffle: () -> Unit,
 ) {
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        val label = if (isCollecting) tr("Loading…") else tr("Shuffle")
-        BrowseActionButton(onClick = onShuffle, contentDescription = label) {
+    val label = if (isCollecting) tr("Loading…") else tr("Shuffle")
+    val button: @Composable (Modifier) -> Unit = { modifier ->
+        BrowseActionButton(onClick = onShuffle, modifier = modifier, contentDescription = label) {
             LabeledIcon(label = label) { BrowseShuffleIcon() }
         }
+    }
+    val failure: @Composable () -> Unit = {
         if (failed) {
             Text(
                 text = tr("Could not load all of this artist's songs."),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.error,
             )
+        }
+    }
+    if (LocalCompactScreen.current) {
+        // On a phone, the button is as large as the card of the artist above it.
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            button(Modifier.fillMaxWidth().height(ARTIST_CARD_HEIGHT))
+            failure()
+        }
+    } else {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            button(Modifier)
+            failure()
         }
     }
 }
@@ -706,6 +720,9 @@ private fun ArtistTracks(
         }
     }
 }
+
+/** The picture of the artist and the space around it. */
+private val ARTIST_CARD_HEIGHT = 100.dp
 
 @Composable
 private fun ArtistCompactHeader(

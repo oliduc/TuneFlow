@@ -26,7 +26,8 @@ class RadioLogoPickerTest {
                 override fun dispatch(request: RecordedRequest): MockResponse =
                     when (request.path) {
                         "/small.ico" -> MockResponse().setBody("16")
-                        "/sharp.png", "/touch.png" -> MockResponse().setBody("180")
+                        "/medium.png" -> MockResponse().setBody("128")
+                        "/sharp.png", "/touch.png" -> MockResponse().setBody("512")
                         "/" -> MockResponse().setBody("""<link rel="apple-touch-icon" href="/touch.png">""")
                         else -> MockResponse().setResponseCode(404)
                     }
@@ -51,6 +52,13 @@ class RadioLogoPickerTest {
         val picked = picker.pick(null, listOf(address("/small.ico")), listOf(address("/")))
 
         assertEquals(address("/touch.png"), picked)
+    }
+
+    @Test
+    fun keepsTheLargestPictureWhenNoneIsSharp() {
+        val picked = picker.pick(address("/small.ico"), listOf(address("/medium.png")), emptyList())
+
+        assertEquals(address("/medium.png"), picked)
     }
 
     @Test

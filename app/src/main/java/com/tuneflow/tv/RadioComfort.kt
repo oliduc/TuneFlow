@@ -145,7 +145,11 @@ internal fun RadioOnAir(
         val links = if (LocalCompactScreen.current) songSearchLinks(onAir) else emptyList()
         if (links.isNotEmpty()) {
             val uriHandler = LocalUriHandler.current
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally)) {
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
+                // Rows that wrap must not touch.
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
                 links.forEach { (name, address) ->
                     RadioButtonLabel(label = name, onClick = { runCatching { uriHandler.openUri(address) } })
                 }
@@ -168,7 +172,11 @@ internal fun RadioComfortSettings(comfort: RadioComfort) {
             style = MaterialTheme.typography.labelLarge,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally)) {
+        FlowRow(
+            horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
+            // Rows that wrap must not touch.
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
             SLEEP_MINUTES.forEach { minutes ->
                 RadioButtonLabel(label = tr("{0} min", minutes), onClick = { comfort.setSleepMinutes(minutes) })
             }
@@ -181,7 +189,11 @@ internal fun RadioComfortSettings(comfort: RadioComfort) {
             style = MaterialTheme.typography.labelLarge,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally)) {
+        FlowRow(
+            horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
+            // Rows that wrap must not touch.
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
             PREBUFFER_SECONDS.forEach { seconds ->
                 RadioButtonLabel(
                     label = tr("{0} s", seconds),
@@ -195,7 +207,11 @@ internal fun RadioComfortSettings(comfort: RadioComfort) {
             style = MaterialTheme.typography.labelLarge,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally)) {
+        FlowRow(
+            horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
+            // Rows that wrap must not touch.
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
             VOLUME_PERCENTS.forEach { percent ->
                 RadioButtonLabel(
                     label = tr("{0} %", percent),

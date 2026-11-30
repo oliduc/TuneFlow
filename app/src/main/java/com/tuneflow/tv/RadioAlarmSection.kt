@@ -94,7 +94,11 @@ internal fun RadioAlarmSection(station: RadioStation?) {
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = TextAlign.Center,
         )
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally)) {
+        FlowRow(
+            horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
+            // Rows that wrap must not touch.
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
             if (set == null && station != null) {
                 RadioButtonLabel(
                     label = tr("Wake me with this radio"),

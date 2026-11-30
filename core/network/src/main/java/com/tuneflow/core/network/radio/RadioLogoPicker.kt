@@ -11,10 +11,10 @@ import java.util.concurrent.TimeUnit
  * The way pictures are chosen. A station whose picture was chosen an older way is looked at again, so
  * raise it when the way gets better.
  */
-const val RADIO_LOGO_VERSION = 1
+const val RADIO_LOGO_VERSION = 2
 
-private const val SHORT_SIDE = 96
-private const val LONG_SIDE = 128
+/** The side from which a picture stays sharp when a station is shown large on a phone. */
+private const val SHARP_SIDE = 256
 private const val MAX_RATIO = 4
 private const val DIRECTORY_TRIED = 8
 private const val SITES_TRIED = 2
@@ -35,7 +35,7 @@ internal data class PictureSize(
 
     /** Large enough to stay sharp, and not a banner. */
     val isGood: Boolean
-        get() = short >= SHORT_SIDE && long >= LONG_SIDE && long <= short * MAX_RATIO
+        get() = short >= SHARP_SIDE && long <= short * MAX_RATIO
 
     val score: Int
         get() = if (long <= short * MAX_RATIO) short else short / MAX_RATIO
