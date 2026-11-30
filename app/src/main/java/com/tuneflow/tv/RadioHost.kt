@@ -9,6 +9,7 @@ private const val HLS_MIME_TYPE = "application/x-mpegURL"
 /** What the radio screens need from the application: their data, and a way to play. */
 internal class RadioHost(
     val viewModel: RadioViewModel,
+    val comfort: RadioComfort? = null,
     val play: (List<QueueItem>, Int) -> Unit,
 ) {
     /** Plays a station; the previous and next buttons then go through the list it was chosen from. */

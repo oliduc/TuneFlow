@@ -2,15 +2,18 @@ package com.tuneflow.core.player
 
 import android.content.Context
 import android.net.Uri
+import android.os.SystemClock
 import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
+import androidx.media3.common.Metadata
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.DefaultRenderersFactory
 import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.extractor.metadata.icy.IcyInfo
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -26,7 +29,7 @@ import kotlinx.coroutines.launch
 
 private const val POSITION_SAVE_INTERVAL_MS = 10_000L
 
-@Suppress("TooManyFunctions")
+@Suppress("TooManyFunctions", "LargeClass")
 class TvPlayerManager(
     context: Context,
     private val queueStore: QueueStore,
@@ -46,7 +49,18 @@ class TvPlayerManager(
             scope = scope,
             shouldReconnect = { isLive() && player.playWhenReady && !player.isPlaying },
             reconnect = ::rejoinLive,
+            stallTimeoutMs = { LIVE_STALL_TIMEOUT_MS + _prebufferSeconds.value * 1_000L },
         )
+    private val radioPreferences = appContext.getSharedPreferences(RADIO_PREFERENCES, Context.MODE_PRIVATE)
+    private val _prebufferSeconds = MutableStateFlow(radioPreferences.getInt(PREBUFFER_KEY, 0))
+
+    /** The sound of a radio held in advance before it starts. */
+    val prebufferSeconds: StateFlow<Int> = _prebufferSeconds.asStateFlow()
+
+    private val _streamTitle = MutableStateFlow<String?>(null)
+
+    /** What a radio announces inside its stream, usually the song on the air. */
+    val streamTitle: StateFlow<String?> = _streamTitle.asStateFlow()
 
     private val _queue = MutableStateFlow(PlaybackQueue())
     override val queue: StateFlow<PlaybackQueue> = _queue.asStateFlow()
@@ -63,6 +77,10 @@ class TvPlayerManager(
     private val _keepsPlayingInBackground = MutableStateFlow(false)
     val keepsPlayingInBackground: StateFlow<Boolean> = _keepsPlayingInBackground.asStateFlow()
 
+    /** Whether a radio is playing, for the playback thread. */
+    @Volatile
+    private var isLiveForLoading = false
+
     @androidx.annotation.OptIn(markerClass = [UnstableApi::class])
     val player: ExoPlayer =
         ExoPlayer.Builder(
@@ -72,6 +90,9 @@ class TvPlayerManager(
                 .setEnableDecoderFallback(true),
         )
             .setHandleAudioBecomingNoisy(true)
+            .setLoadControl(
+                LiveStartLoadControl { if (isLiveForLoading) _prebufferSeconds.value * 1_000_000L else 0L },
+            )
             .build().also { exo ->
                 exo.setAudioAttributes(
                     AudioAttributes.Builder()
@@ -83,6 +104,12 @@ class TvPlayerManager(
                 exo.playWhenReady = true
                 exo.addListener(
                     object : Player.Listener {
+                        override fun onMetadata(metadata: Metadata) {
+                            val announced =
+                                (0 until metadata.length()).firstNotNullOfOrNull { (metadata.get(it) as? IcyInfo)?.title }
+                            if (announced != null && isLive()) _streamTitle.value = announced.trim().ifEmpty { null }
+                        }
+
                         override fun onIsPlayingChanged(isPlaying: Boolean) {
                             _isPlaying.value = isPlaying
                             if (isPlaying) startPositionSaving() else savePositionAndStop()
@@ -152,6 +179,7 @@ class TvPlayerManager(
                             reason: Int,
                         ) {
                             lastError = null
+                            _streamTitle.value = null
                             if (reason.isNaturalTransition()) {
                                 endCurrentListen()
                             }
@@ -204,6 +232,14 @@ class TvPlayerManager(
                 // The initial PlaybackStatus() default value is already correct.
             }
 
+    val sleepTimer =
+        SleepTimer(
+            scope = scope,
+            nowMs = SystemClock::elapsedRealtime,
+            setVolume = { player.volume = it },
+            stop = { player.pause() },
+        )
+
     /** Brings back the saved queue, paused where it was left. */
     suspend fun restore() {
         val saved = queueStore.queueFlow.first() ?: return
@@ -212,6 +248,7 @@ class TvPlayerManager(
 
         expectedToPlay = false
         _queue.value = saved
+        isLiveForLoading = saved.currentItem?.isLive == true
         _playbackMode.value = saved.playbackMode
         player.playWhenReady = false
         val live = saved.currentItem?.isLive == true
@@ -234,6 +271,8 @@ class TvPlayerManager(
         listenSessionTracker.reset()
         val queue = PlaybackQueue().replace(items, startIndex, sourcePlaylistId, sourcePlaylistName)
         _queue.value = queue
+        isLiveForLoading = queue.currentItem?.isLive == true
+        _streamTitle.value = null
         lastError = null
         expectedToPlay = playWhenReady
         resetLive()
@@ -338,6 +377,9 @@ class TvPlayerManager(
         player.stop()
         player.clearMediaItems()
         _queue.value = PlaybackQueue()
+        isLiveForLoading = false
+        _streamTitle.value = null
+        sleepTimer.set(null)
         _isPlaying.value = false
         _playbackStatus.value = PlaybackStatus()
         _playbackMode.value = PlaybackMode.Default
@@ -430,7 +472,13 @@ class TvPlayerManager(
         _keepsPlayingInBackground.value = enabled
     }
 
+    fun setPrebufferSeconds(seconds: Int) {
+        _prebufferSeconds.value = seconds
+        radioPreferences.edit().putInt(PREBUFFER_KEY, seconds).apply()
+    }
+
     fun release() {
+        sleepTimer.set(null)
         listenSessionTracker.reset()
         cancelFallbackMonitor()
         positionSaveJob?.cancel()
@@ -606,6 +654,9 @@ class TvPlayerManager(
         }
     }
 }
+
+private const val RADIO_PREFERENCES = "tuneflow_radio"
+private const val PREBUFFER_KEY = "prebuffer_seconds"
 
 internal fun QueueItem.toMediaItem(): MediaItem {
     val builder =

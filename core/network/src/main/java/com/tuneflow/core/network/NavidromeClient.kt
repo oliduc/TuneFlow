@@ -299,6 +299,27 @@ open class NavidromeClient(private val session: SessionData) {
         }
     }
 
+    /** The radio stations the owner of the server listed on it. */
+    open suspend fun getInternetRadios(): NetworkResult<List<InternetRadioDto>> {
+        return safeCall {
+            val response =
+                api.getInternetRadioStations(
+                    username = session.username,
+                    token = session.token,
+                    salt = session.salt,
+                ).response
+
+            if (response.status != "ok") {
+                NetworkResult.Error(
+                    message = response.error?.message ?: "Failed to load the radios.",
+                    code = response.error?.code,
+                )
+            } else {
+                NetworkResult.Success(response.internetRadioStations?.internetRadioStation.orEmpty())
+            }
+        }
+    }
+
     open suspend fun scrobble(
         trackId: String,
         startedAtEpochMs: Long,

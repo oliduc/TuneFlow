@@ -51,6 +51,8 @@ internal data class RadioUiState(
     /** How many stations the last addition or import brought. */
     val addedCount: Int? = null,
     val importFailed: Boolean = false,
+    /** Why the last import from the server brought nothing. */
+    val serverNotice: String? = null,
 )
 
 internal class RadioViewModel(
@@ -59,7 +61,10 @@ internal class RadioViewModel(
     private val readAddress: suspend (String, String) -> List<RadioStation> = RadioAddressReader()::read,
     countryCode: String = "",
     private val scopeOverride: CoroutineScope? = null,
+    /** The stations listed on the music server; throws [IOException] when it does not answer. */
+    private val serverStations: (suspend () -> List<RadioStation>)? = null,
 ) : ViewModel() {
+    val hasServer: Boolean get() = serverStations != null
     private val _uiState = MutableStateFlow(RadioUiState(search = RadioSearch(countryCode = countryCode)))
     val uiState: StateFlow<RadioUiState> = _uiState.asStateFlow()
     private val scope get() = scopeOverride ?: viewModelScope
@@ -82,12 +87,16 @@ internal class RadioViewModel(
     }
 
     fun selectTab(tab: RadioTab) {
-        _uiState.update { it.copy(tab = tab, organising = false, addedCount = null, importFailed = false) }
+        _uiState.update {
+            it.copy(tab = tab, organising = false, addedCount = null, importFailed = false, serverNotice = null)
+        }
         if (tab == RadioTab.Explore && !searched) search(_uiState.value.search)
     }
 
     fun setOrganising(organising: Boolean) {
-        _uiState.update { it.copy(organising = organising, addedCount = null, importFailed = false) }
+        _uiState.update {
+            it.copy(organising = organising, addedCount = null, importFailed = false, serverNotice = null)
+        }
     }
 
     fun search(search: RadioSearch) {
@@ -199,6 +208,24 @@ internal class RadioViewModel(
         scope.launch {
             val added = addAll(stations)
             _uiState.update { it.copy(addedCount = added, importFailed = false) }
+        }
+    }
+
+    fun importFromServer() {
+        val read = serverStations ?: return
+        _uiState.update { it.copy(addedCount = null, importFailed = false, serverNotice = null) }
+        scope.launch {
+            try {
+                val stations = read()
+                if (stations.isEmpty()) {
+                    _uiState.update { it.copy(serverNotice = "The server lists no radio.") }
+                } else {
+                    val added = addAll(stations)
+                    _uiState.update { it.copy(addedCount = added) }
+                }
+            } catch (_: IOException) {
+                _uiState.update { it.copy(serverNotice = "The server did not answer.") }
+            }
         }
     }
 

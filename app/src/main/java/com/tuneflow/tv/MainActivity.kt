@@ -164,6 +164,9 @@ class MainActivity : ComponentActivity() {
                 .collect(diagnosticLog::add)
         }
         playerManager = PlayerGraph.get(applicationContext)
+        lifecycleScope.launch {
+            radioJournal(playerManager.queue, playerManager.playbackStatus).collect(diagnosticLog::add)
+        }
         playerManager.setScrobbleReporter(scrobbleReporter)
         playbackServiceIntent = Intent(this, TuneFlowPlaybackService::class.java)
         startService(playbackServiceIntent)
@@ -934,10 +937,14 @@ private fun TuneFlowShell(
                 ),
         )
     val radioContext = androidx.compose.ui.platform.LocalContext.current
-    val radioViewModel: RadioViewModel = viewModel(factory = radioViewModelFactory(radioContext, appVersionName))
+    val radioViewModel: RadioViewModel = viewModel(factory = radioViewModelFactory(radioContext, appVersionName, sessionStore))
     val radioHost =
         remember(radioViewModel, videoViewModel) {
-            RadioHost(radioViewModel) { items, index -> videoViewModel.playQueue(items = items, startIndex = index) }
+            RadioHost(
+                viewModel = radioViewModel,
+                play = { items, index -> videoViewModel.playQueue(items = items, startIndex = index) },
+                comfort = radioComfort(playerManager),
+            )
         }
     val playbackState by playbackViewModel.uiState.collectAsStateWithLifecycle()
     val lyricsState by playbackViewModel.lyricsState.collectAsStateWithLifecycle()

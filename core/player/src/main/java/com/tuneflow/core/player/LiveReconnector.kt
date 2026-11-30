@@ -21,6 +21,8 @@ internal class LiveReconnector(
     private val scope: CoroutineScope,
     private val shouldReconnect: () -> Boolean,
     private val reconnect: () -> Unit,
+    /** The time a radio is given to load, which grows with the sound wanted in advance. */
+    private val stallTimeoutMs: () -> Long = { LIVE_STALL_TIMEOUT_MS },
 ) {
     private var job: Job? = null
     private var attempt = 0
@@ -29,7 +31,7 @@ internal class LiveReconnector(
 
     fun onLoading() {
         // A retry already planned after a failure comes sooner.
-        if (job?.isActive != true) schedule(LIVE_STALL_TIMEOUT_MS)
+        if (job?.isActive != true) schedule(stallTimeoutMs())
     }
 
     fun onPlaying() {

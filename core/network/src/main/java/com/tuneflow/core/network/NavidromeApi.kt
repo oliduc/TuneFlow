@@ -237,7 +237,33 @@ data class LegacyLyricsDto(
     val value: String? = null,
 )
 
+data class InternetRadioDto(
+    val name: String? = null,
+    val streamUrl: String? = null,
+    val homePageUrl: String? = null,
+)
+
+data class InternetRadiosDto(
+    val internetRadioStation: List<InternetRadioDto>? = null,
+)
+
+data class InternetRadiosResponse(
+    val status: String,
+    val error: SubsonicError? = null,
+    val internetRadioStations: InternetRadiosDto? = null,
+)
+
 interface NavidromeApi {
+    @GET("rest/getInternetRadioStations.view")
+    suspend fun getInternetRadioStations(
+        @Query("u") username: String,
+        @Query("t") token: String,
+        @Query("s") salt: String,
+        @Query("v") version: String = API_VERSION,
+        @Query("c") client: String = CLIENT_NAME,
+        @Query("f") format: String = FORMAT,
+    ): SubsonicEnvelope<InternetRadiosResponse>
+
     @GET("rest/ping.view")
     suspend fun ping(
         @Query("u") username: String,

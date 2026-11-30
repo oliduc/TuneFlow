@@ -1,0 +1,107 @@
+package com.tuneflow.core.network.radio
+
+import com.google.gson.JsonElement
+import com.google.gson.JsonObject
+import com.google.gson.JsonParseException
+import com.google.gson.JsonParser
+import com.tuneflow.core.network.NetworkFactory
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import okhttp3.OkHttpClient
+import okhttp3.Request
+import java.io.IOException
+
+/** What a station has on the air: a song, with its artist, or only the name of a show. */
+data class NowOnAir(
+    val song: String? = null,
+    val artist: String? = null,
+    val show: String? = null,
+)
+
+/** What the stream itself announces, usually "Artist - Title". */
+fun nowOnAirFromStreamTitle(text: String): NowOnAir? {
+    val title = text.trim().takeIf { announced -> announced.any(Char::isLetterOrDigit) } ?: return null
+    val artist = title.substringBefore(" - ", "").trim()
+    val song = title.substringAfter(" - ", "").trim()
+    return if (artist.isEmpty() || song.isEmpty()) NowOnAir(show = title) else NowOnAir(song = song, artist = artist)
+}
+
+private val RADIO_FRANCE_STREAM =
+    Regex(
+        """(?:radiofrance|fipradio)\.fr/(?:[^?]*/)?""" +
+            """(franceinter|franceinfo|francemusique|franceculture|mouv|fip)[-_](?:midfi|lofi|hifi)""",
+    )
+private val RADIO_FRANCE_NUMBERS =
+    mapOf("franceinter" to 1, "franceinfo" to 2, "francemusique" to 4, "franceculture" to 5, "mouv" to 6, "fip" to 7)
+
+/** The number Radio France gives to the station of a stream, for its main stations. */
+fun radioFranceNumber(streamUrl: String): Int? = RADIO_FRANCE_STREAM.find(streamUrl)?.let { RADIO_FRANCE_NUMBERS[it.groupValues[1]] }
+
+/** The programme Radio France publishes for its stations. */
+class RadioFranceProgramme internal constructor(
+    private val client: OkHttpClient,
+) {
+    constructor() : this(NetworkFactory.sharedHttpClient())
+
+    /** What the station has on the air now; null when it cannot be told. */
+    suspend fun onAir(number: Int): NowOnAir? =
+        withContext(Dispatchers.IO) {
+            try {
+                val request = Request.Builder().url("https://api.radiofrance.fr/livemeta/pull/$number").build()
+                client.newCall(request).execute().use { response ->
+                    val body = response.body()?.string()
+                    if (response.isSuccessful && body != null) {
+                        parseLiveMeta(body, System.currentTimeMillis() / 1_000)
+                    } else {
+                        null
+                    }
+                }
+            } catch (_: IOException) {
+                null
+            }
+        }
+}
+
+/** Reads the steps going on at [nowSeconds]: from the show down to the song it is playing. */
+internal fun parseLiveMeta(
+    json: String,
+    nowSeconds: Long,
+): NowOnAir? {
+    val current =
+        try {
+            val steps = (JsonParser.parseString(json) as? JsonObject)?.get("steps") as? JsonObject
+            steps?.entrySet().orEmpty()
+                .mapNotNull { it.value as? JsonObject }
+                .filter { (it.number("start") ?: Long.MAX_VALUE) <= nowSeconds && nowSeconds < (it.number("end") ?: 0L) }
+                .sortedBy { it.number("depth") ?: 0L }
+        } catch (_: JsonParseException) {
+            emptyList()
+        }
+    val top = current.firstOrNull() ?: return null
+    val song = current.lastOrNull { it.text("embedType") == "song" }
+    return if (song != null) {
+        NowOnAir(
+            song = song.text("title"),
+            artist = song.text("authors"),
+            show = top.takeIf { it !== song }?.text("titleConcept"),
+        )
+    } else {
+        val deepest = current.last()
+        val show = listOfNotNull(deepest.text("titleConcept"), deepest.text("title")).distinct().joinToString(" · ")
+        NowOnAir(show = show).takeIf { show.isNotEmpty() }
+    }
+}
+
+private fun JsonElement.primitiveText(): String? = takeIf { it.isJsonPrimitive }?.asString?.trim()?.takeIf(String::isNotEmpty)
+
+/** A text, or the texts of a list put together. */
+private fun JsonObject.text(name: String): String? {
+    val value = get(name) ?: return null
+    return if (value.isJsonArray) {
+        value.asJsonArray.mapNotNull { it.primitiveText() }.joinToString(", ").takeIf(String::isNotEmpty)
+    } else {
+        value.primitiveText()
+    }
+}
+
+private fun JsonObject.number(name: String): Long? = text(name)?.toLongOrNull()

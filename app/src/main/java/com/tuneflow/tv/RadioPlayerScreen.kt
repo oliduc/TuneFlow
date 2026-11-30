@@ -105,6 +105,7 @@ internal fun RadioPlayerScreen(
             if (station.description.isNotBlank()) {
                 Text(station.description, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
             }
+            radio.comfort?.let { RadioOnAir(it, item.streamUrl) }
             Text(tr(radioStatusText(state)), color = MaterialTheme.colorScheme.primary)
             RadioTransport(viewModel, state, playFocus)
             RadioButtonLabel(
@@ -121,6 +122,7 @@ internal fun RadioPlayerScreen(
                     }
                 radio.play(items, state.queue.currentIndex)
             }
+            radio.comfort?.let { RadioComfortSettings(it) }
         }
     }
 

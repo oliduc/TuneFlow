@@ -184,7 +184,9 @@ private fun RadioHeader(
 @Composable
 private fun RadioNotice(state: RadioUiState) {
     val added = state.addedCount
+    val serverNotice = state.serverNotice
     when {
+        serverNotice != null -> Text(tr(serverNotice), color = MaterialTheme.colorScheme.error)
         state.importFailed ->
             Text(tr("This file does not list any radio."), color = MaterialTheme.colorScheme.error)
         added != null ->
@@ -209,6 +211,7 @@ private fun RadioWelcome(
         RadioButtonLabel(tr("Explore radios"), { viewModel.selectTab(RadioTab.Explore) }, accent = true)
         RadioButtonLabel(tr("Add by address"), viewModel::openAddition)
         if (chooseFile != null) RadioButtonLabel(tr("Import a list (file)"), chooseFile)
+        if (viewModel.hasServer) RadioButtonLabel(tr("Import from my server"), viewModel::importFromServer)
     }
 }
 
@@ -358,6 +361,11 @@ private fun RadioOrganiser(
         item(key = "add-address") { RadioButtonLabel(tr("Add by address"), viewModel::openAddition, Modifier.fillMaxWidth()) }
         if (chooseFile != null) {
             item(key = "import") { RadioButtonLabel(tr("Import a list (file)"), chooseFile, Modifier.fillMaxWidth()) }
+        }
+        if (viewModel.hasServer) {
+            item(key = "server") {
+                RadioButtonLabel(tr("Import from my server"), viewModel::importFromServer, Modifier.fillMaxWidth())
+            }
         }
     }
 }

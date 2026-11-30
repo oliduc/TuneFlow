@@ -1,0 +1,188 @@
+package com.tuneflow.tv
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.produceState
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.platform.LocalLifecycleOwner
+import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.repeatOnLifecycle
+import com.tuneflow.core.design.LocalCompactScreen
+import com.tuneflow.core.design.tr
+import com.tuneflow.core.network.radio.NowOnAir
+import com.tuneflow.core.network.radio.RadioFranceProgramme
+import com.tuneflow.core.network.radio.nowOnAirFromStreamTitle
+import com.tuneflow.core.network.radio.radioFranceNumber
+import com.tuneflow.core.player.PlaybackQueue
+import com.tuneflow.core.player.PlaybackStatus
+import com.tuneflow.core.player.TvPlayerManager
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.filterNotNull
+import java.net.URLEncoder
+
+private const val PROGRAMME_PERIOD_MS = 20_000L
+private val SLEEP_MINUTES = listOf(15, 30, 60)
+private val PREBUFFER_SECONDS = listOf(0, 5, 10, 15)
+
+/** What makes listening to a radio comfortable, as offered by the player. */
+internal class RadioComfort(
+    val streamTitle: StateFlow<String?>,
+    val sleepRemainingMs: StateFlow<Long?>,
+    val prebufferSeconds: StateFlow<Int>,
+    val setSleepMinutes: (Int?) -> Unit,
+    val setPrebufferSeconds: (Int) -> Unit,
+    /** The programme of a Radio France station, by its number. */
+    val programme: suspend (Int) -> NowOnAir?,
+)
+
+internal fun radioComfort(player: TvPlayerManager): RadioComfort {
+    val programme = RadioFranceProgramme()
+    return RadioComfort(
+        streamTitle = player.streamTitle,
+        sleepRemainingMs = player.sleepTimer.remainingMs,
+        prebufferSeconds = player.prebufferSeconds,
+        setSleepMinutes = player.sleepTimer::set,
+        setPrebufferSeconds = player::setPrebufferSeconds,
+        programme = programme::onAir,
+    )
+}
+
+/** One journal line each time the radio being listened to changes state. */
+internal fun radioJournal(
+    queue: Flow<PlaybackQueue>,
+    status: Flow<PlaybackStatus>,
+): Flow<String> =
+    combine(queue, status) { current, playback ->
+        current.currentItem?.takeIf { it.isLive }?.let { radio ->
+            "radio: ${radio.title}, ${playback.phase}, wanted: ${playback.expectedToPlay}" +
+                playback.errorCategory?.let { ", error $it" }.orEmpty()
+        }
+    }.filterNotNull().distinctUntilChanged()
+
+/** Where a song can be looked up. */
+internal fun songSearchLinks(onAir: NowOnAir): List<Pair<String, String>> {
+    val song = onAir.song ?: return emptyList()
+    val words = listOfNotNull(onAir.artist, song).joinToString(" ")
+    val query = URLEncoder.encode(words, "UTF-8").replace("+", "%20")
+    return listOf(
+        "Spotify" to "https://open.spotify.com/search/$query",
+        "YouTube" to "https://www.youtube.com/results?search_query=$query",
+        "Deezer" to "https://www.deezer.com/search/$query",
+    )
+}
+
+internal fun sleepCountdown(remainingMs: Long): String {
+    val seconds = (remainingMs + 999L) / 1_000L
+    return "${seconds / 60}:${(seconds % 60).toString().padStart(2, '0')}"
+}
+
+/** The song or the show on the air, with links to find the song again on a phone. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+internal fun RadioOnAir(
+    comfort: RadioComfort,
+    streamUrl: String,
+) {
+    val announced by comfort.streamTitle.collectAsStateWithLifecycle()
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    val published by
+        produceState<NowOnAir?>(null, streamUrl, lifecycle) {
+            value = null
+            val number = radioFranceNumber(streamUrl) ?: return@produceState
+            // The programme is only asked for while it can be read.
+            lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
+                while (true) {
+                    value = comfort.programme(number)
+                    delay(PROGRAMME_PERIOD_MS)
+                }
+            }
+        }
+    val onAir = published ?: announced?.let(::nowOnAirFromStreamTitle) ?: return
+    val song = onAir.song?.let { title -> listOfNotNull(title, onAir.artist).joinToString(" — ") }
+
+    Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        song?.let {
+            Text(
+                text = "♪ $it",
+                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
+                color = MaterialTheme.colorScheme.onSurface,
+                textAlign = TextAlign.Center,
+                maxLines = 3,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+        onAir.show?.let {
+            Text(
+                text = it,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.Center,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+        // A television has nowhere to open these pages.
+        val links = if (LocalCompactScreen.current) songSearchLinks(onAir) else emptyList()
+        if (links.isNotEmpty()) {
+            val uriHandler = LocalUriHandler.current
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally)) {
+                links.forEach { (name, address) ->
+                    RadioButtonLabel(label = name, onClick = { runCatching { uriHandler.openUri(address) } })
+                }
+            }
+        }
+    }
+}
+
+/** The sleep timer and the sound held in advance. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+internal fun RadioComfortSettings(comfort: RadioComfort) {
+    val remaining by comfort.sleepRemainingMs.collectAsStateWithLifecycle()
+    val prebuffer by comfort.prebufferSeconds.collectAsStateWithLifecycle()
+    Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        val left = remaining
+        Text(
+            text = if (left == null) tr("Sleep timer") else tr("Stops in {0}", sleepCountdown(left)),
+            style = MaterialTheme.typography.labelLarge,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally)) {
+            SLEEP_MINUTES.forEach { minutes ->
+                RadioButtonLabel(label = tr("{0} min", minutes), onClick = { comfort.setSleepMinutes(minutes) })
+            }
+            if (left != null) {
+                RadioButtonLabel(label = tr("Cancel timer"), onClick = { comfort.setSleepMinutes(null) })
+            }
+        }
+        Text(
+            text = tr("Buffer before starting"),
+            style = MaterialTheme.typography.labelLarge,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally)) {
+            PREBUFFER_SECONDS.forEach { seconds ->
+                RadioButtonLabel(
+                    label = tr("{0} s", seconds),
+                    onClick = { comfort.setPrebufferSeconds(seconds) },
+                    selected = seconds == prebuffer,
+                )
+            }
+        }
+    }
+}

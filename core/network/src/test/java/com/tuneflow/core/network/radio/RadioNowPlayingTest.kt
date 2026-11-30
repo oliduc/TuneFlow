@@ -1,0 +1,38 @@
+package com.tuneflow.core.network.radio
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Test
+
+class RadioNowPlayingTest {
+    private val programme =
+        """
+        {"steps":{
+          "a":{"start":100,"end":200,"depth":1,"title":"The show","titleConcept":"Concept"},
+          "b":{"start":120,"end":150,"depth":2,"embedType":"song","title":"Song","authors":"Artist"}
+        }}
+        """
+
+    @Test
+    fun theSongGoingOnComesWithItsShow() {
+        assertEquals(NowOnAir("Song", "Artist", "Concept"), parseLiveMeta(programme, 130))
+        assertEquals(NowOnAir(show = "Concept · The show"), parseLiveMeta(programme, 160))
+        assertNull(parseLiveMeta(programme, 300))
+        assertNull(parseLiveMeta("not a programme", 130))
+    }
+
+    @Test
+    fun onlyTheMainStationsOfRadioFranceAreKnown() {
+        assertEquals(7, radioFranceNumber("https://icecast.radiofrance.fr/fip-midfi.mp3?id=radiofrance"))
+        assertEquals(1, radioFranceNumber("https://direct.radiofrance.fr/live/franceinter-lofi.mp3"))
+        assertNull(radioFranceNumber("https://icecast.radiofrance.fr/fipjazz-midfi.mp3"))
+        assertNull(radioFranceNumber("https://icecast.rtl.fr/rtl-1-44-128"))
+    }
+
+    @Test
+    fun aStreamTitleIsReadAsArtistAndSong() {
+        assertEquals(NowOnAir(song = "Song", artist = "Artist"), nowOnAirFromStreamTitle("Artist - Song"))
+        assertEquals(NowOnAir(show = "Morning news"), nowOnAirFromStreamTitle(" Morning news "))
+        assertNull(nowOnAirFromStreamTitle(" - "))
+    }
+}
