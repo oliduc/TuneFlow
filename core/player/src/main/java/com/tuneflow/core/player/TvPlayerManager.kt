@@ -57,6 +57,15 @@ class TvPlayerManager(
     /** The sound of a radio held in advance before it starts. */
     val prebufferSeconds: StateFlow<Int> = _prebufferSeconds.asStateFlow()
 
+    private val _radioVolumePercent = MutableStateFlow(RADIO_LAUNCH_VOLUME_PERCENT)
+
+    /** The volume of the radios, back to the same level at each launch. The music keeps the full one. */
+    val radioVolumePercent: StateFlow<Int> = _radioVolumePercent.asStateFlow()
+
+    /** Lowers the sound for a while: going to sleep, or waking up. */
+    private var fade = 1f
+    private var wakeUpJob: Job? = null
+
     private val _streamTitle = MutableStateFlow<String?>(null)
 
     /** What a radio announces inside its stream, usually the song on the air. */
@@ -236,9 +245,43 @@ class TvPlayerManager(
         SleepTimer(
             scope = scope,
             nowMs = SystemClock::elapsedRealtime,
-            setVolume = { player.volume = it },
+            setVolume = ::setFade,
             stop = { player.pause() },
         )
+
+    fun setRadioVolumePercent(percent: Int) {
+        _radioVolumePercent.value = percent.coerceIn(0, 100)
+        applyVolume()
+    }
+
+    /** Raises the sound from silence over [durationMs], as an alarm does. */
+    fun wakeUp(durationMs: Long) {
+        sleepTimer.set(null)
+        setFade(0f)
+        wakeUpJob =
+            scope.launch {
+                for (step in 1..WAKE_UP_STEPS) {
+                    delay(durationMs / WAKE_UP_STEPS)
+                    setFade(step.toFloat() / WAKE_UP_STEPS)
+                }
+            }
+    }
+
+    /** Gives the full sound back to a radio that was waking someone up. */
+    fun endWakeUp() {
+        wakeUpJob?.cancel()
+        wakeUpJob = null
+        setFade(1f)
+    }
+
+    private fun setFade(value: Float) {
+        fade = value
+        applyVolume()
+    }
+
+    private fun applyVolume() {
+        player.volume = fade * if (isLive()) _radioVolumePercent.value / 100f else 1f
+    }
 
     /** Brings back the saved queue, paused where it was left. */
     suspend fun restore() {
@@ -249,6 +292,7 @@ class TvPlayerManager(
         expectedToPlay = false
         _queue.value = saved
         isLiveForLoading = saved.currentItem?.isLive == true
+        applyVolume()
         _playbackMode.value = saved.playbackMode
         player.playWhenReady = false
         val live = saved.currentItem?.isLive == true
@@ -272,6 +316,7 @@ class TvPlayerManager(
         val queue = PlaybackQueue().replace(items, startIndex, sourcePlaylistId, sourcePlaylistName)
         _queue.value = queue
         isLiveForLoading = queue.currentItem?.isLive == true
+        applyVolume()
         _streamTitle.value = null
         lastError = null
         expectedToPlay = playWhenReady
@@ -379,6 +424,7 @@ class TvPlayerManager(
         _queue.value = PlaybackQueue()
         isLiveForLoading = false
         _streamTitle.value = null
+        endWakeUp()
         sleepTimer.set(null)
         _isPlaying.value = false
         _playbackStatus.value = PlaybackStatus()
@@ -478,6 +524,7 @@ class TvPlayerManager(
     }
 
     fun release() {
+        wakeUpJob?.cancel()
         sleepTimer.set(null)
         listenSessionTracker.reset()
         cancelFallbackMonitor()
@@ -656,6 +703,8 @@ class TvPlayerManager(
 }
 
 private const val RADIO_PREFERENCES = "tuneflow_radio"
+private const val RADIO_LAUNCH_VOLUME_PERCENT = 75
+private const val WAKE_UP_STEPS = 30
 private const val PREBUFFER_KEY = "prebuffer_seconds"
 
 internal fun QueueItem.toMediaItem(): MediaItem {

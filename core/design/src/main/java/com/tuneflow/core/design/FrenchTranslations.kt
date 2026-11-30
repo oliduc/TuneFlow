@@ -452,6 +452,8 @@ internal val FrenchTranslations: Map<String, String> =
         "Cancel timer" to "Annuler la minuterie",
         "Buffer before starting" to "Mémoire tampon avant le démarrage",
         "{0} s" to "{0} s",
+        "Radio volume" to "Volume de la radio",
+        "{0} %" to "{0} %",
         "Import from my server" to "Importer depuis mon serveur",
         "The server did not answer." to "Le serveur n’a pas répondu.",
         "The server lists no radio." to "Le serveur ne propose aucune radio.",

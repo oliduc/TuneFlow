@@ -39,12 +39,15 @@ import java.net.URLEncoder
 private const val PROGRAMME_PERIOD_MS = 20_000L
 private val SLEEP_MINUTES = listOf(15, 30, 60)
 private val PREBUFFER_SECONDS = listOf(0, 5, 10, 15)
+private val VOLUME_PERCENTS = listOf(25, 50, 75, 100)
 
 /** What makes listening to a radio comfortable, as offered by the player. */
 internal class RadioComfort(
     val streamTitle: StateFlow<String?>,
     val sleepRemainingMs: StateFlow<Long?>,
     val prebufferSeconds: StateFlow<Int>,
+    val volumePercent: StateFlow<Int>,
+    val setVolumePercent: (Int) -> Unit,
     val setSleepMinutes: (Int?) -> Unit,
     val setPrebufferSeconds: (Int) -> Unit,
     /** The programme of a Radio France station, by its number. */
@@ -57,6 +60,8 @@ internal fun radioComfort(player: TvPlayerManager): RadioComfort {
         streamTitle = player.streamTitle,
         sleepRemainingMs = player.sleepTimer.remainingMs,
         prebufferSeconds = player.prebufferSeconds,
+        volumePercent = player.radioVolumePercent,
+        setVolumePercent = player::setRadioVolumePercent,
         setSleepMinutes = player.sleepTimer::set,
         setPrebufferSeconds = player::setPrebufferSeconds,
         programme = programme::onAir,
@@ -155,6 +160,7 @@ internal fun RadioOnAir(
 internal fun RadioComfortSettings(comfort: RadioComfort) {
     val remaining by comfort.sleepRemainingMs.collectAsStateWithLifecycle()
     val prebuffer by comfort.prebufferSeconds.collectAsStateWithLifecycle()
+    val volume by comfort.volumePercent.collectAsStateWithLifecycle()
     Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
         val left = remaining
         Text(
@@ -181,6 +187,20 @@ internal fun RadioComfortSettings(comfort: RadioComfort) {
                     label = tr("{0} s", seconds),
                     onClick = { comfort.setPrebufferSeconds(seconds) },
                     selected = seconds == prebuffer,
+                )
+            }
+        }
+        Text(
+            text = tr("Radio volume"),
+            style = MaterialTheme.typography.labelLarge,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally)) {
+            VOLUME_PERCENTS.forEach { percent ->
+                RadioButtonLabel(
+                    label = tr("{0} %", percent),
+                    onClick = { comfort.setVolumePercent(percent) },
+                    selected = percent == volume,
                 )
             }
         }
