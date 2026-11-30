@@ -808,7 +808,7 @@ fun VideoDisclosureOverlay(
             Text(
                 text =
                     tr(
-                        "TuneFlow sends this song's artist, title, album, duration, and your device/network " +
+                        "TuneFlowX sends this song's artist, title, album, duration, and your device/network " +
                             "information to YouTube for search and playback. Navidrome credentials, server URL, " +
                             "queue, and listening history are not sent. YouTube controls, branding, links, and ads remain visible.",
                     ),

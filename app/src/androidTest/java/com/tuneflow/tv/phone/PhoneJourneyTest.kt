@@ -223,7 +223,7 @@ class PhoneJourneyTest {
         step("log-out") {
             tap(description("User profile:"))
             tap(hasText("Log Out"))
-            waitFor(hasText("Log Out of TuneFlow?"))
+            waitFor(hasText("Log Out of TuneFlowX?"))
             tap(hasText("Log Out"))
             waitFor(hasText("Navidrome URL"))
         }

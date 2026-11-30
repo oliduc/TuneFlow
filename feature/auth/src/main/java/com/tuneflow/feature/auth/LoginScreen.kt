@@ -117,7 +117,7 @@ fun LoginScreen(
                 val brand: @Composable () -> Unit = {
                     Image(
                         painter = painterResource(id = logoResId),
-                        contentDescription = tr("TuneFlow logo"),
+                        contentDescription = tr("TuneFlowX logo"),
                         colorFilter = ColorFilter.colorMatrix(ColorMatrix().apply { setToSaturation(0f) }),
                         modifier =
                             Modifier
@@ -125,7 +125,7 @@ fun LoginScreen(
                                 .clip(TuneFlowShapes.artwork),
                     )
                     Text(
-                        text = "TuneFlow",
+                        text = "TuneFlowX",
                         style = MaterialTheme.typography.displayMedium,
                         color = MaterialTheme.colorScheme.onSurface,
                     )

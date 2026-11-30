@@ -765,7 +765,7 @@ internal fun HomeHero(
 
         val titles: @Composable () -> Unit = {
             Text(
-                text = if (currentItem != null) tr("Continue Listening") else tr("Welcome to TuneFlow"),
+                text = if (currentItem != null) tr("Continue Listening") else tr("Welcome to TuneFlowX"),
                 style = MaterialTheme.typography.labelLarge,
                 color = MaterialTheme.colorScheme.primary,
             )

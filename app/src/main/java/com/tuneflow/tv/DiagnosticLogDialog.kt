@@ -156,7 +156,7 @@ internal fun copyToClipboard(
     context: Context,
     text: String,
 ) {
-    context.getSystemService(ClipboardManager::class.java)?.setPrimaryClip(ClipData.newPlainText("TuneFlow", text))
+    context.getSystemService(ClipboardManager::class.java)?.setPrimaryClip(ClipData.newPlainText("TuneFlowX", text))
 }
 
 /** Offers the text to another application. Returns false when none can receive it. */

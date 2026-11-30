@@ -5,7 +5,7 @@ internal val FrenchTranslations: Map<String, String> =
     mapOf(
         "Cancel" to "Annuler",
         "Log Out" to "Se déconnecter",
-        "Log Out of TuneFlow?" to "Se déconnecter de TuneFlow ?",
+        "Log Out of TuneFlowX?" to "Se déconnecter de TuneFlowX ?",
         "About {0}" to "À propos de {0}",
         "Settings" to "Paramètres",
         "Close" to "Fermer",
@@ -44,7 +44,7 @@ internal val FrenchTranslations: Map<String, String> =
         "Latest release has not been checked yet." to "La dernière version n’a pas encore été vérifiée.",
         "Checking the latest GitHub release…" to "Recherche de la dernière version sur GitHub…",
         "Update {0} is available." to "La mise à jour {0} est disponible.",
-        "TuneFlow is up to date. Latest version: {0}." to "TuneFlow est à jour. Dernière version : {0}.",
+        "TuneFlowX is up to date. Latest version: {0}." to "TuneFlowX est à jour. Dernière version : {0}.",
         "Language" to "Langue",
         "Themes" to "Thèmes",
         "Navigate with cursor up/down to preview. Click a theme to check it, then press Save." to
@@ -97,18 +97,18 @@ internal val FrenchTranslations: Map<String, String> =
         "Open Settings" to "Ouvrir les réglages",
         "Retry" to "Réessayer",
         "Update Available" to "Mise à jour disponible",
-        "Allow TuneFlow Updates" to "Autoriser les mises à jour de TuneFlow",
-        "Downloading TuneFlow {0}" to "Téléchargement de TuneFlow {0}",
+        "Allow TuneFlowX Updates" to "Autoriser les mises à jour de TuneFlowX",
+        "Downloading TuneFlowX {0}" to "Téléchargement de TuneFlowX {0}",
         "Preparing Update" to "Préparation de la mise à jour",
         "Update Failed" to "Échec de la mise à jour",
-        "TuneFlow {0} is available. Would you like to update now?" to "TuneFlow {0} est disponible. Voulez-vous l’installer maintenant ?",
-        "TuneFlow still needs permission to install apps. Enable it in device settings, then return." to
-            "TuneFlow n’est pas encore autorisé à installer des applications. Activez cette autorisation dans " +
+        "TuneFlowX {0} is available. Would you like to update now?" to "TuneFlowX {0} est disponible. Voulez-vous l’installer maintenant ?",
+        "TuneFlowX still needs permission to install apps. Enable it in device settings, then return." to
+            "TuneFlowX n’est pas encore autorisé à installer des applications. Activez cette autorisation dans " +
             "les réglages, puis revenez.",
-        "Allow TuneFlow to install apps from this source, then return to continue the update." to
-            "Autorisez TuneFlow à installer des applications, puis revenez pour poursuivre la mise à jour.",
-        "Keep TuneFlow open while the signed release APK downloads." to
-            "Laissez TuneFlow ouvert pendant le téléchargement du fichier d’installation signé.",
+        "Allow TuneFlowX to install apps from this source, then return to continue the update." to
+            "Autorisez TuneFlowX à installer des applications, puis revenez pour poursuivre la mise à jour.",
+        "Keep TuneFlowX open while the signed release APK downloads." to
+            "Laissez TuneFlowX ouvert pendant le téléchargement du fichier d’installation signé.",
         "Opening the Android package installer." to "Ouverture de l’installateur Android.",
         "Lyrics" to "Paroles",
         "Press back again to exit" to "Appuyez à nouveau sur Retour pour quitter",
@@ -131,7 +131,7 @@ internal val FrenchTranslations: Map<String, String> =
         "Loading more…" to "Chargement de la suite…",
         "Loading…" to "Chargement…",
         "Continue Listening" to "Reprendre l’écoute",
-        "Welcome to TuneFlow" to "Bienvenue dans TuneFlow",
+        "Welcome to TuneFlowX" to "Bienvenue dans TuneFlowX",
         "Make time for music." to "Place à la musique.",
         "Find an old favorite or play something new." to "Retrouvez un coup de cœur ou découvrez autre chose.",
         "Resume" to "En cours",
@@ -156,7 +156,7 @@ internal val FrenchTranslations: Map<String, String> =
         "Android package installer could not be opened." to "Impossible d’ouvrir l’installateur Android.",
         "Downloaded file is not a valid Android package." to "Le fichier téléchargé n’est pas une application Android valide.",
         "Downloaded APK belongs to a different app." to "Le fichier téléchargé appartient à une autre application.",
-        "Installed TuneFlow version could not be verified." to "Impossible de vérifier la version installée de TuneFlow.",
+        "Installed TuneFlowX version could not be verified." to "Impossible de vérifier la version installée de TuneFlowX.",
         "Downloaded APK does not have a newer Android version code." to
             "Le fichier téléchargé n’est pas plus récent que la version installée.",
         "Auto" to "Auto",
@@ -254,7 +254,7 @@ internal val FrenchTranslations: Map<String, String> =
         "Native YouTube player could not start." to "Le lecteur vidéo n’a pas pu démarrer.",
         "All fields are required." to "Tous les champs sont obligatoires.",
         "Login failed" to "Échec de la connexion",
-        "TuneFlow logo" to "Logo TuneFlow",
+        "TuneFlowX logo" to "Logo TuneFlowX",
         "Sign in" to "Connexion",
         "Navidrome URL" to "Adresse Navidrome",
         "Username" to "Nom d’utilisateur",
@@ -350,10 +350,10 @@ internal val FrenchTranslations: Map<String, String> =
         "Choose a YouTube video" to "Choisissez une vidéo YouTube",
         "{0} matches. Select one to play full screen." to "Résultats : {0}. Choisissez-en un pour le lire en plein écran.",
         "Use YouTube video?" to "Utiliser les vidéos YouTube ?",
-        "TuneFlow sends this song's artist, title, album, duration, and your device/network information to " +
+        "TuneFlowX sends this song's artist, title, album, duration, and your device/network information to " +
             "YouTube for search and playback. Navidrome credentials, server URL, queue, and listening history " +
             "are not sent. YouTube controls, branding, links, and ads remain visible." to
-            "Pour la recherche et la lecture, TuneFlow envoie à YouTube l’artiste, le titre, l’album et la durée " +
+            "Pour la recherche et la lecture, TuneFlowX envoie à YouTube l’artiste, le titre, l’album et la durée " +
             "du morceau, ainsi que des informations sur votre appareil et votre réseau. Vos identifiants " +
             "Navidrome, l’adresse du serveur, la file d’attente et l’historique d’écoute ne sont pas envoyés. " +
             "Les commandes, la marque, les liens et les publicités de YouTube restent visibles.",

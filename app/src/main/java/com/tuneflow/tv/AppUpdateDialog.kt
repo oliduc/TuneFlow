@@ -266,8 +266,8 @@ private enum class UpdatePrimaryAction(val label: String) {
 private fun AppUpdateUiState.title(): String =
     when (this) {
         is AppUpdateUiState.Available -> tr("Update Available")
-        is AppUpdateUiState.PermissionRequired -> tr("Allow TuneFlow Updates")
-        is AppUpdateUiState.Downloading -> tr("Downloading TuneFlow {0}", release.version)
+        is AppUpdateUiState.PermissionRequired -> tr("Allow TuneFlowX Updates")
+        is AppUpdateUiState.Downloading -> tr("Downloading TuneFlowX {0}", release.version)
         is AppUpdateUiState.ReadyToInstall -> tr("Preparing Update")
         is AppUpdateUiState.Failed -> tr("Update Failed")
         AppUpdateUiState.Hidden -> ""
@@ -276,14 +276,14 @@ private fun AppUpdateUiState.title(): String =
 private fun AppUpdateUiState.message(): String =
     when (this) {
         is AppUpdateUiState.Available ->
-            tr("TuneFlow {0} is available. Would you like to update now?", release.version)
+            tr("TuneFlowX {0} is available. Would you like to update now?", release.version)
         is AppUpdateUiState.PermissionRequired ->
             if (permissionWasDenied) {
-                tr("TuneFlow still needs permission to install apps. Enable it in device settings, then return.")
+                tr("TuneFlowX still needs permission to install apps. Enable it in device settings, then return.")
             } else {
-                tr("Allow TuneFlow to install apps from this source, then return to continue the update.")
+                tr("Allow TuneFlowX to install apps from this source, then return to continue the update.")
             }
-        is AppUpdateUiState.Downloading -> tr("Keep TuneFlow open while the signed release APK downloads.")
+        is AppUpdateUiState.Downloading -> tr("Keep TuneFlowX open while the signed release APK downloads.")
         is AppUpdateUiState.ReadyToInstall -> tr("Opening the Android package installer.")
         is AppUpdateUiState.Failed -> trMessage(message)
         AppUpdateUiState.Hidden -> ""

@@ -572,7 +572,7 @@ internal fun ProfileHeader(
                 .semantics {
                     role = Role.Button
                     contentDescription =
-                        tr("User profile: {0}. ", username.ifBlank { "TuneFlow" }) +
+                        tr("User profile: {0}. ", username.ifBlank { "TuneFlowX" }) +
                         tr("App version {0}. Select or hold for app information and log out.", appVersionName)
                     onClick {
                         onOpenAbout()
@@ -606,7 +606,7 @@ internal fun ProfileHeader(
             contentAlignment = Alignment.Center,
         ) {
             Text(
-                text = username.ifBlank { "TuneFlow" }.take(1).uppercase(),
+                text = username.ifBlank { "TuneFlowX" }.take(1).uppercase(),
                 style = MaterialTheme.typography.titleMedium,
                 color = MaterialTheme.colorScheme.onSurface,
             )

@@ -125,7 +125,7 @@ internal fun AppAboutDialog(
                 ) {
                     if (showLogoutConfirmation) {
                         Text(
-                            text = tr("Log Out of TuneFlow?"),
+                            text = tr("Log Out of TuneFlowX?"),
                             style = MaterialTheme.typography.headlineMedium,
                             fontWeight = FontWeight.SemiBold,
                             color = MaterialTheme.colorScheme.onSurface,
@@ -324,6 +324,6 @@ internal fun aboutUpdateStatus(state: AppUpdateCheckUiState): String =
         is AppUpdateCheckUiState.Complete ->
             when {
                 state.updateAvailable -> tr("Update {0} is available.", state.release.version)
-                else -> tr("TuneFlow is up to date. Latest version: {0}.", state.release.version)
+                else -> tr("TuneFlowX is up to date. Latest version: {0}.", state.release.version)
             }
     }

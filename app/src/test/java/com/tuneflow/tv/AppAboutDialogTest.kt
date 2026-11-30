@@ -16,7 +16,7 @@ class AppAboutDialogTest {
     @Test
     fun updateStatusReportsUpToDate() {
         assertEquals(
-            "TuneFlow is up to date. Latest version: 1.3.0.",
+            "TuneFlowX is up to date. Latest version: 1.3.0.",
             aboutUpdateStatus(AppUpdateCheckUiState.Complete(RELEASE, updateAvailable = false)),
         )
     }

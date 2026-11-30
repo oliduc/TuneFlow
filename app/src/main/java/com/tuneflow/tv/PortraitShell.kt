@@ -78,7 +78,7 @@ internal fun PortraitShell(
         if (!showNowPlaying) {
             Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Text(
-                    text = "TuneFlow",
+                    text = "TuneFlowX",
                     style = MaterialTheme.typography.headlineMedium,
                     color = MaterialTheme.colorScheme.onBackground,
                     modifier = Modifier.weight(1f),

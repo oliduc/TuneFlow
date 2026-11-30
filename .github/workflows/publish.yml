@@ -89,7 +89,7 @@ jobs:
         with:
           tag_name: v${{ steps.version.outputs.name }}
           target_commitish: ${{ github.sha }}
-          name: TuneFlow ${{ steps.version.outputs.name }}
+          name: TuneFlowX ${{ steps.version.outputs.name }}
           body_path: notes.md
           files: tuneflow-tv.apk
           fail_on_unmatched_files: true

@@ -100,7 +100,7 @@ android {
                     if (System.getenv("SIGNING_STORE_FILE").isNullOrBlank()) "debug" else "release",
                 )
             matchingFallbacks += listOf("release")
-            resValue("string", "app_name", "TuneFlow Beta")
+            resValue("string", "app_name", "TuneFlowX Beta")
             buildConfigField("boolean", "BETA_CHANNEL", "true")
         }
     }

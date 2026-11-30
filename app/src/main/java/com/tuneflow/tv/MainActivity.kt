@@ -630,7 +630,7 @@ class MainActivity : ComponentActivity() {
         return when {
             archiveInfo == null -> "Downloaded file is not a valid Android package."
             archiveInfo.packageName != packageName -> "Downloaded APK belongs to a different app."
-            installedInfo == null -> "Installed TuneFlow version could not be verified."
+            installedInfo == null -> "Installed TuneFlowX version could not be verified."
             PackageInfoCompat.getLongVersionCode(archiveInfo) <= PackageInfoCompat.getLongVersionCode(installedInfo) ->
                 "Downloaded APK does not have a newer Android version code."
             else -> null
