@@ -1,3 +1,5 @@
+@file:Suppress("MatchingDeclarationName")
+
 package com.tuneflow.feature.browse.downloads
 
 import android.net.Uri
@@ -97,8 +99,7 @@ fun DownloadsScreen(
     val albums = remember(entries, account) { downloadedAlbums(entries, account) }
     val all = albums.flatMap { it.entries }
 
-    fun cover(entry: DownloadEntry): String? =
-        downloads.index.coverFile(entry)?.takeIf { it.isFile }?.let { Uri.fromFile(it).toString() }
+    fun cover(entry: DownloadEntry): String? = downloads.index.coverFile(entry)?.takeIf { it.isFile }?.let { Uri.fromFile(it).toString() }
 
     /** Plays the tracks of the album that have arrived, from the one chosen. */
     fun play(

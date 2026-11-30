@@ -1,3 +1,5 @@
+@file:Suppress("MatchingDeclarationName")
+
 package com.tuneflow.feature.browse.downloads
 
 import androidx.compose.foundation.layout.PaddingValues

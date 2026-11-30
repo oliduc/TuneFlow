@@ -1,5 +1,6 @@
 package com.tuneflow.core.network
 
+import okhttp3.MediaType
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.Response
@@ -68,10 +69,7 @@ class FileDownloader internal constructor(private val client: OkHttpClient) {
         if (!response.isSuccessful) throw IOException("HTTP ${response.code()}")
         val body = response.body() ?: throw IOException("Empty answer")
         // The server reports its errors as a document, with the status of a success.
-        val type = body.contentType()?.let { "${it.type()}/${it.subtype()}" }.orEmpty()
-        if (type.endsWith("json") || type.endsWith("xml") || type == "text/html") {
-            throw IOException("The server sent an error instead of the file")
-        }
+        if (isDocument(body.contentType())) throw IOException("The server sent an error instead of the file")
         val expected = body.contentLength()
         var received = 0L
         FileOutputStream(part, append).use { output ->
@@ -90,5 +88,10 @@ class FileDownloader internal constructor(private val client: OkHttpClient) {
             part.delete()
             throw IOException("The server sent an empty file")
         }
+    }
+
+    private fun isDocument(contentType: MediaType?): Boolean {
+        val type = contentType?.let { "${it.type()}/${it.subtype()}" }.orEmpty()
+        return type.endsWith("json") || type.endsWith("xml") || type == "text/html"
     }
 }

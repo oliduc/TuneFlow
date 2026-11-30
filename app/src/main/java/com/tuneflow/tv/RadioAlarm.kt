@@ -83,13 +83,8 @@ internal class RadioAlarmScheduler(
 
     /** Plans the next ringing; returns the alarm as planned, or null when Android does not allow it. */
     fun schedule(alarm: RadioAlarm): RadioAlarm? {
-        if (!isAllowed()) return null
         val planned = alarm.copy(ringsAtMs = nextAlarmTime(alarm.hour, alarm.minute, System.currentTimeMillis()))
-        try {
-            alarmManager.setAlarmClock(AlarmManager.AlarmClockInfo(planned.ringsAtMs, openApplication()), ringing())
-        } catch (_: SecurityException) {
-            return null
-        }
+        if (!isAllowed() || !plan(planned.ringsAtMs)) return null
         preferences.edit()
             .putInt(HOUR, planned.hour)
             .putInt(MINUTE, planned.minute)
@@ -101,6 +96,14 @@ internal class RadioAlarmScheduler(
             .apply()
         return planned
     }
+
+    private fun plan(atMs: Long): Boolean =
+        try {
+            alarmManager.setAlarmClock(AlarmManager.AlarmClockInfo(atMs, openApplication()), ringing())
+            true
+        } catch (_: SecurityException) {
+            false
+        }
 
     fun cancel() {
         alarmManager.cancel(ringing())
