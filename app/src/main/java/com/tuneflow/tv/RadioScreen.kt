@@ -81,6 +81,7 @@ internal fun RadioScreen(playingId: String?) {
     ) {
         RadioHeader(state, viewModel)
         RadioNotice(state)
+        RadioAlarmSection(station = null)
         Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
             when {
                 state.tab == RadioTab.Explore ->

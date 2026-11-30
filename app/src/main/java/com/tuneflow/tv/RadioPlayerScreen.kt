@@ -123,6 +123,7 @@ internal fun RadioPlayerScreen(
                 radio.play(items, state.queue.currentIndex)
             }
             radio.comfort?.let { RadioComfortSettings(it) }
+            RadioAlarmSection(station)
         }
     }
 
