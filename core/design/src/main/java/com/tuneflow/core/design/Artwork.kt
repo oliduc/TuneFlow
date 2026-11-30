@@ -33,13 +33,14 @@ fun rememberArtworkRequest(
     width: Dp,
     height: Dp = width,
     requestSizePx: Int? = null,
+    refuseServerPlaceholder: Boolean = false,
 ): ImageRequest {
     val context = LocalContext.current
     val motion = LocalTuneFlowMotion.current
     val widthPx = remember(width) { width.roundToPxSize() }
     val heightPx = remember(height) { height.roundToPxSize() }
 
-    return remember(data, context, widthPx, heightPx, requestSizePx, motion.enabled) {
+    return remember(data, context, widthPx, heightPx, requestSizePx, motion.enabled, refuseServerPlaceholder) {
         ImageRequest.Builder(context)
             .data(data)
             .crossfade(motion.enabled)
@@ -49,6 +50,7 @@ fun rememberArtworkRequest(
                     height = requestSizePx ?: heightPx,
                 ),
             )
+            .apply { if (refuseServerPlaceholder) decoderFactory(ServerPlaceholderRefusal) }
             .build()
     }
 }
@@ -68,6 +70,10 @@ fun TuneFlowArtwork(
     /** Writes the whole placeholder text, for a cover large enough to hold a title. */
     fullPlaceholderText: Boolean = false,
     onImageShown: (() -> Unit)? = null,
+    /** Shows one of the drawings of the application when there is no cover or artist photo. */
+    showsNoCover: Boolean = true,
+    /** Moves that drawing: for a cover shown large and alone. */
+    animateNoCover: Boolean = false,
 ) {
     val request =
         rememberArtworkRequest(
@@ -75,6 +81,7 @@ fun TuneFlowArtwork(
             width = width,
             height = height,
             requestSizePx = requestSizePx,
+            refuseServerPlaceholder = showsNoCover,
         )
 
     SubcomposeAsyncImage(
@@ -92,11 +99,19 @@ fun TuneFlowArtwork(
             )
         },
         error = {
-            ArtworkPlaceholder(
-                placeholderText = placeholderText,
-                fallbackPainterResId = fallbackPainterResId,
-                fullText = fullPlaceholderText,
-            )
+            if (showsNoCover) {
+                NoCoverArtwork(
+                    style = noCoverStyle(placeholderText ?: model?.toString().orEmpty()),
+                    animated = animateNoCover,
+                    modifier = Modifier.fillMaxSize(),
+                )
+            } else {
+                ArtworkPlaceholder(
+                    placeholderText = placeholderText,
+                    fallbackPainterResId = fallbackPainterResId,
+                    fullText = fullPlaceholderText,
+                )
+            }
         },
     )
 }

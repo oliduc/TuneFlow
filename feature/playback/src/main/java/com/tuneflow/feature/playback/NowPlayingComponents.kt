@@ -343,6 +343,7 @@ internal fun ArtworkCard(
                     modifier = Modifier.fillMaxSize(),
                     contentScale = ContentScale.Crop,
                     placeholderText = targetItem?.title,
+                    animateNoCover = true,
                     fallbackPainterResId = R.drawable.ic_tuneflow_brand,
                 )
             }

@@ -296,6 +296,7 @@ private fun SongCover(
         modifier = Modifier.size(side).clip(TuneFlowShapes.artwork),
         contentScale = ContentScale.Crop,
         placeholderText = item.title,
+        animateNoCover = true,
         fallbackPainterResId = R.drawable.ic_tuneflow_brand,
     )
 }

@@ -828,6 +828,7 @@ internal fun HomeHero(
                         modifier = Modifier.fillMaxSize(),
                         contentScale = ContentScale.Crop,
                         placeholderText = currentItem.title,
+                        animateNoCover = true,
                         fallbackPainterResId = R.drawable.ic_tuneflow_brand,
                     )
                 } else {

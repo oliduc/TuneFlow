@@ -235,6 +235,8 @@ internal fun RadioLogo(
             modifier = Modifier.fillMaxSize(),
             contentScale = ContentScale.Fit,
             placeholderText = name,
+            // A radio without a picture shows its name.
+            showsNoCover = false,
             fullPlaceholderText = side >= 72.dp,
         )
     }

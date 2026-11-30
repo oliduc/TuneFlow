@@ -327,6 +327,7 @@ fun AlbumDetailScreen(
                     modifier = artworkModifier.clip(TuneFlowShapes.artwork),
                     contentScale = ContentScale.Crop,
                     placeholderText = album.title,
+                    animateNoCover = true,
                     fullPlaceholderText = true,
                 )
             }
