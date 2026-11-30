@@ -1,3 +1,5 @@
+@file:Suppress("MatchingDeclarationName")
+
 package com.tuneflow.core.design
 
 import androidx.compose.animation.core.LinearEasing
