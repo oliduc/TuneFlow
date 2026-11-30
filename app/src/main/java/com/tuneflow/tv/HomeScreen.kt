@@ -56,6 +56,7 @@ import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -451,32 +452,38 @@ fun HomeScreen(
         }
         item(key = "quick-actions-heading") { SectionHeading(tr("Quick Actions")) }
         item(key = "quick-actions-row") {
-            LazyRow(
-                modifier = Modifier.focusGroup(),
-                horizontalArrangement = Arrangement.spacedBy(compactOr(8.dp, 18.dp)),
-            ) {
-                item {
-                    ActionCard(
-                        title = tr("Search"),
-                        onClick = onOpenSearch,
-                        modifier = Modifier.homeBottomBoundaryItem(),
-                    )
-                }
-                item {
-                    ActionCard(
-                        title = tr("Browse Albums"),
-                        onClick = onOpenAlbums,
-                        modifier = Modifier.homeBottomBoundaryItem(),
-                    )
-                }
-                item {
-                    ActionCard(
-                        title = tr("All Playlists"),
-                        onClick = { onOpenPlaylists(null) },
-                        modifier = Modifier.homeBottomBoundaryItem(),
-                    )
-                }
-            }
+            QuickActionsRow(onOpenSearch, onOpenAlbums, onOpenAllPlaylists = { onOpenPlaylists(null) })
+        }
+    }
+}
+
+/** On a phone the three cards share the width, so that none is cut at the edge of the screen. */
+@Composable
+private fun QuickActionsRow(
+    onOpenSearch: () -> Unit,
+    onOpenAlbums: () -> Unit,
+    onOpenAllPlaylists: () -> Unit,
+) {
+    val compact = LocalCompactScreen.current
+    val actions =
+        listOf(
+            tr("Search") to onOpenSearch,
+            tr("Browse Albums") to onOpenAlbums,
+            tr("All Playlists") to onOpenAllPlaylists,
+        )
+    Row(
+        modifier = Modifier.fillMaxWidth().focusGroup(),
+        horizontalArrangement = Arrangement.spacedBy(compactOr(8.dp, 18.dp)),
+    ) {
+        actions.forEach { (title, onClick) ->
+            ActionCard(
+                title = title,
+                onClick = onClick,
+                modifier =
+                    Modifier
+                        .then(if (compact) Modifier.weight(1f) else Modifier.width(208.dp))
+                        .homeBottomBoundaryItem(),
+            )
         }
     }
 }
@@ -1286,7 +1293,6 @@ private fun ActionCard(
     FocusCard(
         modifier =
             modifier
-                .width(compactOr(150.dp, 208.dp))
                 .semantics {
                     role = Role.Button
                     contentDescription = title
@@ -1297,13 +1303,17 @@ private fun ActionCard(
             modifier =
                 Modifier
                     .fillMaxWidth()
-                    .height(compactOr(40.dp, 92.dp)),
+                    .heightIn(min = compactOr(40.dp, 92.dp)),
             verticalArrangement = Arrangement.Center,
         ) {
             Text(
                 text = title,
+                modifier = Modifier.fillMaxWidth(),
                 style = cardTitleStyle(),
                 color = MaterialTheme.colorScheme.onSurface,
+                textAlign = if (LocalCompactScreen.current) TextAlign.Center else TextAlign.Start,
+                // Two lines on every card, so that a longer title does not make one taller than the others.
+                minLines = if (LocalCompactScreen.current) 2 else 1,
             )
         }
     }
