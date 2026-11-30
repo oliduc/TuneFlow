@@ -332,6 +332,7 @@ class MainActivity : ComponentActivity() {
                             }
                         },
                         onOpenLog = { logText = diagnosticLog.read() },
+                        onRefreshLibrary = { refreshLibrary(browseRepository) }.takeIf { authState.isLoggedIn },
                     )
                 }
 
@@ -511,6 +512,13 @@ class MainActivity : ComponentActivity() {
         } else {
             super.dispatchKeyEvent(event)
         }
+
+    private fun refreshLibrary(browseRepository: BrowseRepository) {
+        lifecycleScope.launch {
+            clearCoverCache(applicationContext)
+            browseRepository.refreshLibrary()
+        }
+    }
 
     private fun monitorAppUpdates(appUpdateCoordinator: AppUpdateCoordinator) {
         lifecycleScope.launch {
@@ -1050,6 +1058,17 @@ private fun TuneFlowShell(
             playbackPositionMs = playerManager.currentPositionMs()
             delay(500L)
         }
+    }
+
+    LibraryRefreshEffect(browseRepository) {
+        homeViewModel.refresh()
+        albumsViewModel.loadInitial()
+        playlistsViewModel.clearSelection()
+        playlistsViewModel.loadPlaylists()
+        homeCategoryViewModel.reset()
+        searchViewModel.refresh()
+        // A page already open would go on showing what it had read before.
+        navigationActions.goHome()
     }
 
     ShellBackHandler(

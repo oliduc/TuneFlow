@@ -112,6 +112,11 @@ class HomeCategoryViewModel(
         }
     }
 
+    /** The next visit reads the category from the server again. */
+    fun reset() {
+        _uiState.value = HomeCategoryUiState()
+    }
+
     fun onQueryChanged(query: String) {
         _uiState.update { it.copy(query = query) }
     }

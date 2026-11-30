@@ -74,6 +74,9 @@ class SearchViewModel(
             }
     }
 
+    /** Searches again for what is typed, after the library has been refreshed. */
+    fun refresh() = onQueryChanged(_uiState.value.query)
+
     fun applySuggestedQuery(query: String) {
         onQueryChanged(query)
     }

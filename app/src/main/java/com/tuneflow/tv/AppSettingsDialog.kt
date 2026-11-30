@@ -89,6 +89,7 @@ internal fun AppSettingsDialog(
     onOpenLog: (() -> Unit)? = null,
     currentAppearance: AppearanceMode = AppearanceMode.Dark,
     onAppearanceSelected: ((AppearanceMode) -> Unit)? = null,
+    onRefreshLibrary: (() -> Unit)? = null,
 ) {
     var selectedThemeId by rememberSaveable { mutableStateOf(currentThemeId) }
     var selectedMotion by rememberSaveable { mutableStateOf(currentMotionPreference) }
@@ -243,6 +244,10 @@ internal fun AppSettingsDialog(
                     // A television keeps closing the application when leaving it.
                     if (LocalCompactScreen.current) {
                         BackgroundPlaybackSection(onFocus = { onPreviewTheme(selectedThemeId) })
+                    }
+
+                    if (onRefreshLibrary != null) {
+                        RefreshLibrarySection(onRefresh = onRefreshLibrary, onFocus = { onPreviewTheme(selectedThemeId) })
                     }
 
                     if (onOpenLog != null) {

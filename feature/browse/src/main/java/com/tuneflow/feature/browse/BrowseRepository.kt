@@ -29,6 +29,10 @@ import com.tuneflow.core.network.toTrack
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
 import java.util.Locale
 
 class BrowseRepository(
@@ -47,6 +51,15 @@ class BrowseRepository(
     )
 
     private val requestCache = BrowseRequestCache(cacheStorage)
+    private val _libraryRefreshes = MutableStateFlow(0)
+
+    /** Counts the refreshes asked for, so that the lists already shown can be read again. */
+    val libraryRefreshes: StateFlow<Int> = _libraryRefreshes.asStateFlow()
+
+    suspend fun refreshLibrary() {
+        requestCache.clear()
+        _libraryRefreshes.update { it + 1 }
+    }
 
     constructor(
         sessionStore: SessionStore,

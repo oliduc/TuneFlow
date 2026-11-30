@@ -101,6 +101,25 @@ class BrowseRequestCacheTest {
             assertNull(storage.value)
         }
 
+    @Test
+    fun clear_makesTheNextRequestAskTheServerAgain() =
+        runTest {
+            val storage = MemoryBrowseCacheStorage()
+            val cache = BrowseRequestCache(storage)
+            cache.synchronizeSession(session)
+            cache.search(session, "query") { Result.success(searchBundle(session)) }
+
+            cache.clear()
+
+            assertNull(storage.value)
+            val calls = AtomicInteger()
+            cache.search(session, "query") {
+                calls.incrementAndGet()
+                Result.success(searchBundle(session))
+            }
+            assertEquals(1, calls.get())
+        }
+
     private fun searchBundle(session: SessionData): SearchBundle =
         SearchBundle(
             artists = emptyList(),

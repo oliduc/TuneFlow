@@ -10,6 +10,10 @@ internal val FrenchTranslations: Map<String, String> =
         "Settings" to "Paramètres",
         "Close" to "Fermer",
         "Show the log" to "Voir le journal",
+        "Refresh library" to "Actualiser la bibliothèque",
+        "Reloading from the server." to "Rechargement depuis le serveur.",
+        "Reloads albums, artists, playlists and covers from the server." to
+            "Recharge les albums, artistes, listes de lecture et pochettes depuis le serveur.",
         "Keep playing in the background" to "Continuer la lecture en arrière-plan",
         "To stop, quit with Back or swipe the app away from the recent apps." to
             "Pour arrêter, quittez avec Retour ou balayez l’application dans les applications récentes.",

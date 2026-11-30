@@ -62,6 +62,16 @@ internal class BrowseRequestCache(
         }
     }
 
+    /** Forgets everything read so far, so that it is asked to the server again. */
+    suspend fun clear() {
+        sessionMutex.withLock {
+            mutex.withLock {
+                if (sessionInitialized) activateSession(activeSession)
+            }
+            storageMutex.withLock { clearStorage() }
+        }
+    }
+
     suspend fun search(
         session: SessionData,
         query: String,
