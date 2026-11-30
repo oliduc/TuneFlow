@@ -35,7 +35,7 @@ interface RadioDirectory {
 
     suspend fun values(filter: RadioFilter): List<RadioFilterValue>
 
-    /** The picture of the station found at this address or under this name, if any. */
+    /** The best picture for the station: its own when it is good, else one found for it, if any. */
     suspend fun findLogo(station: RadioStation): String?
 
     /** Tells the directory that a station is listened to, which ranks it. Failures are ignored. */
@@ -50,6 +50,7 @@ class RadioBrowserDirectory internal constructor(
     private val userAgent: String,
     private val client: OkHttpClient,
     private val findServers: () -> List<HttpUrl>,
+    private val logos: RadioLogoPicker = RadioLogoPicker(client, userAgent),
 ) : RadioDirectory {
     constructor(userAgent: String) : this(userAgent, NetworkFactory.sharedHttpClient(), { publicServers() })
 
@@ -93,17 +94,25 @@ class RadioBrowserDirectory internal constructor(
     }
 
     override suspend fun findLogo(station: RadioStation): String? {
-        val byAddress =
-            parseStations(get("json/stations/byurl") { addQueryParameter("url", station.stream.url) })
-                .firstNotNullOfOrNull { it.logoUrl }
+        val byAddress = parseStations(get("json/stations/byurl") { addQueryParameter("url", station.stream.url) })
         // The same name in another country would be another station.
-        return byAddress ?: station.takeIf { it.countryCode.isNotBlank() }?.let { findLogoByName(it) }
+        val byName = if (station.countryCode.isBlank()) emptyList() else findByName(station)
+        val found = byAddress + byName
+        return withContext(Dispatchers.IO) {
+            logos.pick(
+                current = station.logoUrl,
+                proposed = found.mapNotNull { it.logoUrl },
+                sites = listOfNotNull(station.homepage) + found.mapNotNull { it.homepage },
+            )
+        }
     }
 
-    private suspend fun findLogoByName(station: RadioStation): String? =
-        search(RadioSearch(name = station.name, countryCode = station.countryCode))
-            .filter { it.name.equals(station.name, ignoreCase = true) }
-            .firstNotNullOfOrNull { it.logoUrl }
+    /** The entries of the directory under the same name, the most listened first. */
+    private suspend fun findByName(station: RadioStation): List<RadioStation> {
+        val name = comparableRadioName(station.name)
+        return search(RadioSearch(name = station.name, countryCode = station.countryCode))
+            .filter { comparableRadioName(it.name) == name }
+    }
 
     override suspend fun reportListen(directoryId: String) {
         try {
@@ -192,6 +201,7 @@ class RadioBrowserDirectory internal constructor(
         val url: String? = null,
         @SerializedName("url_resolved") val resolvedUrl: String? = null,
         val favicon: String? = null,
+        val homepage: String? = null,
         val tags: String? = null,
         val countrycode: String? = null,
         val codec: String? = null,
@@ -215,6 +225,7 @@ class RadioBrowserDirectory internal constructor(
                 countryCode = countrycode.orEmpty().uppercase(),
                 logoUrl = favicon?.trim()?.takeIf(::isWebAddress),
                 directoryId = uuid,
+                homepage = homepage?.trim()?.takeIf(::isWebAddress),
             )
         }
     }

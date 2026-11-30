@@ -2,6 +2,7 @@ package com.tuneflow.tv
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.tuneflow.core.network.radio.RADIO_LOGO_VERSION
 import com.tuneflow.core.network.radio.RadioAddressReader
 import com.tuneflow.core.network.radio.RadioDirectory
 import com.tuneflow.core.network.radio.RadioFilter
@@ -222,9 +223,9 @@ internal class RadioViewModel(
         scope.launch { store.change(transform) }
     }
 
-    /** Looks for the picture of the stations that came without one, one at a time. */
+    /** Looks for a good picture for the stations not looked at yet, one at a time. */
     private fun findMissingLogos(stations: List<RadioStation>) {
-        val missing = stations.filter { it.logoUrl == null && logosAsked.add(it.id) }
+        val missing = stations.filter { it.logoVersion < RADIO_LOGO_VERSION && logosAsked.add(it.id) }
         if (missing.isEmpty()) return
         scope.launch {
             for (station in missing) {
@@ -237,7 +238,11 @@ internal class RadioViewModel(
                         return@launch
                     }
                 if (logo != null) {
-                    store.change { list -> RadioStationList.update(list, station.id) { it.copy(logoUrl = logo) } }
+                    store.change { list ->
+                        RadioStationList.update(list, station.id) {
+                            it.copy(logoUrl = logo, logoVersion = RADIO_LOGO_VERSION)
+                        }
+                    }
                 }
             }
         }

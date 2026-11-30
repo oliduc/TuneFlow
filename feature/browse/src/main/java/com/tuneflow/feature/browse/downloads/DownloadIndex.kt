@@ -34,7 +34,8 @@ data class DownloadEntry(
     val sizeBytes: Long = 0L,
     val failures: Int = 0,
 ) {
-    val key: String get() = downloadKey(account, trackId)
+    val key: String
+        get() = downloadKey(account, trackId)
 }
 
 /** Tells apart the libraries of different servers and users. */
