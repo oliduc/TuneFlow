@@ -512,7 +512,7 @@ class MainActivity : ComponentActivity() {
             ScreensaverKeyAction.CloseAndConsume -> screensaver.dismiss()
             ScreensaverKeyAction.SelectPrevious -> screensaver.moveSelection(-1)
             ScreensaverKeyAction.SelectNext -> screensaver.moveSelection(1)
-            ScreensaverKeyAction.Activate -> performFullScreenControl(selected, playerManager, screensaver)
+            ScreensaverKeyAction.Activate -> performFullScreenControl(selected, playerManager)
             else -> Unit
         }
     }
@@ -1121,7 +1121,7 @@ private fun TuneFlowShell(
         FullScreenControlsState(
             selected = screensaverState.selectedControl,
             isPlaying = playbackState.isPlaying,
-            onControl = { control -> performFullScreenControl(control, playerManager, screensaver) },
+            onControl = { control -> performFullScreenControl(control, playerManager) },
             onDismiss = screensaver::dismiss,
         )
     CompositionLocalProvider(

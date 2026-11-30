@@ -31,7 +31,6 @@ import com.tuneflow.feature.video.R as VideoR
 internal enum class FullScreenControl {
     Previous,
     PlayPause,
-    Stop,
     Next,
     ;
 
@@ -48,20 +47,13 @@ internal data class FullScreenControlsState(
 
 internal val LocalFullScreenControls = staticCompositionLocalOf<FullScreenControlsState?> { null }
 
-/** Stop keeps the queue: it goes back to the start of the track and leaves the full screen view. */
 internal fun performFullScreenControl(
     control: FullScreenControl,
     player: TvPlayerManager,
-    controller: PlaybackScreensaverController,
 ) {
     when (control) {
         FullScreenControl.Previous -> player.previous()
         FullScreenControl.PlayPause -> if (player.isPlaying.value) player.pause() else player.play()
-        FullScreenControl.Stop -> {
-            player.pause()
-            player.seekTo(0L)
-            controller.dismiss()
-        }
         FullScreenControl.Next -> player.next()
     }
 }
@@ -110,7 +102,6 @@ private fun FullScreenControl.icon(isPlaying: Boolean): Int =
         FullScreenControl.Previous -> VideoR.drawable.smarttube_ic_skip_previous
         FullScreenControl.PlayPause ->
             if (isPlaying) VideoR.drawable.smarttube_ic_pause else VideoR.drawable.smarttube_ic_play
-        FullScreenControl.Stop -> VideoR.drawable.smarttube_ic_stop
         FullScreenControl.Next -> VideoR.drawable.smarttube_ic_skip_next
     }
 
@@ -118,6 +109,5 @@ private fun FullScreenControl.label(isPlaying: Boolean): String =
     when (this) {
         FullScreenControl.Previous -> tr("Previous track")
         FullScreenControl.PlayPause -> if (isPlaying) tr("Pause") else tr("Play")
-        FullScreenControl.Stop -> tr("Stop")
         FullScreenControl.Next -> tr("Next track")
     }

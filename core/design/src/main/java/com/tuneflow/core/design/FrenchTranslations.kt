@@ -360,7 +360,6 @@ internal val FrenchTranslations: Map<String, String> =
         "Paused" to "En pause",
         "Fast-forward 10 seconds" to "Avancer de 10 secondes",
         "Next track" to "Morceau suivant",
-        "Stop" to "Arrêter",
         "Full screen" to "Plein écran",
         "Stop video" to "Arrêter la vidéo",
         "Track List" to "Morceaux",
