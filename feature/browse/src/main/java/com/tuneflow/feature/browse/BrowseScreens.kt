@@ -46,6 +46,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -457,6 +458,9 @@ fun ArtistDetailScreen(
     LaunchedEffect(artistId) {
         viewModel.load(artistId)
     }
+    DisposableEffect(artistId) {
+        onDispose { viewModel.cancelCollecting() }
+    }
 
     InitialFocusEffect(
         focusRequester = firstArtistAlbumFocusRequester,
@@ -505,6 +509,11 @@ fun ArtistDetailScreen(
                     artist = artist,
                     detail = trCount(artist.albumCount, "{0} album", "{0} albums"),
                 )
+                ArtistShuffleRow(
+                    isCollecting = state.isCollectingTracks,
+                    failed = state.shuffleFailed,
+                    onShuffle = { viewModel.collectAllTracks(onShuffleTracks) },
+                )
                 LazyVerticalGrid(
                     columns = GridCells.Adaptive(minSize = artistTileSize()),
                     state = artistAlbumGridState,
@@ -530,6 +539,30 @@ fun ArtistDetailScreen(
                     }
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun ArtistShuffleRow(
+    isCollecting: Boolean,
+    failed: Boolean,
+    onShuffle: () -> Unit,
+) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        val label = if (isCollecting) tr("Loading…") else tr("Shuffle")
+        BrowseActionButton(onClick = onShuffle, contentDescription = label) {
+            LabeledIcon(label = label) { BrowseShuffleIcon() }
+        }
+        if (failed) {
+            Text(
+                text = tr("Could not load all of this artist's songs."),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.error,
+            )
         }
     }
 }

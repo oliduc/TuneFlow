@@ -1,5 +1,7 @@
 package com.tuneflow.feature.browse
 
+import com.tuneflow.core.network.AlbumDetailDto
+import com.tuneflow.core.network.AlbumDto
 import com.tuneflow.core.network.ArtistDetailDto
 import com.tuneflow.core.network.NavidromeClient
 import com.tuneflow.core.network.NavidromeClientProvider
@@ -17,6 +19,7 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Before
 import org.junit.Test
@@ -53,14 +56,36 @@ class ArtistDetailViewModelTest {
             assertNull(viewModel.uiState.value.error)
         }
 
-    private fun repository(songs: List<SongDto>): BrowseRepository =
+    @Test
+    fun shuffleGathersTheSongsOfEveryAlbum() =
+        runTest(dispatcher) {
+            val albums = (1..6).map { AlbumDto(id = "album-$it", name = "Album $it") }
+            val viewModel = ArtistDetailViewModel(repository(emptyList(), albums))
+            viewModel.load("guest")
+            advanceUntilIdle()
+            val collected = mutableListOf<String>()
+
+            viewModel.collectAllTracks { tracks -> collected.addAll(tracks.map { it.id }) }
+            advanceUntilIdle()
+
+            assertEquals((1..6).map { "song-album-$it" }, collected)
+            assertFalse(viewModel.uiState.value.isCollectingTracks)
+        }
+
+    private fun repository(
+        songs: List<SongDto>,
+        albums: List<AlbumDto> = emptyList(),
+    ): BrowseRepository =
         BrowseRepository(
             sessionProvider = SessionProvider { SessionData("https://demo", "user", "token", "salt") },
             clientProvider =
                 NavidromeClientProvider {
                     object : NavidromeClient(it) {
                         override suspend fun getArtist(artistId: String): NetworkResult<ArtistDetailDto> =
-                            NetworkResult.Success(ArtistDetailDto(id = artistId, name = "Guest"))
+                            NetworkResult.Success(ArtistDetailDto(id = artistId, name = "Guest", album = albums))
+
+                        override suspend fun getAlbum(albumId: String): NetworkResult<AlbumDetailDto> =
+                            NetworkResult.Success(AlbumDetailDto(id = albumId, song = listOf(SongDto("song-$albumId", albumId))))
 
                         override suspend fun search(query: String): NetworkResult<SearchResult3Dto> =
                             NetworkResult.Success(SearchResult3Dto(song = songs))

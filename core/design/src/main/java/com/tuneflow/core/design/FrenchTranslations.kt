@@ -279,6 +279,7 @@ internal val FrenchTranslations: Map<String, String> =
         "Play album" to "Lire l’album",
         "Pause album" to "Mettre l’album en pause",
         "Shuffle album" to "Album en aléatoire",
+        "Could not load all of this artist's songs." to "Impossible de charger tous les morceaux de cet artiste.",
         "Filter playlists" to "Filtrer les listes",
         "Playlist name" to "Nom de la liste",
         "Show all playlists" to "Afficher toutes les listes",
