@@ -168,14 +168,10 @@ internal fun parseYouTubeViewCount(text: String): Long? {
             .lowercase(Locale.ROOT)
             .replace(Regex("\\p{M}+"), "")
     if (!VIEW_MARKERS.any(normalized::contains)) return null
-    val numberToken = Regex("\\d[\\d\\s.,]*").find(normalized)?.value?.trim() ?: return null
-    val multiplier =
-        when {
-            BILLION_MARKERS.any(normalized::contains) -> 1_000_000_000L
-            MILLION_MARKERS.any(normalized::contains) -> 1_000_000L
-            THOUSAND_MARKERS.any(normalized::contains) -> 1_000L
-            else -> 1L
-        }
+    val match = VIEW_NUMBER.find(normalized) ?: return null
+    val numberToken = match.groupValues[1].trim()
+    // The word just after the number says what it counts in, as in "1,2 M de vues" or "950K views".
+    val multiplier = VIEW_UNITS[match.groupValues[2]] ?: 1L
     val number =
         if (multiplier == 1L) {
             numberToken.filter(Char::isDigit).toDoubleOrNull()
@@ -234,8 +230,10 @@ private val DATE_TIME_MARKERS =
         "hace",
     )
 private val VIEW_MARKERS = listOf("view", "aufruf", "vue", "visualiz", "watched")
-private val THOUSAND_MARKERS = listOf("k view", "k aufruf", "tsd")
-private val MILLION_MARKERS = listOf("m view", "m aufruf", "mio", "million")
-private val BILLION_MARKERS = listOf("b view", "b aufruf", "mrd", "billion", "milliard")
+private val VIEW_NUMBER = Regex("""(\d[\d\s.,]*)([a-z]*)""")
+private val VIEW_UNITS =
+    listOf("k", "tsd", "mil").associateWith { 1_000L } +
+        listOf("m", "mi", "mio", "mn", "million", "millions").associateWith { 1_000_000L } +
+        listOf("b", "md", "mds", "mrd", "milliard", "milliards", "billion").associateWith { 1_000_000_000L }
 private const val MAX_SEARCH_PAGES = 3
 private const val OFFICIAL_VIDEO_QUERY = "official music video"

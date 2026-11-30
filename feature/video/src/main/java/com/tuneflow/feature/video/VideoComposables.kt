@@ -923,8 +923,12 @@ private fun VideoCandidateRow(
             )
             Text(
                 text =
-                    "${formatVideoViewCount(candidate.viewCount)} • ${candidate.publisher} • " +
+                    listOfNotNull(
+                        // Zero means the count is unknown: better nothing than a false figure.
+                        candidate.viewCount.takeIf { it > 0L }?.let(::formatVideoViewCount),
+                        candidate.publisher,
                         formatVideoDuration(candidate.durationMs),
+                    ).joinToString(" • "),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 maxLines = 1,
@@ -1025,4 +1029,4 @@ private fun formatVideoDuration(durationMs: Long): String {
 }
 
 private fun formatVideoViewCount(viewCount: Long): String =
-    tr("{0} views", NumberFormat.getIntegerInstance(Translations.language.locale).format(viewCount.coerceAtLeast(0L)))
+    tr("{0} views", NumberFormat.getIntegerInstance(Translations.language.locale).format(viewCount))

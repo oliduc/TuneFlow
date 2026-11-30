@@ -216,6 +216,10 @@ class YouTubeNativeLogicTest {
         assertEquals(950_000L, parseYouTubeViewCount("950K views"))
         assertEquals(1_234_567L, parseYouTubeViewCount("1.234.567 Aufrufe"))
         assertEquals(1_234L, parseYouTubeViewCount("1,234 views"))
+        assertEquals(1_200_000L, parseYouTubeViewCount("1,2\u00a0M de vues"))
+        assertEquals(950_000L, parseYouTubeViewCount("950\u00a0k vues"))
+        assertEquals(2_100_000_000L, parseYouTubeViewCount("2,1\u00a0Md de vues"))
+        assertEquals(12_345L, parseYouTubeViewCount("12\u202f345 vues"))
     }
 
     private fun format(
