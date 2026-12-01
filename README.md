@@ -37,30 +37,40 @@ It is a fork of [Venkatpandey/TuneFlow](https://github.com/Venkatpandey/TuneFlow
 
 <table>
   <tr>
-    <td><img src="docs/screenshots/phone-home.png" width="220" alt="Home with recent albums, artists and playlists"></td>
-    <td><img src="docs/screenshots/phone-artist.png" width="220" alt="Artist page with a shuffle button and an album"></td>
-    <td><img src="docs/screenshots/phone-now-playing.png" width="220" alt="Player with the quick action buttons"></td>
-    <td><img src="docs/screenshots/phone-fullscreen.png" width="220" alt="Full screen player"></td>
+    <td><img src="docs/screenshots/phone-home.png" width="200" alt="Home with recent albums and artists"></td>
+    <td><img src="docs/screenshots/phone-playlists.png" width="200" alt="Library: playlists"></td>
+    <td><img src="docs/screenshots/phone-album.png" width="200" alt="Album with download buttons"></td>
+    <td><img src="docs/screenshots/phone-now-playing.png" width="200" alt="Player with the quick action buttons"></td>
   </tr>
   <tr>
     <td align="center"><sub>Home</sub></td>
-    <td align="center"><sub>Artist</sub></td>
+    <td align="center"><sub>Playlists</sub></td>
+    <td align="center"><sub>Album</sub></td>
     <td align="center"><sub>Player</sub></td>
-    <td align="center"><sub>Full screen</sub></td>
   </tr>
   <tr>
-    <td><img src="docs/screenshots/phone-radio.png" width="220" alt="My radios grid with station logos"></td>
-    <td><img src="docs/screenshots/phone-radio-player.png" width="220" alt="Radio player with sleep timer, buffer and volume"></td>
-    <td><img src="docs/screenshots/phone-settings.png" width="220" alt="Settings with themes, animations and full screen delay"></td>
-    <td></td>
+    <td><img src="docs/screenshots/phone-search.png" width="200" alt="Search with suggestions"></td>
+    <td><img src="docs/screenshots/phone-radio.png" width="200" alt="My radios"></td>
+    <td><img src="docs/screenshots/phone-radio-organise.png" width="200" alt="Organise radios: reorder, remove, add by address, import"></td>
+    <td><img src="docs/screenshots/phone-radio-player.png" width="200" alt="Radio player with sleep timer, buffer and volume"></td>
   </tr>
   <tr>
+    <td align="center"><sub>Search</sub></td>
     <td align="center"><sub>My radios</sub></td>
+    <td align="center"><sub>Organise radios</sub></td>
     <td align="center"><sub>Radio player</sub></td>
-    <td align="center"><sub>Themes and settings</sub></td>
-    <td></td>
+  </tr>
+  <tr>
+    <td><img src="docs/screenshots/phone-fullscreen.png" width="200" alt="Full screen player"></td>
+    <td><img src="docs/screenshots/phone-settings.png" width="200" alt="Themes, animations and full screen delay"></td>
+  </tr>
+  <tr>
+    <td align="center"><sub>Full screen</sub></td>
+    <td align="center"><sub>Settings</sub></td>
   </tr>
 </table>
+
+Captured on TuneFlowX 1.9.7 beta.
 
 ### Android TV / Fire TV
 
