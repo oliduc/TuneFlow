@@ -72,24 +72,41 @@ It is a fork of [Venkatpandey/TuneFlow](https://github.com/Venkatpandey/TuneFlow
 
 Captured on TuneFlowX 1.9.7 beta.
 
-### Android TV / Fire TV
+Landscape (the navigation moves to the left side):
 
 <table>
   <tr>
-    <td><img src="docs/screenshots/tv-home.png" alt="TV home with resume, shuffle and recently played albums"></td>
-    <td><img src="docs/screenshots/tv-album.png" alt="TV album page with download and favourite buttons"></td>
+    <td><img src="docs/screenshots/phone-landscape-home.png" alt="Phone in landscape: home with resume, shuffle and recently played albums"></td>
+    <td><img src="docs/screenshots/phone-landscape-album.png" alt="Phone in landscape: album page with download and favourite buttons"></td>
+    <td><img src="docs/screenshots/phone-landscape-player.png" alt="Phone in landscape: full screen player"></td>
   </tr>
   <tr>
     <td align="center"><sub>Home</sub></td>
     <td align="center"><sub>Album</sub></td>
-  </tr>
-  <tr>
-    <td><img src="docs/screenshots/tv-now-playing.png" alt="TV full screen player"></td>
-    <td><img src="docs/screenshots/login.png" alt="Sign-in screen"></td>
-  </tr>
-  <tr>
     <td align="center"><sub>Full screen player</sub></td>
-    <td align="center"><sub>Sign in (original project)</sub></td>
+  </tr>
+</table>
+
+### Android TV / Fire TV
+
+Screenshots of the original project's look (charcoal and champagne theme); recent TV screenshots are still to come.
+
+<table>
+  <tr>
+    <td><img src="docs/screenshots/albums.png" alt="TV album grid with an ivory focus border"></td>
+    <td><img src="docs/screenshots/album-detail.png" alt="TV album detail with artwork and track list"></td>
+  </tr>
+  <tr>
+    <td align="center"><sub>Albums</sub></td>
+    <td align="center"><sub>Album detail</sub></td>
+  </tr>
+  <tr>
+    <td><img src="docs/screenshots/now-playing.png" alt="TV Now Playing screen"></td>
+    <td><img src="docs/screenshots/login.png" alt="TV sign-in screen"></td>
+  </tr>
+  <tr>
+    <td align="center"><sub>Now Playing</sub></td>
+    <td align="center"><sub>Sign in</sub></td>
   </tr>
 </table>
 

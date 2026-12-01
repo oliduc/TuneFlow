@@ -18,7 +18,7 @@ Stack: Kotlin, Compose, Media3, Retrofit/OkHttp, Coil, DataStore, WorkManager. `
 
 ## Phone and TV
 
-The same screens adapt to the device: compact layouts on phones (`LocalCompactScreen`), focus-driven layouts with a D-pad on TV. Remote Back behaviour is described in [navigation.md](navigation.md); the visual rules in [design-system.md](design-system.md).
+The same screens adapt to the device: compact layouts on phones, in portrait (navigation at the bottom) and in landscape (navigation on the left), and focus-driven layouts with a D-pad on TV. Compact layouts are chosen with `LocalCompactScreen`. Remote Back behaviour is described in [navigation.md](navigation.md); the visual rules in [design-system.md](design-system.md).
 
 ## Texts
 
