@@ -79,11 +79,13 @@ Landscape (the navigation moves to the left side):
     <td><img src="docs/screenshots/phone-landscape-home.png" alt="Phone in landscape: home with resume, shuffle and recently played albums"></td>
     <td><img src="docs/screenshots/phone-landscape-album.png" alt="Phone in landscape: album page with download and favourite buttons"></td>
     <td><img src="docs/screenshots/phone-landscape-player.png" alt="Phone in landscape: full screen player"></td>
+    <td><img src="docs/screenshots/phone-landscape-radio.png" alt="Phone in landscape: my radios"></td>
   </tr>
   <tr>
     <td align="center"><sub>Home</sub></td>
     <td align="center"><sub>Album</sub></td>
     <td align="center"><sub>Full screen player</sub></td>
+    <td align="center"><sub>My radios</sub></td>
   </tr>
 </table>
 
