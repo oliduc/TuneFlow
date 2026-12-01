@@ -74,24 +74,22 @@ Captured on TuneFlowX 1.9.7 beta.
 
 ### Android TV / Fire TV
 
-Charcoal and champagne theme.
-
 <table>
   <tr>
-    <td><img src="docs/screenshots/albums.png" alt="Album grid with an ivory focus border"></td>
-    <td><img src="docs/screenshots/album-detail.png" alt="Album detail with artwork and track list"></td>
+    <td><img src="docs/screenshots/tv-home.png" alt="TV home with resume, shuffle and recently played albums"></td>
+    <td><img src="docs/screenshots/tv-album.png" alt="TV album page with download and favourite buttons"></td>
   </tr>
   <tr>
-    <td align="center"><sub>Albums</sub></td>
-    <td align="center"><sub>Album detail</sub></td>
+    <td align="center"><sub>Home</sub></td>
+    <td align="center"><sub>Album</sub></td>
   </tr>
   <tr>
-    <td><img src="docs/screenshots/now-playing.png" alt="Now Playing screen"></td>
+    <td><img src="docs/screenshots/tv-now-playing.png" alt="TV full screen player"></td>
     <td><img src="docs/screenshots/login.png" alt="Sign-in screen"></td>
   </tr>
   <tr>
-    <td align="center"><sub>Now Playing</sub></td>
-    <td align="center"><sub>Sign in</sub></td>
+    <td align="center"><sub>Full screen player</sub></td>
+    <td align="center"><sub>Sign in (original project)</sub></td>
   </tr>
 </table>
 
