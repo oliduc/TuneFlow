@@ -3,6 +3,10 @@ name: Beta APK
 on:
   push:
     branches: ["beta"]
+    paths-ignore:
+      - "**.md"
+      - "docs/**"
+      - ".github/ISSUE_TEMPLATE/**"
   workflow_dispatch:
 
 permissions:

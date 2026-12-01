@@ -1,36 +1,83 @@
-![TuneFlow Banner](app/src/main/res/drawable-nodpi/tv_banner_brand.png)
+![TuneFlowX banner](app/src/main/res/drawable-nodpi/tv_banner_brand.png)
 
-# TuneFlow
+# TuneFlowX
 
-[![Android CI](https://github.com/Venkatpandey/TuneFlow/actions/workflows/android-ci.yml/badge.svg)](https://github.com/Venkatpandey/TuneFlow/actions/workflows/android-ci.yml)
-[![Latest Release](https://img.shields.io/github/v/release/oliduc/TuneFlow)](https://github.com/oliduc/TuneFlow/releases/latest)
-[![License: MIT](https://img.shields.io/github/license/Venkatpandey/TuneFlow)](LICENSE)
+[![Beta APK](https://github.com/oliduc/TuneFlowX/actions/workflows/beta-apk.yml/badge.svg)](https://github.com/oliduc/TuneFlowX/actions/workflows/beta-apk.yml)
+[![Latest release](https://img.shields.io/github/v/release/oliduc/TuneFlowX)](https://github.com/oliduc/TuneFlowX/releases/latest)
+[![License: MIT](https://img.shields.io/github/license/oliduc/TuneFlowX)](LICENSE)
 
-TuneFlow is a native Android TV / Fire TV Navidrome client built for remote-first music browsing, large artwork, and smooth queue-based playback on the big screen.
+TuneFlowX is a native Android client for [Navidrome](https://www.navidrome.org/) that runs on **phones (portrait and landscape)** and **Android TV / Fire TV**. It plays your own music library, streams live radio stations, and can download music for offline listening.
 
-## Why TuneFlow
+It is a fork of [Venkatpandey/TuneFlow](https://github.com/Venkatpandey/TuneFlow) (MIT), which was TV only. This fork adds the phone interface, the Radio tab, downloads, a radio alarm, themes and a French translation. See the [changelog](CHANGELOG.md).
 
-- TV-first layout with visible focus states and D-pad-friendly navigation
-- Album, playlist, artist, favorites, and search flows built around artwork
-- Queue resume after restart
-- Direct Navidrome streaming with no app-side bitrate or transcoding parameters added
+## Features
+
+**Music**
+- Albums, artists, playlists, favourites and search, built around artwork
+- Direct streaming of the original file (no bitrate or transcoding parameter added)
+- Queue restored after a restart, optional playback in the background on phones
+- Shuffle all the songs of an artist from their page
+- Download tracks and albums for offline listening
+- Lyrics and an optional YouTube video for the current song
+- A drawing replaces missing covers
+
+**Radio**
+- *My radios*, *Explore* (station catalogue) and *Organise*
+- What is on the air, sleep timer, start-up buffer, volume memory
+- Radio alarm on phones
+
+**Interface**
+- Phone layouts for portrait and landscape; TV layout with visible focus for the remote
+- Several colour themes, animation settings, automatic full screen while listening
+- French and English
 
 ## Screenshots
 
-Charcoal and champagne theme, captured from TuneFlow Beta on Fire TV.
+### Phone
 
 <table>
   <tr>
-    <td><img src="docs/screenshots/albums.png" alt="TuneFlow album grid with an ivory focus border and champagne navigation accents"></td>
-    <td><img src="docs/screenshots/album-detail.png" alt="TuneFlow album detail with artwork, track list, and champagne playback buttons"></td>
+    <td><img src="docs/screenshots/phone-home.png" width="220" alt="Home with recent albums, artists and playlists"></td>
+    <td><img src="docs/screenshots/phone-artist.png" width="220" alt="Artist page with a shuffle button and an album"></td>
+    <td><img src="docs/screenshots/phone-now-playing.png" width="220" alt="Player with the quick action buttons"></td>
+    <td><img src="docs/screenshots/phone-fullscreen.png" width="220" alt="Full screen player"></td>
+  </tr>
+  <tr>
+    <td align="center"><sub>Home</sub></td>
+    <td align="center"><sub>Artist</sub></td>
+    <td align="center"><sub>Player</sub></td>
+    <td align="center"><sub>Full screen</sub></td>
+  </tr>
+  <tr>
+    <td><img src="docs/screenshots/phone-radio.png" width="220" alt="My radios grid with station logos"></td>
+    <td><img src="docs/screenshots/phone-radio-player.png" width="220" alt="Radio player with sleep timer, buffer and volume"></td>
+    <td><img src="docs/screenshots/phone-settings.png" width="220" alt="Settings with themes, animations and full screen delay"></td>
+    <td></td>
+  </tr>
+  <tr>
+    <td align="center"><sub>My radios</sub></td>
+    <td align="center"><sub>Radio player</sub></td>
+    <td align="center"><sub>Themes and settings</sub></td>
+    <td></td>
+  </tr>
+</table>
+
+### Android TV / Fire TV
+
+Charcoal and champagne theme.
+
+<table>
+  <tr>
+    <td><img src="docs/screenshots/albums.png" alt="Album grid with an ivory focus border"></td>
+    <td><img src="docs/screenshots/album-detail.png" alt="Album detail with artwork and track list"></td>
   </tr>
   <tr>
     <td align="center"><sub>Albums</sub></td>
     <td align="center"><sub>Album detail</sub></td>
   </tr>
   <tr>
-    <td><img src="docs/screenshots/now-playing.png" alt="TuneFlow Now Playing screen with album artwork and focused playback controls"></td>
-    <td><img src="docs/screenshots/login.png" alt="TuneFlow sign-in screen with charcoal surfaces and a champagne login button"></td>
+    <td><img src="docs/screenshots/now-playing.png" alt="Now Playing screen"></td>
+    <td><img src="docs/screenshots/login.png" alt="Sign-in screen"></td>
   </tr>
   <tr>
     <td align="center"><sub>Now Playing</sub></td>
@@ -40,49 +87,21 @@ Charcoal and champagne theme, captured from TuneFlow Beta on Fire TV.
 
 ## Install
 
-### Download the latest APK
+Requirements: Android 7.1 or newer (API 25) and a Navidrome server you can reach.
 
-This is a fork of [Venkatpandey/TuneFlow](https://github.com/Venkatpandey/TuneFlow) (MIT). The links below and the in-app updates use the releases of this fork.
+- Stable: [tuneflow-tv.apk](https://github.com/oliduc/TuneFlowX/releases/latest/download/tuneflow-tv.apk) (package `com.tuneflow.tv`)
+- All versions: [Releases](https://github.com/oliduc/TuneFlowX/releases)
+- Betas are published as pre-releases (package `com.tuneflow.tv.beta`, installs beside the stable app)
 
-- Stable link: [tuneflow-tv.apk](https://github.com/oliduc/TuneFlow/releases/latest/download/tuneflow-tv.apk)
-- All releases: [GitHub Releases](https://github.com/oliduc/TuneFlow/releases)
+Open the APK from a browser, a file manager or Downloader (Fire TV), allow installs from unknown sources if asked, then install.
 
-### Fire TV / Android TV
+The app checks the releases of this repository at launch and every 24 hours. **Update Now** downloads the signed APK and opens the system installer. The version is shown under the clock; the profile badge opens **About** (account, channel, changelog, **Check for Updates**, **Log Out**).
 
-1. Download `tuneflow-tv.apk`.
-2. Open the APK from Downloader, a browser, or local file transfer.
-3. Allow installs from unknown sources if your device asks.
-4. Install and launch TuneFlow.
+## Sign in
 
-TuneFlow checks the latest stable GitHub release on every fresh app launch and once every 24 hours while it remains active. The update prompt shows the new version and release notes. Selecting **Update Now** downloads the signed release APK and opens the system package installer. The first in-app update may ask you to allow TuneFlow to install apps from this source. Selecting **Later** hides the prompt for 48 hours.
-
-The installed version is shown below the clock in the navigation rail. Focus the profile badge and press or hold Select to open **About TuneFlow**, where the app shows your signed-in account details, build channel, package, latest release changelog, a **Log Out** button, and a **Check for Updates** button.
-
-Release testing uses a separate `TuneFlow Beta` package, launcher name, and badged icon/banner; it can be installed beside stable TuneFlow without replacing stable app data. Each push to the `beta` branch that passes the checks is published as a GitHub prerelease. TuneFlow Beta only updates to those betas, and stable TuneFlow only to stable releases. A local build is made with `scripts/build-local-release.sh`.
-
-## Login
-
-1. Open TuneFlow.
-2. Enter your Navidrome URL.
-   Examples:
-   - `https://music.example.com`
-   - `http://192.168.1.10:4533`
-3. Enter your username and password.
-4. Press `Login`.
-
-## What You Can Do
-
-- Continue listening from the saved queue
-- Install newer stable TuneFlow releases from an in-app TV prompt
-- Browse newest albums
-- Open playlists with collage artwork
-- Open artists and drill into their albums
-- View read-only favorites from Navidrome starred items
-- Search with recent queries and live suggestions
-- Use play/pause/previous/next on the Now Playing screen
-- Browse up to 25 ranked YouTube matches for the current song, choose one, and play it full screen
-- Press Back to keep the selected video playing inside the Now Playing rail widget while browsing TuneFlow
-- Logout to switch users on the same TV
+1. Enter your Navidrome address, for example `https://music.example.com` or `http://192.168.1.10:4533`.
+2. Enter your user name and password.
+3. Press **Login**.
 
 ## YouTube Video Setup
 
@@ -118,6 +137,6 @@ That means TuneFlow is designed to request the original stream as served by Navi
 
 ## Developer Docs
 
-Developer setup, local release signing, and CI/release workflow live in [scripts/README.md](scripts/README.md).
+Developer setup, local release signing, and CI/release workflow live in [scripts/README.md](scripts/README.md) and [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
 Remote navigation and Back behavior are documented in [docs/navigation.md](docs/navigation.md).
